@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, delay, map, of } from 'rxjs';
-import { DoctorSearchPage, DoctorSearchQuery, DoctorSummary, SpecialtyRef } from './profile-api.models';
+import { DoctorProfile, DoctorSearchPage, DoctorSearchQuery, DoctorSummary, SpecialtyRef } from './profile-api.models';
 
 @Injectable({ providedIn: 'root' })
 export class DoctorDirectoryService {
@@ -46,5 +46,12 @@ export class DoctorDirectoryService {
         return { items: filtered.slice(start, start + query.size), page: query.page, size: query.size, totalItems: filtered.length };
       })
     );
+  }
+
+  getDoctor(doctorId: string): Observable<DoctorProfile> {
+    if (!this.useMockData) return this.http.get<DoctorProfile>(`/api/v1/doctors/${doctorId}`);
+    const doctor = this.doctors.find(item => item.doctorId === doctorId);
+    if (!doctor) throw new Error('Doctor not found');
+    return of(doctor).pipe(delay(300));
   }
 }

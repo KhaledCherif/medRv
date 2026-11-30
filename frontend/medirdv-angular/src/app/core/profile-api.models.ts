@@ -11,6 +11,10 @@ export interface DoctorSummary {
   timezone?: string;
 }
 
+export interface DoctorProfile extends DoctorSummary {
+  phone?: string;
+}
+
 export interface DoctorSearchPage {
   items: DoctorSummary[];
   page: number;
