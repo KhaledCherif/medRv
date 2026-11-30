@@ -18,7 +18,7 @@
         <div *ngIf="errorMessage" class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-950" role="alert">{{ errorMessage }}</div>
         <button class="w-full rounded-xl bg-gradient-to-r from-teal-dark to-teal px-5 py-3 font-bold text-white transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-teal focus:ring-offset-2" type="submit" [disabled]="isSubmitting">{{ isSubmitting ? 'Envoi en cours…' : 'Créer mon compte' }}</button>
       </form>
-      <p class="mt-6 text-center text-sm text-slate-600">La connexion par lien magique sera ajoutée dans le prochain écran.</p>
+      <p class="mt-6 text-center text-sm text-slate-600">Après vérification de votre e-mail, connectez-vous pour compléter votre profil. <a routerLink="/login" class="font-bold text-teal-dark hover:text-navy">Se connecter</a></p>
     </section>
   </div>
 </main>

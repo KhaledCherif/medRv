@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable, delay, of } from 'rxjs';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Observable, delay, of, throwError } from 'rxjs';
 import { AcceptedMessage, MagicLinkConsumeResponse, MagicLinkRequest, RegisterRequest } from './auth-api.models';
 
 @Injectable({ providedIn: 'root' })
@@ -14,9 +14,18 @@ export class AuthService {
     return of({ message: 'Si votre inscription peut être traitée, vous recevrez des instructions de vérification par e-mail.' }).pipe(delay(650));
   }
 
+  verifyEmail(token: string): Observable<void> {
+    if (!this.useMockData) return this.http.post<void>('/api/v1/auth/verify-email', { token });
+    if (token !== 'demo-verification') return throwError(() => new HttpErrorResponse({ status: 400, error: { code: 'INVALID_TOKEN' } }));
+    return of(undefined).pipe(delay(650));
+  }
+
   requestMagicLink(request: MagicLinkRequest): Observable<AcceptedMessage> {
     if (!this.useMockData) return this.http.post<AcceptedMessage>('/api/v1/auth/magic-link', request);
-    return of({ message: 'Si un compte peut recevoir ce lien, des instructions de connexion seront envoyées par e-mail.' }).pipe(delay(650));
+    if (request.email.trim().toLowerCase() === 'unknown@example.test') {
+      return throwError(() => new HttpErrorResponse({ status: 404, error: { code: 'ACCOUNT_NOT_FOUND', message: 'Account not found.' } })).pipe(delay(650));
+    }
+    return of({ message: 'Les instructions de connexion seront envoyées par e-mail.' }).pipe(delay(650));
   }
 
   consumeMagicLink(token: string): Observable<MagicLinkConsumeResponse> {
