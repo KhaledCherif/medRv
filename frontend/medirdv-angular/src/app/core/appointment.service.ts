@@ -1,7 +1,7 @@
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { Observable, delay, expand, of, reduce, EMPTY } from 'rxjs';
-import { Appointment, AppointmentPage, BookingRequest } from './appointment-api.models';
+import { Observable, delay, expand, map, of, reduce, EMPTY } from 'rxjs';
+import { Appointment, AppointmentPage, AppointmentStatus, BookingRequest } from './appointment-api.models';
 import { AvailableSlot } from './scheduling-api.models';
 
 @Injectable({ providedIn: 'root' })
@@ -9,6 +9,16 @@ export class AppointmentService {
   private readonly useMockData = true;
 
   constructor(private readonly http: HttpClient) {}
+
+  listPage(accessToken: string, page: number, size: number, status?: AppointmentStatus): Observable<AppointmentPage> {
+    if (this.useMockData) return this.listAll(accessToken).pipe(map(items => {
+      const filtered = status ? items.filter(item => item.status === status) : items;
+      return { items: filtered.slice(page * size, (page + 1) * size), page, size, totalItems: filtered.length };
+    }));
+    let params = new HttpParams().set('page', page).set('size', size);
+    if (status) params = params.set('status', status);
+    return this.http.get<AppointmentPage>('/api/v1/appointments/me', { headers: new HttpHeaders({ Authorization: `Bearer ${accessToken}` }), params });
+  }
 
   requestBooking(request: BookingRequest, key: string, accessToken: string, mockContext: { slot: AvailableSlot; patientId: string }): Observable<Appointment> {
     if (!this.useMockData) return this.http.post<Appointment>('/api/v1/appointments', request, {

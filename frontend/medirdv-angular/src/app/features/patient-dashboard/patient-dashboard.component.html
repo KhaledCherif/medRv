@@ -24,7 +24,7 @@
           </div>
           <ng-template #noUpcoming><p class="mt-5 text-sky-100">Vous n’avez pas de rendez-vous à venir.</p></ng-template>
         </section>
-        <section class="rounded-3xl bg-white p-7 shadow-sm sm:p-8"><h2 class="text-xl font-bold text-navy">Activité récente</h2><p class="mt-1 text-sm text-slate-500">Vos dernières demandes de rendez-vous.</p>
+        <section class="rounded-3xl bg-white p-7 shadow-sm sm:p-8"><div class="flex flex-wrap items-center justify-between gap-3"><h2 class="text-xl font-bold text-navy">Activité récente</h2><a routerLink="/patient/appointments" class="font-bold text-teal-dark underline">Voir tous mes rendez-vous</a></div><p class="mt-1 text-sm text-slate-500">Vos dernières demandes de rendez-vous.</p>
           <p *ngIf="recent.length === 0" class="mt-6 text-slate-600">Aucune demande pour le moment.</p>
           <ul *ngIf="recent.length" class="mt-5 divide-y divide-slate-100"><li *ngFor="let appointment of recent" class="flex flex-wrap items-center justify-between gap-3 py-4"><div><p class="font-bold text-navy">{{ appointment.startAt | date:'dd/MM/yyyy à HH:mm' }}</p><a [routerLink]="['/doctors', appointment.doctorId]" class="text-sm font-semibold text-teal-dark underline">Voir le médecin</a></div><span class="rounded-full bg-mist px-3 py-1 text-sm font-bold text-navy">{{ labels[appointment.status] }}</span></li></ul>
         </section>

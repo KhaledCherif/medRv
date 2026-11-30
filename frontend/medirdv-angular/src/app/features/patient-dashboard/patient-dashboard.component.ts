@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
-import { Appointment, AppointmentStatus } from '../../core/appointment-api.models';
+import { Appointment, APPOINTMENT_STATUS_LABELS } from '../../core/appointment-api.models';
 import { AppointmentService } from '../../core/appointment.service';
 import { SessionService } from '../../core/session.service';
 
@@ -11,10 +11,7 @@ export class PatientDashboardComponent implements OnInit {
   state: DashboardState = 'loading';
   nextAppointment?: Appointment;
   recent: Appointment[] = [];
-  readonly labels: Record<AppointmentStatus, string> = {
-    PENDING_CONFIRMATION: 'En attente de confirmation', CONFIRMED: 'Confirmé', DECLINED: 'Refusé',
-    CANCELLED_BY_PATIENT: 'Annulé par le patient', CANCELLED_BY_DOCTOR: 'Annulé par le médecin', COMPLETED: 'Terminé'
-  };
+  readonly labels = APPOINTMENT_STATUS_LABELS;
 
   constructor(private readonly appointments: AppointmentService, private readonly session: SessionService) {}
 

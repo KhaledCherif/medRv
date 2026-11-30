@@ -1,5 +1,10 @@
 export type AppointmentStatus = 'PENDING_CONFIRMATION' | 'CONFIRMED' | 'DECLINED' | 'CANCELLED_BY_PATIENT' | 'CANCELLED_BY_DOCTOR' | 'COMPLETED';
 
+export const APPOINTMENT_STATUS_LABELS: Record<AppointmentStatus, string> = {
+  PENDING_CONFIRMATION: 'En attente de confirmation', CONFIRMED: 'Confirmé', DECLINED: 'Refusé',
+  CANCELLED_BY_PATIENT: 'Annulé par le patient', CANCELLED_BY_DOCTOR: 'Annulé par le médecin', COMPLETED: 'Terminé'
+};
+
 export interface BookingRequest {
   doctorId: string;
   slotId: string;
