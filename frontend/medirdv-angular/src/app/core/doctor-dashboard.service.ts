@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
-import { Observable, delay, of, throwError } from 'rxjs';
+import { Observable, delay, of, switchMap, throwError } from 'rxjs';
 import { Appointment } from './appointment-api.models';
 import { AppointmentService } from './appointment.service';
 
@@ -23,6 +23,16 @@ export class DoctorDashboardService {
       { appointmentId: 'da000000-0000-4000-8000-000000000003', patientId: '00000000-0000-4000-8000-000000000003', doctorId, slotId: 'db000000-0000-4000-8000-000000000003', startAt: new Date(now + 86400000).toISOString(), requestedAt: new Date(now - 4 * 86400000).toISOString(), status: 'CONFIRMED' }
     ];
     return of(this.mockAppointments.map(item => ({ ...item }))).pipe(delay(400));
+  }
+
+  getAppointment(id: string, accessToken: string): Observable<Appointment> {
+    if (!this.useMockData) return this.http.get<Appointment>(`/api/v1/appointments/${encodeURIComponent(id)}`, {
+      headers: new HttpHeaders({ Authorization: `Bearer ${accessToken}` })
+    });
+    return this.listAppointments(accessToken).pipe(switchMap(items => {
+      const appointment = items.find(item => item.appointmentId === id);
+      return appointment ? of(appointment) : throwError(() => new HttpErrorResponse({ status: 404 }));
+    }));
   }
 
   decide(id: string, action: 'confirm' | 'decline', reason: string, key: string, token: string): Observable<Appointment> {

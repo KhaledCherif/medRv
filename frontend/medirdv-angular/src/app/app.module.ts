@@ -21,6 +21,7 @@ import { DoctorDashboardComponent } from './features/doctor-dashboard/doctor-das
 import { DoctorEditorComponent } from './features/doctor-editor/doctor-editor.component';
 import { DoctorScheduleComponent } from './features/doctor-schedule/doctor-schedule.component';
 import { DoctorRequestsComponent } from './features/doctor-requests/doctor-requests.component';
+import { DoctorAppointmentDetailComponent } from './features/doctor-appointment-detail/doctor-appointment-detail.component';
 
 @NgModule({
   declarations: [
@@ -40,7 +41,8 @@ import { DoctorRequestsComponent } from './features/doctor-requests/doctor-reque
     DoctorDashboardComponent,
     DoctorEditorComponent,
     DoctorScheduleComponent,
-    DoctorRequestsComponent
+    DoctorRequestsComponent,
+    DoctorAppointmentDetailComponent
   ],
   imports: [
     BrowserModule,

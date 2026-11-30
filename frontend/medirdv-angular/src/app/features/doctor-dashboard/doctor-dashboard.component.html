@@ -17,7 +17,7 @@
           <div *ngIf="nextAppointment as appointment; else noUpcoming" class="mt-6 rounded-2xl bg-white/10 p-5">
             <p class="text-xl font-bold">{{ appointment.startAt | date:'dd/MM/yyyy à HH:mm' }}</p>
             <p class="mt-1 text-sm text-sky-100">Heure locale de votre appareil</p>
-            <span class="mt-4 inline-flex rounded-full bg-white px-3 py-1 text-sm font-bold text-navy">Confirmé</span>
+            <span class="mt-4 inline-flex rounded-full bg-white px-3 py-1 text-sm font-bold text-navy">Confirmé</span><a [routerLink]="['/doctor/appointments', appointment.appointmentId]" class="ml-4 inline-flex font-bold text-white underline">Voir les détails</a>
           </div>
           <ng-template #noUpcoming><p class="mt-5 text-sky-100">Vous n’avez pas de rendez-vous confirmé à venir.</p></ng-template>
         </section>
@@ -25,8 +25,8 @@
         <section id="demandes" class="rounded-3xl bg-white p-7 shadow-sm sm:p-8">
           <div class="flex flex-wrap items-start justify-between gap-3"><div><h2 class="text-xl font-bold text-navy">Demandes en attente</h2><p class="mt-1 text-sm text-slate-500">Ces demandes attendent votre décision.</p></div><span class="rounded-full bg-teal/10 px-3 py-1 text-sm font-bold text-teal-dark">{{ pending.length }} en attente</span></div>
           <p *ngIf="!pending.length" class="mt-6 text-slate-600">Vous n’avez aucune demande en attente.</p>
-          <ul *ngIf="pending.length" class="mt-5 divide-y divide-slate-100"><li *ngFor="let appointment of pending" class="flex flex-wrap items-center justify-between gap-3 py-4"><div><p class="font-bold text-navy">{{ appointment.startAt | date:'dd/MM/yyyy à HH:mm' }}</p><p class="mt-1 text-sm text-slate-500">Heure locale de votre appareil</p></div><span class="rounded-full bg-amber-50 px-3 py-1 text-sm font-bold text-amber-900">En attente de confirmation</span></li></ul>
-          <a routerLink="/doctor/requests" class="mt-4 inline-flex font-bold text-teal-dark underline">G?rer les demandes</a>
+          <ul *ngIf="pending.length" class="mt-5 divide-y divide-slate-100"><li *ngFor="let appointment of pending" class="flex flex-wrap items-center justify-between gap-3 py-4"><div><p class="font-bold text-navy">{{ appointment.startAt | date:'dd/MM/yyyy à HH:mm' }}</p><p class="mt-1 text-sm text-slate-500">Heure locale de votre appareil</p></div><a [routerLink]="['/doctor/appointments', appointment.appointmentId]" class="font-bold text-teal-dark underline">Voir les détails</a><span class="rounded-full bg-amber-50 px-3 py-1 text-sm font-bold text-amber-900">En attente de confirmation</span></li></ul>
+          <a routerLink="/doctor/requests" class="mt-4 inline-flex font-bold text-teal-dark underline">Gérer les demandes</a>
         </section>
       </div>
       <aside class="h-fit rounded-3xl border border-sky-100 bg-white p-7 shadow-sm"><h2 class="text-xl font-bold text-navy">Accès rapides</h2><p class="mt-3 text-sm leading-6 text-slate-600">Consultez les informations de votre tableau de bord.</p><nav aria-label="Accès rapides du tableau de bord" class="mt-5 space-y-3"><a routerLink="/doctor/profile" class="block rounded-xl bg-mist px-4 py-3 font-bold text-teal-dark hover:bg-teal/10">Mon profil professionnel</a><a routerLink="/doctor/schedule" class="block rounded-xl bg-mist px-4 py-3 font-bold text-teal-dark hover:bg-teal/10">Mes disponibilités</a><a routerLink="/doctor/requests" class="block rounded-xl bg-mist px-4 py-3 font-bold text-teal-dark hover:bg-teal/10">Demandes en attente</a><a href="#prochain-rendez-vous" class="block rounded-xl bg-mist px-4 py-3 font-bold text-teal-dark hover:bg-teal/10">Prochain rendez-vous</a></nav></aside>

@@ -33,4 +33,17 @@ describe('DoctorDashboardService', () => {
     request.flush({ status: 'DECLINED' });
     http.verify();
   });
+
+  it('loads an appointment using the participant-authorized detail endpoint', () => {
+    TestBed.configureTestingModule({ imports: [HttpClientTestingModule] });
+    const service = TestBed.inject(DoctorDashboardService);
+    Object.defineProperty(service, 'useMockData', { value: false });
+    const http = TestBed.inject(HttpTestingController);
+    service.getAppointment('appointment', 'doctor-token').subscribe();
+    const request = http.expectOne('/api/v1/appointments/appointment');
+    expect(request.request.method).toBe('GET');
+    expect(request.request.headers.get('Authorization')).toBe('Bearer doctor-token');
+    request.flush({ appointmentId: 'appointment' });
+    http.verify();
+  });
 });
