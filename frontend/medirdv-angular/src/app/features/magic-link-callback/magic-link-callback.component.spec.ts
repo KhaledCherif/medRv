@@ -26,4 +26,13 @@ describe('MagicLinkCallbackComponent', () => {
     expect(component.profileState).toBe('missing');
     expect(session.current?.accessToken).toBe('mock-access-token');
   }));
+
+  it('prompts a doctor without a profile to complete setup', fakeAsync(() => {
+    const route = TestBed.inject(ActivatedRoute);
+    Object.defineProperty(route.snapshot, 'queryParamMap', { value: convertToParamMap({ token: 'demo-doctor' }) });
+    component.ngOnInit();
+    tick(650);
+    expect(component.isDoctor).toBeTrue();
+    expect(component.profileState).toBe('missing');
+  }));
 });

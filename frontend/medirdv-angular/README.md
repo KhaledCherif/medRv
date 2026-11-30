@@ -30,7 +30,7 @@ After synthetic patient sign-in, a missing profile prompts setup at `/patient/pr
 
 ## Doctor dashboard demo
 
-Open `/auth/magic-link?token=demo-doctor` in synthetic mode, then choose the doctor workspace to view `/doctor`. Synthetic appointments show pending requests and the next confirmed appointment. They are separate from patient demo data and reset on reload. The dashboard's `DoctorDashboardService.useMockData` controls its synthetic mode; with it disabled, the dashboard fetches all pages of authenticated `GET /api/v1/appointments/me` through the Gateway. Patient names, appointment actions, doctor profile editing and schedule management are not yet available on this screen. Real role authorization and appointment ownership must be enforced by the backend.
+Open `/auth/magic-link?token=demo-doctor` in synthetic mode, complete the doctor profile, then choose the doctor workspace to view `/doctor`. The editor is also available at `/doctor/profile`. Synthetic profiles live in Angular memory and do not update the separate public directory fixtures. Synthetic appointments show pending requests and the next confirmed appointment; they are separate from patient demo data and reset on reload. `DoctorDashboardService.useMockData` controls dashboard data; with it disabled, the dashboard fetches all pages of authenticated `GET /api/v1/appointments/me` through the Gateway. `DoctorEditorService.useMockData` independently controls profile and specialty data; real mode uses the reviewed Profile endpoints. Patient names, appointment actions and schedule management are not yet available. Real role authorization and ownership must be enforced by the backend.
 
 ## Running end-to-end tests
 

@@ -15,6 +15,14 @@ export interface DoctorProfile extends DoctorSummary {
   phone?: string;
 }
 
+export interface DoctorProfileInput {
+  displayName: string;
+  bio?: string;
+  phone?: string;
+  specialtyIds?: string[];
+  timezone?: string;
+}
+
 export interface DoctorSearchPage {
   items: DoctorSummary[];
   page: number;

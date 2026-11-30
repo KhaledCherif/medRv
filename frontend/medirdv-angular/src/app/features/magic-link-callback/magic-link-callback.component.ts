@@ -5,7 +5,9 @@ import { SessionService } from '../../core/session.service';
 import { MagicLinkConsumeResponse } from '../../core/auth-api.models';
 import { BookingContextService } from '../../core/booking-context.service';
 import { PatientProfileService } from '../../core/patient-profile.service';
+import { DoctorEditorService } from '../../core/doctor-editor.service';
 import { HttpErrorResponse } from '@angular/common/http';
+import { Observable } from 'rxjs';
 
 type CallbackState = 'loading' | 'success' | 'mfa' | 'error';
 
@@ -15,7 +17,7 @@ export class MagicLinkCallbackComponent implements OnInit {
   errorMessage?: string;
   profileState: 'loading' | 'existing' | 'missing' | 'error' = 'loading';
 
-  constructor(private readonly route: ActivatedRoute, private readonly auth: AuthService, private readonly session: SessionService, readonly booking: BookingContextService, private readonly profiles: PatientProfileService) {}
+  constructor(private readonly route: ActivatedRoute, private readonly auth: AuthService, private readonly session: SessionService, readonly booking: BookingContextService, private readonly profiles: PatientProfileService, private readonly doctorProfiles: DoctorEditorService) {}
 
   get isPatient(): boolean { return this.session.current?.roles.includes('PATIENT') ?? false; }
   get isDoctor(): boolean { return this.session.current?.roles.includes('DOCTOR') ?? false; }
@@ -37,14 +39,15 @@ export class MagicLinkCallbackComponent implements OnInit {
     if ('mfaRequired' in response) { this.state = 'mfa'; return; }
     this.session.start(response);
     this.state = 'success';
-    if (this.isPatient) this.checkProfile();
+    if (this.isPatient || this.isDoctor) this.checkProfile();
   }
 
   checkProfile(): void {
     const session = this.session.current;
     if (!session) return;
     this.profileState = 'loading';
-    this.profiles.get(session).subscribe({
+    const request: Observable<unknown> = this.isPatient ? this.profiles.get(session) : this.doctorProfiles.get(session);
+    request.subscribe({
       next: () => { this.profileState = 'existing'; },
       error: (error: HttpErrorResponse) => {
         if (error.status === 404) this.profileState = 'missing';
