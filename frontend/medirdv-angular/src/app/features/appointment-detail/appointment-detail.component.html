@@ -1,0 +1,21 @@
+<main class="min-h-screen bg-mist px-5 py-10 sm:py-14">
+  <div class="mx-auto max-w-3xl">
+    <a routerLink="/patient/appointments" class="text-sm font-bold text-teal-dark hover:text-navy">← Retour à mes rendez-vous</a>
+    <p class="mt-7 text-sm font-bold uppercase tracking-widest text-teal-dark">Espace patient</p>
+    <h1 class="mt-2 text-3xl font-black text-navy sm:text-4xl">Détail du rendez-vous</h1>
+    <section class="mt-8 rounded-3xl bg-white p-7 shadow-soft sm:p-9">
+      <p *ngIf="state === 'loading'" role="status" class="text-slate-600">Chargement du rendez-vous…</p>
+      <div *ngIf="state === 'signed-out'" aria-live="polite"><h2 class="text-xl font-bold text-navy">Connectez-vous pour continuer</h2><p class="mt-2 text-slate-600">Votre session est absente ou expirée.</p><a routerLink="/login" class="mt-5 inline-flex rounded-xl bg-teal px-5 py-3 font-bold text-white">Se connecter</a></div>
+      <div *ngIf="state === 'forbidden'" role="alert"><h2 class="text-xl font-bold text-navy">Accès indisponible</h2><p class="mt-2 text-slate-600">Vous n’avez pas accès à ce rendez-vous.</p></div>
+      <div *ngIf="state === 'not-found'"><h2 class="text-xl font-bold text-navy">Rendez-vous introuvable</h2><p class="mt-2 text-slate-600">Ce rendez-vous n’est pas disponible.</p><a routerLink="/patient/appointments" class="mt-5 inline-flex font-bold text-teal-dark underline">Voir mes rendez-vous</a></div>
+      <div *ngIf="state === 'error'" role="alert"><h2 class="text-xl font-bold text-navy">Chargement impossible</h2><p class="mt-2 text-slate-600">Le rendez-vous ne peut pas être chargé pour le moment.</p><button type="button" (click)="load()" class="mt-5 rounded-xl bg-teal px-5 py-3 font-bold text-white">Réessayer</button></div>
+      <div *ngIf="state === 'ready' && appointment as item">
+        <div class="flex flex-wrap items-center justify-between gap-3"><h2 class="text-xl font-bold text-navy">{{ doctorName || 'Médecin' }}</h2><span class="rounded-full bg-mist px-3 py-1 text-sm font-bold text-navy">{{ labels[item.status] }}</span></div>
+        <dl class="mt-6 divide-y divide-slate-100 border-y border-slate-100"><div class="py-4"><dt class="text-sm text-slate-500">Date et heure</dt><dd class="mt-1 font-bold text-navy">{{ item.startAt | date:'dd/MM/yyyy à HH:mm' }}</dd><dd class="mt-1 text-sm text-slate-500">Fuseau horaire de votre appareil</dd></div><div class="py-4"><dt class="text-sm text-slate-500">Demande envoyée le</dt><dd class="mt-1 font-bold text-navy">{{ item.requestedAt | date:'dd/MM/yyyy à HH:mm' }}</dd></div></dl>
+        <p *ngIf="item.status === 'PENDING_CONFIRMATION'" class="mt-5 rounded-xl bg-amber-50 p-4 text-sm leading-6 text-amber-950">Votre demande attend la confirmation du médecin.</p>
+        <a [routerLink]="['/doctors', item.doctorId]" class="mt-5 inline-flex font-bold text-teal-dark underline">Voir le profil du médecin</a>
+        <div class="mt-7 rounded-2xl bg-slate-50 p-5"><h3 class="font-bold text-navy">Politique d’annulation</h3><p class="mt-2 text-sm leading-6 text-slate-600">Pour un patient, l’annulation est soumise à un délai d’au moins 24 heures avant le rendez-vous et aux règles applicables à son statut. Le service vérifie ces conditions.</p></div>
+      </div>
+    </section>
+  </div>
+</main>

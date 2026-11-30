@@ -1,6 +1,6 @@
-import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { Observable, delay, expand, map, of, reduce, EMPTY } from 'rxjs';
+import { Observable, delay, expand, map, of, reduce, switchMap, throwError, EMPTY } from 'rxjs';
 import { Appointment, AppointmentPage, AppointmentStatus, BookingRequest } from './appointment-api.models';
 import { AvailableSlot } from './scheduling-api.models';
 
@@ -9,6 +9,16 @@ export class AppointmentService {
   private readonly useMockData = true;
 
   constructor(private readonly http: HttpClient) {}
+
+  getAppointment(appointmentId: string, accessToken: string): Observable<Appointment> {
+    if (!this.useMockData) return this.http.get<Appointment>(`/api/v1/appointments/${encodeURIComponent(appointmentId)}`, {
+      headers: new HttpHeaders({ Authorization: `Bearer ${accessToken}` })
+    });
+    return this.listAll(accessToken).pipe(switchMap(items => {
+      const appointment = items.find(item => item.appointmentId === appointmentId);
+      return appointment ? of(appointment) : throwError(() => new HttpErrorResponse({ status: 404 }));
+    }));
+  }
 
   listPage(accessToken: string, page: number, size: number, status?: AppointmentStatus): Observable<AppointmentPage> {
     if (this.useMockData) return this.listAll(accessToken).pipe(map(items => {

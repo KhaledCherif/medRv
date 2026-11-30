@@ -12,7 +12,9 @@ The one-time link callback is `/auth/magic-link?token=...`. A returned access to
 
 The patient dashboard is at `/patient`, linked after a patient signs in. It displays the next pending or confirmed appointment and recent requests, with signed-out, access-denied, loading, empty and error states. Dates use the device's local timezone. The appointment service uses synthetic data until the Gateway is available; switching its `useMockData` flag off sends the in-memory bearer token to the paginated Appointment REST endpoint. The backend must implement the updated `startAt` reservation snapshot contract before integration.
 
-The patient appointments list is at `/patient/appointments`. It uses the contract's status filter and pagination, with doctor names resolved through the public Profile endpoint when available. Upcoming/past server filters and ordering are not defined in the current contract; appointment details and cancellation are separate increments.
+The patient appointments list is at `/patient/appointments`. It uses the contract's status filter and pagination, with doctor names resolved through the public Profile endpoint when available. Upcoming/past server filters and ordering are not defined in the current contract.
+
+The appointment detail page at `/patient/appointments/:appointmentId` uses the authenticated Appointment detail endpoint. It shows the current status, dates and public doctor profile where available. The cancellation policy is informational; the cancellation action is not implemented yet. Mock detail responses come from the same synthetic list as the dashboard.
 
 - `/` — landing page.
 - `/doctors` — doctor discovery, based on the Profile REST contract.

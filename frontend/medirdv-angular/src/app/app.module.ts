@@ -14,6 +14,7 @@ import { PatientDashboardComponent } from './features/patient-dashboard/patient-
 import { EligibilityComponent } from './features/eligibility/eligibility.component';
 import { BookingReviewComponent } from './features/booking-review/booking-review.component';
 import { PatientAppointmentsComponent } from './features/patient-appointments/patient-appointments.component';
+import { AppointmentDetailComponent } from './features/appointment-detail/appointment-detail.component';
 
 @NgModule({
   declarations: [
@@ -26,7 +27,8 @@ import { PatientAppointmentsComponent } from './features/patient-appointments/pa
     PatientDashboardComponent,
     EligibilityComponent,
     BookingReviewComponent,
-    PatientAppointmentsComponent
+    PatientAppointmentsComponent,
+    AppointmentDetailComponent
   ],
   imports: [
     BrowserModule,
