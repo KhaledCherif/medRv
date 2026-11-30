@@ -165,20 +165,24 @@ paths:
     post:
       tags: [Appointments]
       operationId: completeAppointment
-      description: Actor authorization and exact completion policy remain a project decision. Implementation must enforce the accepted policy.
+      description: Only the assigned doctor may complete a CONFIRMED appointment at or after its scheduled startAt. Appointment Service enforces authorization, state and time using server time. A repeated request with the same idempotency key must not repeat the transition or declaration request.
       security: [{ bearerAuth: [] }]
       parameters:
       - { $ref: '#/components/parameters/AppointmentId' }
       - { $ref: '#/components/parameters/IdempotencyKey' }
       responses:
         '200':
-          description: Appointment marked completed and declaration workflow requested.
+          description: Appointment marked COMPLETED and declaration workflow requested; this does not indicate declaration acceptance.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Appointment' }
         '401': { $ref: '#/components/responses/ErrorResponse' }
         '403': { $ref: '#/components/responses/ErrorResponse' }
-        '409': { $ref: '#/components/responses/ErrorResponse' }
+        '409':
+          description: Appointment is not eligible for completion, or the idempotency key conflicts with another request.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
 components:
   securitySchemes:
     bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }

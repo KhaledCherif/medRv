@@ -46,7 +46,7 @@ These contracts expose the stable documented scope and identify policy gaps rath
 2. Profiles: mandatory patient fields, approved handling of DOB/address, doctor approval/visibility, and exact insurance member data required by a real provider.
 3. Scheduling: recurring rule representation, slot generation and duration, plus update/delete behavior around existing reservations.
 4. Booking: eligibility-check expiry/validity and recovery/compensation behavior if slot reservation succeeds but appointment persistence or event publication fails.
-5. Appointment: completion actor and policy; pending appointment expiration; exact declaration input and workflow failure behavior.
+5. Appointment: pending appointment expiration; exact declaration input and workflow failure behavior. Completion is limited to the assigned doctor for confirmed appointments at or after the scheduled start; the server enforces this rule.
 6. Insurance: SOAP authentication, endpoint, synthetic service codes, retry/deadline policy, and declaration behavior.
 7. Security: public versus optional authentication for doctor search and availability, SOAP caller authentication/authorization, service-to-service identity, and authorization claims/roles.
 8. gRPC: authentication metadata and deadline policy; result enums are defined, but transport-level mapping from result values to gRPC status codes must be agreed.
