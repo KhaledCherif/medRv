@@ -1,0 +1,248 @@
+openapi: 3.0.3
+info:
+  title: mediRdv Auth Service API
+  version: 1.0.0
+  description: Passwordless identity and session API. Magic-link requests return a generic response to prevent account enumeration.
+servers:
+  - url: /
+tags:
+  - name: Authentication
+paths:
+  /api/v1/auth/register:
+    post:
+      tags: [Authentication]
+      operationId: register
+      summary: Register a patient or doctor account
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterRequest' }
+      responses:
+        '202':
+          description: Registration accepted; email verification instructions are sent when applicable.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AcceptedMessage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/v1/auth/verify-email:
+    post:
+      tags: [Authentication]
+      operationId: verifyEmail
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties: { token: { type: string, minLength: 1 } }
+      responses:
+        '200': { description: Email verified. }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/auth/magic-link:
+    post:
+      tags: [Authentication]
+      operationId: requestMagicLink
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties: { email: { type: string, format: email } }
+      responses:
+        '202':
+          description: Generic response; does not reveal account existence.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AcceptedMessage' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /api/v1/auth/magic-link/consume:
+    post:
+      tags: [Authentication]
+      operationId: consumeMagicLink
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties: { token: { type: string, minLength: 1 } }
+      responses:
+        '200':
+          description: Authenticated or awaiting MFA.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - $ref: '#/components/schemas/TokenResponse'
+                - $ref: '#/components/schemas/MfaChallenge'
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/auth/mfa/verify:
+    post:
+      tags: [Authentication]
+      operationId: verifyMfaChallenge
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [challengeToken, code]
+              properties:
+                challengeToken: { type: string }
+                code: { type: string, pattern: '^[0-9]{6}$' }
+      responses:
+        '200':
+          description: MFA accepted.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TokenResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/auth/logout:
+    post:
+      tags: [Authentication]
+      operationId: logout
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { description: Session revoked. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/auth/me:
+    get:
+      tags: [Authentication]
+      operationId: getCurrentUser
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Current authenticated account.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [userId, email, roles, emailVerified]
+                properties:
+                  userId: { $ref: '#/components/schemas/UUID' }
+                  email: { type: string, format: email }
+                  roles: { type: array, items: { $ref: '#/components/schemas/Role' } }
+                  emailVerified: { type: boolean }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/auth/mfa/setup:
+    post:
+      tags: [Authentication]
+      operationId: setupMfa
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: TOTP setup data. Secret is returned only for setup and must not be logged.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [sharedSecret, provisioningUri]
+                properties:
+                  sharedSecret: { type: string }
+                  provisioningUri: { type: string }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/auth/mfa/enable:
+    post:
+      tags: [Authentication]
+      operationId: enableMfa
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties: { code: { type: string, pattern: '^[0-9]{6}$' } }
+      responses:
+        '204': { description: MFA enabled. }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/auth/mfa/disable:
+    post:
+      tags: [Authentication]
+      operationId: disableMfa
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties: { code: { type: string, pattern: '^[0-9]{6}$' } }
+      responses:
+        '204': { description: MFA disabled after re-authentication. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    UUID: { type: string, format: uuid }
+    Role: { type: string, enum: [PATIENT, DOCTOR, ADMIN] }
+    RegisterRequest:
+      type: object
+      required: [email, initialRole]
+      properties:
+        email: { type: string, format: email }
+        initialRole: { type: string, enum: [PATIENT, DOCTOR] }
+    AcceptedMessage:
+      type: object
+      required: [message]
+      properties: { message: { type: string } }
+    TokenResponse:
+      type: object
+      required: [accessToken, tokenType, expiresIn, userId, roles]
+      properties:
+        accessToken: { type: string }
+        tokenType: { type: string, enum: [Bearer] }
+        expiresIn: { type: integer, format: int64, description: Lifetime in seconds. }
+        userId: { $ref: '#/components/schemas/UUID' }
+        roles: { type: array, items: { $ref: '#/components/schemas/Role' } }
+    MfaChallenge:
+      type: object
+      required: [mfaRequired, challengeToken, expiresIn]
+      properties:
+        mfaRequired: { type: boolean, enum: [true] }
+        challengeToken: { type: string }
+        expiresIn: { type: integer, format: int64 }
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string }
+        message: { type: string }
+        traceId: { type: string }
+        details: { type: array, items: { type: object, additionalProperties: true } }
+  responses:
+    BadRequest:
+      description: Invalid request.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unauthorized:
+      description: Authentication required or invalid.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Conflict:
+      description: Conflict with current resource state.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    TooManyRequests:
+      description: Rate limit exceeded.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+

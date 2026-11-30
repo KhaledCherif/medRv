@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://medirdv.example/contracts/events/appointment-declined.v1.schema.json",
+  "title": "AppointmentDeclined v1",
+  "type": "object", "additionalProperties": false,
+  "required": ["eventId", "eventType", "eventVersion", "occurredAt", "correlationId", "payload"],
+  "properties": {
+    "eventId": { "type": "string", "format": "uuid" }, "eventType": { "const": "AppointmentDeclined" },
+    "eventVersion": { "const": 1 }, "occurredAt": { "type": "string", "format": "date-time" }, "correlationId": { "type": "string", "minLength": 1 },
+    "payload": { "type": "object", "additionalProperties": false, "required": ["appointmentId", "patientId", "doctorId", "slotId", "status"], "properties": {
+      "appointmentId": { "type": "string", "format": "uuid" }, "patientId": { "type": "string", "format": "uuid" }, "doctorId": { "type": "string", "format": "uuid" }, "slotId": { "type": "string", "format": "uuid" }, "status": { "const": "DECLINED" }
+    } }
+  }
+}
+

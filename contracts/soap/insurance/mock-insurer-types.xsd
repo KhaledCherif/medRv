@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns:tns="urn:medirdv:mock-insurer:v1"
+           targetNamespace="urn:medirdv:mock-insurer:v1"
+           elementFormDefault="qualified">
+  <xs:simpleType name="EligibilityOutcome">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="COVERED"/>
+      <xs:enumeration value="NOT_COVERED"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="CallerRole">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="PATIENT"/>
+      <xs:enumeration value="APPOINTMENT_SERVICE"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="DeclarationResult">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="ACCEPTED"/>
+      <xs:enumeration value="REJECTED"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:complexType name="EligibilityRequestType">
+    <xs:sequence>
+      <xs:element name="requestId" type="xs:string"/>
+      <xs:element name="callerId" type="xs:string"/>
+      <xs:element name="callerRole" type="tns:CallerRole"/>
+      <xs:element name="patientId" type="xs:string"/>
+      <xs:element name="memberNumber" type="xs:string"/>
+      <xs:element name="givenName" type="xs:string"/>
+      <xs:element name="familyName" type="xs:string"/>
+      <xs:element name="dateOfBirth" type="xs:date" minOccurs="0"/>
+      <xs:element name="serviceCode" type="xs:string"/>
+      <xs:element name="serviceDate" type="xs:date"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="EligibilityResponseType">
+    <xs:sequence>
+      <xs:element name="requestId" type="xs:string"/>
+      <xs:element name="providerReference" type="xs:string"/>
+      <xs:element name="outcome" type="tns:EligibilityOutcome"/>
+      <xs:element name="message" type="xs:string" minOccurs="0"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="DeclarationRequestType">
+    <xs:sequence>
+      <xs:element name="requestId" type="xs:string"/>
+      <xs:element name="callerId" type="xs:string"/>
+      <xs:element name="callerRole" type="tns:CallerRole"/>
+      <xs:element name="patientId" type="xs:string"/>
+      <xs:element name="idempotencyKey" type="xs:string"/>
+      <xs:element name="memberNumber" type="xs:string"/>
+      <xs:element name="appointmentReference" type="xs:string"/>
+      <xs:element name="serviceCode" type="xs:string"/>
+      <xs:element name="serviceDate" type="xs:date"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="DeclarationResponseType">
+    <xs:sequence>
+      <xs:element name="requestId" type="xs:string"/>
+      <xs:element name="providerReference" type="xs:string"/>
+      <xs:element name="result" type="tns:DeclarationResult"/>
+      <xs:element name="message" type="xs:string" minOccurs="0"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:element name="CheckEligibilityRequest" type="tns:EligibilityRequestType"/>
+  <xs:element name="CheckEligibilityResponse" type="tns:EligibilityResponseType"/>
+  <xs:element name="SubmitDeclarationRequest" type="tns:DeclarationRequestType"/>
+  <xs:element name="SubmitDeclarationResponse" type="tns:DeclarationResponseType"/>
+</xs:schema>
+

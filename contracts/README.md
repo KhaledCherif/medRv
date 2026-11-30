@@ -1,10 +1,56 @@
-# Contracts
+# mediRdv contracts
 
-Reviewed interface artifacts belong here:
+Contracts are the source of truth for wire formats. Review contract changes before implementing providers or consumers. REST APIs use `/api/v1`; gRPC package and messages use `medirdv.scheduling.v1`; appointment events carry `eventVersion: 1`. Every Insurance Service operationâ€”eligibility and declarationâ€”is SOAP. There is no Insurance OpenAPI or REST API.
 
-- `rest/` — OpenAPI specifications used by browser-to-Gateway REST APIs.
-- `grpc/` — Protocol Buffer definitions for internal service calls.
-- `events/` — Versioned event schemas.
-- `soap/` — WSDL/XSD contracts for the Insurance Service and mock insurer.
+## Catalog
 
-Contract changes must be reviewed before implementation changes that depend on them. The approved baseline artifacts will be migrated in a dedicated contract change.
+| Boundary | Contract | Provider â†’ consumer |
+|---|---|---|
+| Identity and sessions | [auth.openapi.yaml](rest/auth.openapi.yaml) | Auth Service â†’ Gateway/Angular |
+| Patient and doctor profile data | [profile.openapi.yaml](rest/profile.openapi.yaml) | Profile Service â†’ Gateway/Angular |
+| Availability and schedule management | [scheduling.openapi.yaml](rest/scheduling.openapi.yaml) | Scheduling Service â†’ Gateway/Angular |
+| Booking and appointment lifecycle | [appointment.openapi.yaml](rest/appointment.openapi.yaml) | Appointment Service â†’ Gateway/Angular |
+| Eligibility and declaration operations | [Insurance Service SOAP WSDL](soap/insurance/insurance-service.wsdl) | Patient SOAP client/Gateway and Appointment Service â†’ Insurance Service |
+| Notification history/read state | [notification.openapi.yaml](rest/notification.openapi.yaml) | Notification Service â†’ Gateway/Angular |
+| Atomic slot lifecycle | [scheduling.proto](grpc/scheduling/v1/scheduling.proto) | Scheduling Service â†’ Appointment Service (gRPC) |
+| Appointment lifecycle messages | [Event schemas](events/) | Appointment Service â†’ Notification Service (RabbitMQ) |
+| Downstream mock insurer SOAP interface | [SOAP contract README](soap/insurance/README.md) | Insurance Service â†’ mock insurer |
+
+## Shared REST behavior
+
+- JSON bodies; UUID identifiers; timestamps are RFC 3339/ISO 8601 instants.
+- Protected REST operations use bearer JWT. Insurance SOAP operations require authenticated caller identity and role/ownership checks; the concrete SOAP security mechanism remains a security decision.
+- Common error body is `{ "code": "...", "message": "...", "traceId": "...", "details": [] }`. Services must not expose stack traces, provider payloads, or sensitive insurance data.
+- Retryable state-changing operations require idempotency behavior. Appointment booking, appointment actions, SOAP declaration submission, and gRPC slot transitions document idempotency keys.
+- Gateway routes REST APIs for non-insurance services. Insurance functionality is exposed as SOAP through SOAP-capable routing; it must not be translated into Insurance REST endpoints.
+
+## RabbitMQ event catalog
+
+Exchange: `mediRdv.appointments` (topic). Routing keys: `appointment.requested`, `appointment.confirmed`, `appointment.declined`, `appointment.cancelled`, `appointment.completed`.
+
+| Event | Schema |
+|---|---|
+| AppointmentRequested | [appointment-requested.v1.schema.json](events/appointment-requested.v1.schema.json) |
+| AppointmentConfirmed | [appointment-confirmed.v1.schema.json](events/appointment-confirmed.v1.schema.json) |
+| AppointmentDeclined | [appointment-declined.v1.schema.json](events/appointment-declined.v1.schema.json) |
+| AppointmentCancelled | [appointment-cancelled.v1.schema.json](events/appointment-cancelled.v1.schema.json) |
+| AppointmentCompleted | [appointment-completed.v1.schema.json](events/appointment-completed.v1.schema.json) |
+
+Consumers must tolerate duplicates using `eventId`; payloads intentionally omit insurance and medical details. Delivery/acknowledgment, dead-letter handling, and transactional outbox strategy are implementation decisions that must preserve the documented event shape.
+
+## Decisions still needed before implementation
+
+These contracts expose the stable documented scope and identify policy gaps rather than fabricating them:
+
+1. Auth: access/refresh token lifecycle, email verification expiration, account conflict response, and MFA challenge/session behavior.
+2. Profiles: mandatory patient fields, approved handling of DOB/address, doctor approval/visibility, and exact insurance member data required by a real provider.
+3. Scheduling: recurring rule representation, slot generation and duration, plus update/delete behavior around existing reservations.
+4. Booking: eligibility-check expiry/validity and recovery/compensation behavior if slot reservation succeeds but appointment persistence or event publication fails.
+5. Appointment: completion actor and policy; pending appointment expiration; exact declaration input and workflow failure behavior.
+6. Insurance: actual insurer WSDL/XSD, SOAP authentication, endpoint, service codes, retry/deadline policy, provider idempotency, and mapping of rejection/faults.
+7. Security: public versus optional authentication for doctor search and availability, SOAP caller authentication/authorization, service-to-service identity, and authorization claims/roles.
+8. gRPC: authentication metadata and deadline policy; result enums are defined, but transport-level mapping from result values to gRPC status codes must be agreed.
+
+## Validation
+
+No application code is generated by these files. When choosing tooling, validate every OpenAPI document, JSON Schema, proto compilation, and WSDL/XSD import as part of CI before implementation merges.

@@ -1,0 +1,92 @@
+syntax = "proto3";
+
+package medirdv.scheduling.v1;
+
+option java_multiple_files = true;
+option java_package = "com.medirdv.contracts.scheduling.v1";
+option java_outer_classname = "SchedulingContract";
+
+// Appointment Service is the client. Scheduling Service authoritatively owns slot state.
+service SchedulingService {
+  // Optional internal query; the public availability query is REST.
+  rpc GetAvailableSlots(GetAvailableSlotsRequest) returns (GetAvailableSlotsResponse);
+  // Atomically transitions FREE -> PENDING. The same key and request are idempotent.
+  rpc ReserveSlot(ReserveSlotRequest) returns (ReserveSlotResponse);
+  // Transitions PENDING -> BOOKED for the same appointment.
+  rpc ConfirmSlot(ConfirmSlotRequest) returns (ConfirmSlotResponse);
+  // Releases a reservation to FREE for the same appointment.
+  rpc ReleaseSlot(ReleaseSlotRequest) returns (ReleaseSlotResponse);
+}
+
+enum SlotStatus {
+  SLOT_STATUS_UNSPECIFIED = 0;
+  SLOT_STATUS_FREE = 1;
+  SLOT_STATUS_PENDING = 2;
+  SLOT_STATUS_BOOKED = 3;
+}
+
+enum OperationResult {
+  OPERATION_RESULT_UNSPECIFIED = 0;
+  OPERATION_RESULT_OK = 1;
+  OPERATION_RESULT_ALREADY_APPLIED = 2;
+  OPERATION_RESULT_SLOT_UNAVAILABLE = 3;
+  OPERATION_RESULT_NOT_FOUND = 4;
+  OPERATION_RESULT_INVALID_STATE = 5;
+  OPERATION_RESULT_IDEMPOTENCY_CONFLICT = 6;
+}
+
+message GetAvailableSlotsRequest {
+  string doctor_id = 1; // UUID string
+  string from = 2; // RFC 3339 instant, inclusive
+  string to = 3;   // RFC 3339 instant, exclusive
+}
+
+message Slot {
+  string slot_id = 1; // UUID string
+  string doctor_id = 2; // UUID string
+  string start_at = 3; // RFC 3339 instant
+  string end_at = 4; // RFC 3339 instant
+  SlotStatus status = 5;
+}
+
+message GetAvailableSlotsResponse {
+  repeated Slot slots = 1;
+}
+
+message ReserveSlotRequest {
+  string slot_id = 1; // UUID string
+  string appointment_id = 2; // UUID string; caller allocates before reservation
+  string patient_id = 3; // UUID string
+  string idempotency_key = 4;
+}
+
+message ReserveSlotResponse {
+  OperationResult result = 1;
+  string slot_id = 2;
+  string appointment_id = 3;
+  SlotStatus current_status = 4;
+}
+
+message ConfirmSlotRequest {
+  string slot_id = 1; // UUID string
+  string appointment_id = 2; // UUID string
+  string idempotency_key = 3;
+}
+
+message ConfirmSlotResponse {
+  OperationResult result = 1;
+  SlotStatus current_status = 2;
+}
+
+message ReleaseSlotRequest {
+  string slot_id = 1; // UUID string
+  string appointment_id = 2; // UUID string
+  string reason = 3; // Caller-defined non-sensitive reason code
+  string idempotency_key = 4;
+}
+
+message ReleaseSlotResponse {
+  OperationResult result = 1;
+  SlotStatus current_status = 2;
+}
+

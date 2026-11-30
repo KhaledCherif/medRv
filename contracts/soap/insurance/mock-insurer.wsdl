@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<wsdl:definitions xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/"
+                  xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+                  xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+                  xmlns:tns="urn:medirdv:mock-insurer:v1"
+                  targetNamespace="urn:medirdv:mock-insurer:v1"
+                  name="MockInsurerService">
+  <wsdl:types>
+    <xsd:schema>
+      <xsd:import namespace="urn:medirdv:mock-insurer:v1" schemaLocation="mock-insurer-types.xsd"/>
+    </xsd:schema>
+  </wsdl:types>
+  <wsdl:message name="CheckEligibilityInput">
+    <wsdl:part name="parameters" element="tns:CheckEligibilityRequest"/>
+  </wsdl:message>
+  <wsdl:message name="CheckEligibilityOutput">
+    <wsdl:part name="parameters" element="tns:CheckEligibilityResponse"/>
+  </wsdl:message>
+  <wsdl:message name="SubmitDeclarationInput">
+    <wsdl:part name="parameters" element="tns:SubmitDeclarationRequest"/>
+  </wsdl:message>
+  <wsdl:message name="SubmitDeclarationOutput">
+    <wsdl:part name="parameters" element="tns:SubmitDeclarationResponse"/>
+  </wsdl:message>
+  <wsdl:portType name="MockInsurerPortType">
+    <wsdl:operation name="CheckEligibility">
+      <wsdl:input message="tns:CheckEligibilityInput"/>
+      <wsdl:output message="tns:CheckEligibilityOutput"/>
+    </wsdl:operation>
+    <wsdl:operation name="SubmitDeclaration">
+      <wsdl:input message="tns:SubmitDeclarationInput"/>
+      <wsdl:output message="tns:SubmitDeclarationOutput"/>
+    </wsdl:operation>
+  </wsdl:portType>
+  <wsdl:binding name="MockInsurerSoapBinding" type="tns:MockInsurerPortType">
+    <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+    <wsdl:operation name="CheckEligibility">
+      <soap:operation soapAction="urn:medirdv:mock-insurer:v1/CheckEligibility"/>
+      <wsdl:input><soap:body use="literal"/></wsdl:input>
+      <wsdl:output><soap:body use="literal"/></wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="SubmitDeclaration">
+      <soap:operation soapAction="urn:medirdv:mock-insurer:v1/SubmitDeclaration"/>
+      <wsdl:input><soap:body use="literal"/></wsdl:input>
+      <wsdl:output><soap:body use="literal"/></wsdl:output>
+    </wsdl:operation>
+  </wsdl:binding>
+  <wsdl:service name="MockInsurerService">
+    <wsdl:documentation>Project-owned mock contract only; not an actual insurer interface.</wsdl:documentation>
+    <wsdl:port name="MockInsurerSoapPort" binding="tns:MockInsurerSoapBinding">
+      <soap:address location="http://localhost:8089/mock-insurer"/>
+    </wsdl:port>
+  </wsdl:service>
+</wsdl:definitions>
+

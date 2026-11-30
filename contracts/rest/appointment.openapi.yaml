@@ -1,0 +1,216 @@
+openapi: 3.0.3
+info:
+  title: mediRdv Appointment Service API
+  version: 1.0.0
+  description: Appointment booking and lifecycle. Authenticated identity determines patient/doctor ownership; client supplied identity is never authoritative.
+servers:
+  - url: /
+tags:
+  - name: Appointments
+paths:
+  /api/v1/appointments:
+    post:
+      tags: [Appointments]
+      operationId: requestAppointment
+      security: [{ bearerAuth: [] }]
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        description: Caller-generated key. Repeating the same key and request returns the original result.
+        schema: { type: string, minLength: 1, maxLength: 128 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BookingRequest' }
+      responses:
+        '201':
+          description: Booking request created with a PENDING_CONFIRMATION appointment.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Appointment' }
+        '400': { $ref: '#/components/responses/ErrorResponse' }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+        '403': { $ref: '#/components/responses/ErrorResponse' }
+        '409': { description: Slot unavailable, eligibility check context mismatch/expired, or conflicting booking request. }
+        '422': { description: Patient did not consent to proceed after a non-covered or unavailable outcome. }
+        '503': { description: Scheduling dependency unavailable; no appointment is created unless recoverable state is reported. }
+    /api/v1/appointments/me:
+      get:
+        tags: [Appointments]
+        operationId: listOwnAppointments
+        security: [{ bearerAuth: [] }]
+        parameters:
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/AppointmentStatus' } }
+        - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+        responses:
+          '200':
+            description: Appointments for the authenticated patient or doctor.
+            content:
+              application/json:
+                schema:
+                  type: object
+                  required: [items, page, size, totalItems]
+                  properties:
+                    items: { type: array, items: { $ref: '#/components/schemas/Appointment' } }
+                    page: { type: integer }
+                    size: { type: integer }
+                    totalItems: { type: integer, format: int64 }
+          '401': { $ref: '#/components/responses/ErrorResponse' }
+    /api/v1/appointments/{appointmentId}:
+      get:
+        tags: [Appointments]
+        operationId: getAppointment
+        security: [{ bearerAuth: [] }]
+        parameters:
+        - { $ref: '#/components/parameters/AppointmentId' }
+        responses:
+          '200':
+            description: Appointment details for an authorized participant.
+            content:
+              application/json:
+                schema: { $ref: '#/components/schemas/Appointment' }
+          '401': { $ref: '#/components/responses/ErrorResponse' }
+          '403': { $ref: '#/components/responses/ErrorResponse' }
+          '404': { $ref: '#/components/responses/ErrorResponse' }
+    /api/v1/appointments/{appointmentId}/confirm:
+      post:
+        tags: [Appointments]
+        operationId: confirmAppointment
+        security: [{ bearerAuth: [] }]
+        parameters:
+        - { $ref: '#/components/parameters/AppointmentId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+        responses:
+          '200':
+            description: Appointment confirmed; repeat action is idempotent.
+            content:
+              application/json:
+                schema: { $ref: '#/components/schemas/Appointment' }
+          '401': { $ref: '#/components/responses/ErrorResponse' }
+          '403': { $ref: '#/components/responses/ErrorResponse' }
+          '409': { $ref: '#/components/responses/ErrorResponse' }
+    /api/v1/appointments/{appointmentId}/decline:
+      post:
+        tags: [Appointments]
+        operationId: declineAppointment
+        security: [{ bearerAuth: [] }]
+        parameters:
+        - { $ref: '#/components/parameters/AppointmentId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+        requestBody:
+          required: false
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: { reason: { type: string, maxLength: 500 } }
+        responses:
+          '200':
+            description: Appointment declined and its slot released; repeat action is idempotent.
+            content:
+              application/json:
+                schema: { $ref: '#/components/schemas/Appointment' }
+          '401': { $ref: '#/components/responses/ErrorResponse' }
+          '403': { $ref: '#/components/responses/ErrorResponse' }
+          '409': { $ref: '#/components/responses/ErrorResponse' }
+    /api/v1/appointments/{appointmentId}/cancel:
+      post:
+        tags: [Appointments]
+        operationId: cancelAppointment
+        security: [{ bearerAuth: [] }]
+        parameters:
+        - { $ref: '#/components/parameters/AppointmentId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+        requestBody:
+          required: false
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: { reason: { type: string, maxLength: 500 } }
+        responses:
+          '200':
+            description: Cancelled by authenticated patient or doctor according to cancellation policy.
+            content:
+              application/json:
+                schema: { $ref: '#/components/schemas/Appointment' }
+          '401': { $ref: '#/components/responses/ErrorResponse' }
+          '403': { $ref: '#/components/responses/ErrorResponse' }
+          '409': { description: Invalid lifecycle state or patient cancellation is inside the 24-hour boundary. }
+    /api/v1/appointments/{appointmentId}/complete:
+      post:
+        tags: [Appointments]
+        operationId: completeAppointment
+        description: Actor authorization and exact completion policy remain a project decision. Implementation must enforce the accepted policy.
+        security: [{ bearerAuth: [] }]
+        parameters:
+        - { $ref: '#/components/parameters/AppointmentId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+        responses:
+          '200':
+            description: Appointment marked completed and declaration workflow requested.
+            content:
+              application/json:
+                schema: { $ref: '#/components/schemas/Appointment' }
+          '401': { $ref: '#/components/responses/ErrorResponse' }
+          '403': { $ref: '#/components/responses/ErrorResponse' }
+          '409': { $ref: '#/components/responses/ErrorResponse' }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    AppointmentId: { name: appointmentId, in: path, required: true, schema: { $ref: '#/components/schemas/UUID' } }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: { type: string, minLength: 1, maxLength: 128 }
+  schemas:
+    UUID: { type: string, format: uuid }
+    AppointmentStatus:
+      type: string
+      enum: [PENDING_CONFIRMATION, CONFIRMED, DECLINED, CANCELLED_BY_PATIENT, CANCELLED_BY_DOCTOR, COMPLETED]
+    BookingRequest:
+      type: object
+      required: [doctorId, slotId, eligibilityCheckId]
+      properties:
+        doctorId: { $ref: '#/components/schemas/UUID' }
+        slotId: { $ref: '#/components/schemas/UUID' }
+        eligibilityCheckId: { $ref: '#/components/schemas/UUID' }
+        proceedDespiteOutcome:
+          type: boolean
+          description: Required when the eligibility outcome is NOT_COVERED or SERVICE_UNAVAILABLE; omit when COVERED.
+    Appointment:
+      type: object
+      required: [appointmentId, patientId, doctorId, slotId, status, requestedAt]
+      properties:
+        appointmentId: { $ref: '#/components/schemas/UUID' }
+        patientId: { $ref: '#/components/schemas/UUID' }
+        doctorId: { $ref: '#/components/schemas/UUID' }
+        slotId: { $ref: '#/components/schemas/UUID' }
+        eligibilityCheckId: { $ref: '#/components/schemas/UUID' }
+        proceedDespiteOutcome: { type: boolean, nullable: true }
+        status: { $ref: '#/components/schemas/AppointmentStatus' }
+        requestedAt: { type: string, format: date-time }
+        confirmedAt: { type: string, format: date-time, nullable: true }
+        completedAt: { type: string, format: date-time, nullable: true }
+        cancelledAt: { type: string, format: date-time, nullable: true }
+        cancellationReason: { type: string, nullable: true }
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string }
+        message: { type: string }
+        traceId: { type: string }
+        details: { type: array, items: { type: object, additionalProperties: true } }
+  responses:
+    ErrorResponse:
+      description: Request failed.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+

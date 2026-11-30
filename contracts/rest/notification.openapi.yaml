@@ -1,0 +1,81 @@
+openapi: 3.0.3
+info:
+  title: mediRdv Notification Service API
+  version: 1.0.0
+  description: Read and update notifications for the authenticated user. Notification creation is driven by appointment events.
+servers:
+  - url: /
+tags:
+  - name: Notifications
+paths:
+  /api/v1/notifications/me:
+    get:
+      tags: [Notifications]
+      operationId: listOwnNotifications
+      security: [{ bearerAuth: [] }]
+      parameters:
+      - { name: unreadOnly, in: query, schema: { type: boolean, default: false } }
+      - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200':
+          description: Notification page for the authenticated user.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, page, size, totalItems]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Notification' } }
+                  page: { type: integer }
+                  size: { type: integer }
+                  totalItems: { type: integer, format: int64 }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+  /api/v1/notifications/{notificationId}/read:
+    patch:
+      tags: [Notifications]
+      operationId: markNotificationRead
+      security: [{ bearerAuth: [] }]
+      parameters:
+      - { name: notificationId, in: path, required: true, schema: { $ref: '#/components/schemas/UUID' } }
+      responses:
+        '200':
+          description: Notification marked read. Repeating this operation has the same result.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Notification' }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+        '403': { $ref: '#/components/responses/ErrorResponse' }
+        '404': { $ref: '#/components/responses/ErrorResponse' }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    UUID: { type: string, format: uuid }
+    Notification:
+      type: object
+      required: [notificationId, type, title, message, createdAt, read]
+      properties:
+        notificationId: { $ref: '#/components/schemas/UUID' }
+        type: { type: string, enum: [APPOINTMENT_REQUESTED, APPOINTMENT_CONFIRMED, APPOINTMENT_DECLINED, APPOINTMENT_CANCELLED, APPOINTMENT_COMPLETED] }
+        title: { type: string }
+        message: { type: string, description: Keep message content minimal and avoid sensitive medical or insurance details. }
+        relatedAppointmentId: { $ref: '#/components/schemas/UUID', nullable: true }
+        createdAt: { type: string, format: date-time }
+        read: { type: boolean }
+        readAt: { type: string, format: date-time, nullable: true }
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string }
+        message: { type: string }
+        traceId: { type: string }
+        details: { type: array, items: { type: object, additionalProperties: true } }
+  responses:
+    ErrorResponse:
+      description: Request failed.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+

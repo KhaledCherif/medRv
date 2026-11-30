@@ -1,0 +1,158 @@
+openapi: 3.0.3
+info:
+  title: mediRdv Scheduling Service API
+  version: 1.0.0
+  description: Doctor availability and schedule management. Slot state is authoritative in Scheduling Service.
+servers:
+  - url: /
+tags:
+  - name: Availability
+  - name: Schedules
+paths:
+  /api/v1/doctors/{doctorId}/slots:
+    get:
+      tags: [Availability]
+      operationId: listDoctorAvailableSlots
+      security: []
+      parameters:
+      - { name: doctorId, in: path, required: true, schema: { $ref: '#/components/schemas/UUID' } }
+      - { name: from, in: query, required: true, description: Inclusive range start as ISO 8601 instant., schema: { type: string, format: date-time } }
+      - { name: to, in: query, required: true, description: Exclusive range end as ISO 8601 instant., schema: { type: string, format: date-time } }
+      responses:
+        '200':
+          description: Available slots in the requested range. Availability is a snapshot and does not reserve a slot.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Slot' }
+        '400': { $ref: '#/components/responses/ErrorResponse' }
+  /api/v1/schedules:
+    post:
+      tags: [Schedules]
+      operationId: createSchedule
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ScheduleInput' }
+      responses:
+        '201':
+          description: Schedule created for authenticated doctor.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Schedule' }
+        '400': { $ref: '#/components/responses/ErrorResponse' }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+        '403': { $ref: '#/components/responses/ErrorResponse' }
+  /api/v1/schedules/{scheduleId}:
+    put:
+      tags: [Schedules]
+      operationId: updateSchedule
+      security: [{ bearerAuth: [] }]
+      parameters:
+      - { name: scheduleId, in: path, required: true, schema: { $ref: '#/components/schemas/UUID' } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ScheduleInput' }
+      responses:
+        '200':
+          description: Schedule updated if owned by authenticated doctor and no conflicting bookings exist.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Schedule' }
+        '404': { $ref: '#/components/responses/ErrorResponse' }
+        '409': { $ref: '#/components/responses/ErrorResponse' }
+    delete:
+      tags: [Schedules]
+      operationId: deleteSchedule
+      security: [{ bearerAuth: [] }]
+      parameters:
+      - { name: scheduleId, in: path, required: true, schema: { $ref: '#/components/schemas/UUID' } }
+      responses:
+        '204': { description: Schedule deleted. }
+        '404': { $ref: '#/components/responses/ErrorResponse' }
+        '409': { description: Schedule contains pending or booked appointments. }
+  /api/v1/slots/bulk:
+    post:
+      tags: [Schedules]
+      operationId: createSlots
+      description: Optional MVP operation for materializing slots; supports explicit intervals only and does not define recurring schedule rules.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [slots]
+              properties:
+                slots:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items:
+                    type: object
+                    required: [startAt, endAt]
+                    properties:
+                      startAt: { type: string, format: date-time }
+                      endAt: { type: string, format: date-time }
+      responses:
+        '201': { description: Slots created. }
+        '400': { $ref: '#/components/responses/ErrorResponse' }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+        '403': { $ref: '#/components/responses/ErrorResponse' }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    UUID: { type: string, format: uuid }
+    Slot:
+      type: object
+      required: [slotId, doctorId, startAt, endAt, status]
+      properties:
+        slotId: { $ref: '#/components/schemas/UUID' }
+        doctorId: { $ref: '#/components/schemas/UUID' }
+        startAt: { type: string, format: date-time }
+        endAt: { type: string, format: date-time }
+        status: { type: string, enum: [FREE] }
+    ScheduleInput:
+      type: object
+      required: [timezone, slots]
+      properties:
+        timezone: { type: string, description: IANA timezone used to interpret local schedule rules. }
+        slots:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [startAt, endAt]
+            properties:
+              startAt: { type: string, format: date-time }
+              endAt: { type: string, format: date-time }
+    Schedule:
+      type: object
+      required: [scheduleId, doctorId, timezone, slots]
+      properties:
+        scheduleId: { $ref: '#/components/schemas/UUID' }
+        doctorId: { $ref: '#/components/schemas/UUID' }
+        timezone: { type: string }
+        slots: { type: array, items: { $ref: '#/components/schemas/Slot' } }
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string }
+        message: { type: string }
+        traceId: { type: string }
+        details: { type: array, items: { type: object, additionalProperties: true } }
+  responses:
+    ErrorResponse:
+      description: Request failed.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+
