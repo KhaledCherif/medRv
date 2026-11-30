@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: mediRdv Auth Service API
   version: 1.0.0
-  description: Passwordless identity and session API. Magic-link requests return a generic response to prevent account enumeration.
+  description: Passwordless identity and session API. Magic-link requests identify unknown accounts; apply rate limiting to reduce enumeration abuse.
 servers:
   - url: /
 tags:
@@ -58,10 +58,15 @@ paths:
               properties: { email: { type: string, format: email } }
       responses:
         '202':
-          description: Generic response; does not reveal account existence.
+          description: Magic link request accepted for an existing account.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/AcceptedMessage' }
+        '404':
+          description: No account exists for the supplied email. The client may offer registration. Error code ACCOUNT_NOT_FOUND.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
   /api/v1/auth/magic-link/consume:
     post:

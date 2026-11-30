@@ -1,0 +1,10 @@
+# Profile onboarding and simulated insurance
+
+Status: proposed contract baseline, pending team review. This supersedes the separate downstream mock insurer in the original insurance design.
+
+- The Insurance Service itself simulates the legacy insurer and exposes SOAP only. Profile calls `CheckMembership`; Appointment calls `CheckEligibility` and declaration operations. Angular reaches Profile or Appointment REST through Gateway. No extra insurer service or SOAP endpoint is required.
+- After account registration and email verification, the user signs in. If an authenticated patient has no profile, Profile GET returns 404 and the client asks for first and last names; profile creation is authenticated PUT. Doctor setup follows the existing doctor contract; its onboarding details remain to be specified.
+- Patient PATCH preserves all omitted values. PUT also preserves omitted optional fields on updates. Insurance numbers are write-only. When one is supplied, Profile verifies it before saving any changes: ACTIVE succeeds; INACTIVE and NOT_FOUND return distinct 422 errors. SOAP failures are not invalid memberships. Until the owner decides otherwise, the proposed 503 policy leaves all fields unchanged and allows retry; the patient can save other changes without submitting a number.
+- Membership status is distinct from appointment-specific coverage. A successful profile check does not guarantee coverage. Existing booking rules and the patient's choice when coverage is unavailable remain unchanged.
+- Magic-link requests return 404 ACCOUNT_NOT_FOUND for unknown emails, allowing a registration link. This is an explicit account-enumeration tradeoff; apply rate limiting and monitor abuse without logging sensitive data. Existing frontend still follows the previous generic response until updated.
+- No separate mock insurer contract or implementation is in scope. Synthetic members and simulated failure behavior belong to the Insurance Service. Service-to-service authentication and exact demo fixtures remain to be decided.

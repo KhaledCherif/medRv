@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: mediRdv Profile Service API
   version: 1.0.0
-  description: Patient and doctor profiles, doctor discovery, and specialties. Sensitive member details are not exposed through this REST API.
+  description: Patient and doctor profiles, doctor discovery, and specialties. Insurance numbers are write-only and never returned in profile responses.
 servers:
   - url: /
 tags:
@@ -78,9 +78,16 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/PatientProfile' }
         '401': { $ref: '#/components/responses/ErrorResponse' }
+        '403': { $ref: '#/components/responses/ErrorResponse' }
+        '404':
+          description: No patient profile exists yet; the authenticated patient should complete profile setup.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
     put:
       tags: [Patients]
       operationId: upsertOwnPatientProfile
+      description: Create the profile or update supplied fields. Omitted optional fields are preserved on update. If an insurance number is supplied, verify membership via Insurance SOAP before saving any changes. No fields are saved when verification fails or is unavailable.
       security: [{ bearerAuth: [] }]
       requestBody:
         required: true
@@ -93,8 +100,49 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/PatientProfile' }
+        '400': { $ref: '#/components/responses/ErrorResponse' }
         '401': { $ref: '#/components/responses/ErrorResponse' }
         '403': { $ref: '#/components/responses/ErrorResponse' }
+        '422':
+          description: Insurance membership is unknown or inactive; error code MEMBERSHIP_NOT_FOUND or MEMBERSHIP_INACTIVE. No changes saved.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '503':
+          description: Membership verification is unavailable; no changes saved. Retry later.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    patch:
+      tags: [Patients]
+      operationId: updateOwnPatientProfile
+      description: Partially update an existing profile. Omitted fields remain unchanged; null is not accepted. If insuranceNumber is supplied, verify it via Insurance SOAP before saving any changes. No fields are saved if verification fails or is unavailable.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PatientProfilePatch' }
+      responses:
+        '200':
+          description: Updated patient profile, without insurance number.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PatientProfile' }
+        '400': { $ref: '#/components/responses/ErrorResponse' }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+        '403': { $ref: '#/components/responses/ErrorResponse' }
+        '404': { $ref: '#/components/responses/ErrorResponse' }
+        '422':
+          description: Insurance membership is unknown or inactive; error code MEMBERSHIP_NOT_FOUND or MEMBERSHIP_INACTIVE. No changes saved.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '503':
+          description: Membership verification unavailable; no changes saved. Retry later.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
   /api/v1/specialties:
     get:
       tags: [Specialties]
@@ -162,7 +210,18 @@ components:
         phone: { type: string, maxLength: 40 }
         dateOfBirth: { type: string, format: date, description: Collect only if approved as necessary. }
         address: { type: string, maxLength: 500, description: Collect only fields required by approved workflows. }
-        insuranceNumber: { type: string, maxLength: 100, writeOnly: true, description: Sensitive; never include in patient public profile or search responses. }
+        insuranceNumber: { type: string, minLength: 1, maxLength: 100, writeOnly: true, description: Sensitive; verify membership before saving and never return this value. }
+    PatientProfilePatch:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        firstName: { type: string, minLength: 1, maxLength: 100 }
+        lastName: { type: string, minLength: 1, maxLength: 100 }
+        phone: { type: string, maxLength: 40 }
+        dateOfBirth: { type: string, format: date, description: Collect only if approved as necessary. }
+        address: { type: string, maxLength: 500, description: Collect only fields required by approved workflows. }
+        insuranceNumber: { type: string, minLength: 1, maxLength: 100, writeOnly: true, description: Sensitive; verify membership before saving and never return this value. }
     SpecialtyRef:
       type: object
       required: [specialtyId, name]
