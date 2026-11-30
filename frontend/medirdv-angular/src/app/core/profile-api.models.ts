@@ -28,3 +28,19 @@ export interface DoctorSearchQuery {
   page: number;
   size: number;
 }
+
+export interface PatientProfile {
+  patientId: string;
+  firstName: string;
+  lastName: string;
+  phone?: string;
+}
+
+export interface PatientProfileInput {
+  firstName: string;
+  lastName: string;
+  phone?: string;
+  insuranceNumber?: string;
+}
+
+export type PatientProfilePatch = Partial<PatientProfileInput>;

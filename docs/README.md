@@ -11,4 +11,4 @@ The approved planning documents and interface contracts supplied with the projec
 
 The booking eligibility protocol decision is recorded in [eligibility-rest-soap.md](decisions/eligibility-rest-soap.md).
 
-The revised simulated insurer, profile onboarding, and sign-in behavior are described in [profile-insurance-simulation.md](decisions/profile-insurance-simulation.md). The frontend handles the revised sign-in response in synthetic mode; profile onboarding and the backend services remain to be implemented.
+The revised simulated insurer, profile onboarding, and sign-in behavior are described in [profile-insurance-simulation.md](decisions/profile-insurance-simulation.md). The frontend supports sign-in and patient profile setup in synthetic mode; the backend services remain to be implemented.

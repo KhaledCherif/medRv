@@ -22,7 +22,11 @@ Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.
 
 Auth uses synthetic responses by default (`AuthService.useMockData`). Login accepts a synthetic email except `unknown@example.test`, which demonstrates the account-not-found state. Open `/auth/verify-email?token=demo-verification` to demonstrate successful email verification; other nonempty tokens demonstrate the invalid-link state. These fixtures do not send email, create accounts, enforce token expiry or single use, or verify an actual account. The real verification flow posts the token to `/api/v1/auth/verify-email` through the Gateway. The verification email must link to this frontend route with the token query parameter.
 
-There is no reviewed resend-verification endpoint yet, so the screen does not offer a resend action. After a temporary failure, a user can open the original email link again; actual token validity is determined by Auth Service. Patient profile setup after sign-in remains UI-15 work.
+There is no reviewed resend-verification endpoint yet, so the screen does not offer a resend action. After a temporary failure, a user can open the original email link again; actual token validity is determined by Auth Service.
+
+## Patient profile demo
+
+After synthetic patient sign-in, a missing profile prompts setup at `/patient/profile`. Profiles are kept only in the running Angular service's memory. For the optional insurance field, use `DEMO-ACTIVE`, `DEMO-INACTIVE`, `DEMO-UNKNOWN`, or `DEMO-UNAVAILABLE` to demonstrate the synthetic outcomes. The synthetic service never stores the number. Real requests use Profile REST through Gateway; backend verification and persistence are not implemented. An unavailable check saves none of the submitted fields, and the patient may remove the number to save other changes. The number remains write-only and must be entered again for the separate booking eligibility request under the current Appointment contract.
 
 ## Running end-to-end tests
 

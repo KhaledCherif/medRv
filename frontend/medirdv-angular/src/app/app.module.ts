@@ -16,6 +16,7 @@ import { BookingReviewComponent } from './features/booking-review/booking-review
 import { PatientAppointmentsComponent } from './features/patient-appointments/patient-appointments.component';
 import { AppointmentDetailComponent } from './features/appointment-detail/appointment-detail.component';
 import { EmailVerificationComponent } from './features/email-verification/email-verification.component';
+import { PatientProfileComponent } from './features/patient-profile/patient-profile.component';
 
 @NgModule({
   declarations: [
@@ -30,7 +31,8 @@ import { EmailVerificationComponent } from './features/email-verification/email-
     BookingReviewComponent,
     PatientAppointmentsComponent,
     AppointmentDetailComponent,
-    EmailVerificationComponent
+    EmailVerificationComponent,
+    PatientProfileComponent
   ],
   imports: [
     BrowserModule,

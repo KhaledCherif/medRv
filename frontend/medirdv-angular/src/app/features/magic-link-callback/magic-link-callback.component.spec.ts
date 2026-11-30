@@ -23,6 +23,7 @@ describe('MagicLinkCallbackComponent', () => {
     tick(650);
 
     expect(component.state).toBe('success');
+    expect(component.profileState).toBe('missing');
     expect(session.current?.accessToken).toBe('mock-access-token');
   }));
 });

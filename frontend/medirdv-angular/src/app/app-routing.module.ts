@@ -11,8 +11,9 @@ import { BookingReviewComponent } from './features/booking-review/booking-review
 import { PatientAppointmentsComponent } from './features/patient-appointments/patient-appointments.component';
 import { AppointmentDetailComponent } from './features/appointment-detail/appointment-detail.component';
 import { EmailVerificationComponent } from './features/email-verification/email-verification.component';
+import { PatientProfileComponent } from './features/patient-profile/patient-profile.component';
 
-const routes: Routes = [{ path: 'doctors', component: DoctorSearchComponent }, { path: 'doctors/:doctorId', component: DoctorProfileComponent }, { path: 'register', component: RegistrationComponent }, { path: 'login', component: MagicLinkLoginComponent }, { path: 'auth/verify-email', component: EmailVerificationComponent }, { path: 'auth/magic-link', component: MagicLinkCallbackComponent }, { path: 'patient', component: PatientDashboardComponent }, { path: 'patient/appointments', component: PatientAppointmentsComponent }, { path: 'patient/appointments/:appointmentId', component: AppointmentDetailComponent }, { path: 'booking/eligibility', component: EligibilityComponent }, { path: 'booking/review', component: BookingReviewComponent }];
+const routes: Routes = [{ path: 'doctors', component: DoctorSearchComponent }, { path: 'doctors/:doctorId', component: DoctorProfileComponent }, { path: 'register', component: RegistrationComponent }, { path: 'login', component: MagicLinkLoginComponent }, { path: 'auth/verify-email', component: EmailVerificationComponent }, { path: 'auth/magic-link', component: MagicLinkCallbackComponent }, { path: 'patient', component: PatientDashboardComponent }, { path: 'patient/profile', component: PatientProfileComponent }, { path: 'patient/appointments', component: PatientAppointmentsComponent }, { path: 'patient/appointments/:appointmentId', component: AppointmentDetailComponent }, { path: 'booking/eligibility', component: EligibilityComponent }, { path: 'booking/review', component: BookingReviewComponent }];
 
 @NgModule({
   imports: [RouterModule.forRoot(routes)],
