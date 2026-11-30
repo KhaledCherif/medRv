@@ -11,6 +11,7 @@ export class DoctorDashboardComponent implements OnInit {
   state: DashboardState = 'loading';
   pending: Appointment[] = [];
   nextAppointment?: Appointment;
+  pastConfirmed: Appointment[] = [];
 
   constructor(private readonly dashboard: DoctorDashboardService, private readonly session: SessionService) {}
 
@@ -25,6 +26,7 @@ export class DoctorDashboardComponent implements OnInit {
       next: appointments => {
         this.pending = appointments.filter(item => item.status === 'PENDING_CONFIRMATION').sort((a, b) => Date.parse(a.startAt) - Date.parse(b.startAt));
         this.nextAppointment = appointments.filter(item => item.status === 'CONFIRMED' && Date.parse(item.startAt) >= Date.now()).sort((a, b) => Date.parse(a.startAt) - Date.parse(b.startAt))[0];
+        this.pastConfirmed = appointments.filter(item => item.status === 'CONFIRMED' && Date.parse(item.startAt) < Date.now()).sort((a, b) => Date.parse(b.startAt) - Date.parse(a.startAt));
         this.state = 'ready';
       },
       error: (error: HttpErrorResponse) => {

@@ -42,6 +42,12 @@ Real mode posts to the reviewed confirm/decline REST endpoints with a bearer tok
 
 Open an appointment from the doctor dashboard or request list. `/doctor/appointments/:appointmentId` shows the appointment status, local date and time, request time and contract-provided references. Pending appointments link to the request decisions. The contract does not provide a patient name or an authorized patient-profile lookup, so only the patient reference is shown. In real mode the screen uses the authenticated Appointment detail endpoint; the backend must enforce participant authorization. The screen uses the shared synthetic doctor fixtures by default, which reset on reload.
 
+## Completing an appointment
+
+The doctor dashboard lists past confirmed appointments. Open one and choose **Marquer comme terminé**, then confirm. The synthetic demo includes a past confirmed appointment; completion updates the shared doctor fixtures but does not submit a declaration or update patient and scheduling fixtures. Real mode posts to the reviewed completion endpoint through the Gateway with an idempotency key. Only the assigned doctor may complete a confirmed appointment at or after its start; the backend must enforce this using server time. The frontend uses the device clock for its convenience check, which can differ from server time.
+
+An uncertain completion may be retried with the same key while the app remains open, including after navigation. A full reload loses the in-memory attempt; refresh and inspect the appointment status before acting again. A completed response means the declaration workflow was requested, not accepted. Backend completion, SOAP declaration processing and recovery are not implemented or verified by this demo.
+
 ## Doctor schedule demo
 
 From the doctor dashboard choose **Mes disponibilités**, or visit `/doctor/schedule` after synthetic doctor sign-in. The screen starts with synthetic free, pending and booked slots, supports creating explicit intervals, and permits editing or deleting a schedule only when all its slots are free. Synthetic schedules are isolated in Angular memory; they do not update patient availability or appointment fixtures. Reload resets demo data. `DoctorScheduleService.useMockData` controls this feature; real mode uses the reviewed Scheduling REST endpoints through Gateway, which still require backend implementation and authorization.

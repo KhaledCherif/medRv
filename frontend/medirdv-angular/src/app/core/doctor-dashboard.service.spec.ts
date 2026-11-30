@@ -46,4 +46,18 @@ describe('DoctorDashboardService', () => {
     request.flush({ appointmentId: 'appointment' });
     http.verify();
   });
+
+  it('sends completion with authorization and an idempotency key', () => {
+    TestBed.configureTestingModule({ imports: [HttpClientTestingModule] });
+    const service = TestBed.inject(DoctorDashboardService);
+    Object.defineProperty(service, 'useMockData', { value: false });
+    const http = TestBed.inject(HttpTestingController);
+    service.complete('appointment', 'key', 'token').subscribe();
+    const request = http.expectOne('/api/v1/appointments/appointment/complete');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.headers.get('Idempotency-Key')).toBe('key');
+    expect(request.request.headers.get('Authorization')).toBe('Bearer token');
+    request.flush({ status: 'COMPLETED' });
+    http.verify();
+  });
 });

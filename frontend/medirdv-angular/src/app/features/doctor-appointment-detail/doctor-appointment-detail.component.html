@@ -21,6 +21,17 @@
         <div *ngIf="item.cancelledAt"><dt class="text-sm text-slate-500">Annulé le</dt><dd class="mt-1 font-semibold text-navy">{{ item.cancelledAt | date:'dd/MM/yyyy à HH:mm' }}</dd></div>
       </dl>
       <a *ngIf="item.status === 'PENDING_CONFIRMATION'" routerLink="/doctor/requests" class="mt-8 inline-flex rounded-xl bg-teal px-5 py-3 font-bold text-white hover:bg-teal-dark">Gérer les demandes</a>
+      <div class="mt-8 border-t border-slate-100 pt-6">
+        <p *ngIf="item.status === 'CONFIRMED' && !canComplete && !attempt" class="text-sm text-slate-600">Vous pourrez terminer ce rendez-vous à partir de son heure de début.</p>
+        <button *ngIf="canComplete && !attempt && !showConfirmation" type="button" (click)="showConfirmation = true" class="rounded-xl bg-teal px-5 py-3 font-bold text-white hover:bg-teal-dark">Marquer comme terminé</button>
+        <div *ngIf="showConfirmation && !attempt" class="rounded-2xl bg-mist p-5"><p class="font-bold text-navy">Confirmer la fin de ce rendez-vous ?</p><p class="mt-2 text-sm text-slate-600">Cette action demandera le lancement de la déclaration d’assurance.</p><div class="mt-4 flex flex-wrap gap-3"><button type="button" (click)="complete()" class="rounded-xl bg-teal px-5 py-3 font-bold text-white">Confirmer</button><button type="button" (click)="showConfirmation = false" class="px-4 py-3 font-bold text-navy">Annuler</button></div></div>
+        <div *ngIf="attempt as current" aria-live="polite">
+          <p *ngIf="current.inFlight" role="status" class="text-slate-600">Enregistrement en cours…</p>
+          <p *ngIf="current.outcome === 'success'" role="status" class="rounded-xl bg-teal/10 p-4 text-teal-dark">Rendez-vous terminé. La demande de déclaration est lancée ; son acceptation n’est pas encore confirmée.</p>
+          <div *ngIf="current.outcome === 'uncertain'" role="alert" class="rounded-xl bg-amber-50 p-4 text-amber-900"><p>Le résultat est incertain. Réessayez la même action pour vérifier.</p><button type="button" (click)="complete()" class="mt-3 rounded-xl bg-navy px-4 py-2 font-bold text-white">Réessayer</button></div>
+          <div *ngIf="current.outcome === 'conflict'" role="alert" class="rounded-xl bg-amber-50 p-4 text-amber-900"><p>Le rendez-vous ne peut pas être terminé dans son état actuel. Actualisez ses informations.</p><button type="button" (click)="refreshAfterConflict()" class="mt-3 rounded-xl bg-navy px-4 py-2 font-bold text-white">Actualiser</button></div>
+        </div>
+      </div>
     </section>
   </div>
 </main>

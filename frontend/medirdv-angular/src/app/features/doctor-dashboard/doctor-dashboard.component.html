@@ -22,6 +22,13 @@
           <ng-template #noUpcoming><p class="mt-5 text-sky-100">Vous n’avez pas de rendez-vous confirmé à venir.</p></ng-template>
         </section>
 
+        <section class="rounded-3xl bg-white p-7 shadow-sm sm:p-8">
+          <h2 class="text-xl font-bold text-navy">Rendez-vous passés à terminer</h2>
+          <p class="mt-1 text-sm text-slate-500">Rendez-vous confirmés dont l’heure de début est passée.</p>
+          <p *ngIf="!pastConfirmed.length" class="mt-5 text-slate-600">Aucun rendez-vous à terminer.</p>
+          <ul *ngIf="pastConfirmed.length" class="mt-4 divide-y divide-slate-100"><li *ngFor="let appointment of pastConfirmed" class="flex flex-wrap items-center justify-between gap-3 py-4"><span class="font-bold text-navy">{{ appointment.startAt | date:'dd/MM/yyyy à HH:mm' }}</span><a [routerLink]="['/doctor/appointments', appointment.appointmentId]" class="font-bold text-teal-dark underline">Voir les détails</a></li></ul>
+        </section>
+
         <section id="demandes" class="rounded-3xl bg-white p-7 shadow-sm sm:p-8">
           <div class="flex flex-wrap items-start justify-between gap-3"><div><h2 class="text-xl font-bold text-navy">Demandes en attente</h2><p class="mt-1 text-sm text-slate-500">Ces demandes attendent votre décision.</p></div><span class="rounded-full bg-teal/10 px-3 py-1 text-sm font-bold text-teal-dark">{{ pending.length }} en attente</span></div>
           <p *ngIf="!pending.length" class="mt-6 text-slate-600">Vous n’avez aucune demande en attente.</p>
