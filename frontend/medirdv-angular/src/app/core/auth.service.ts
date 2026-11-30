@@ -30,6 +30,7 @@ export class AuthService {
 
   consumeMagicLink(token: string): Observable<MagicLinkConsumeResponse> {
     if (!this.useMockData) return this.http.post<MagicLinkConsumeResponse>('/api/v1/auth/magic-link/consume', { token });
+    if (token === 'demo-doctor') return of({ accessToken: 'mock-doctor-token', tokenType: 'Bearer' as const, expiresIn: 900, userId: '00000000-0000-4000-8000-000000000004', roles: ['DOCTOR' as const] }).pipe(delay(650));
     return of({ accessToken: 'mock-access-token', tokenType: 'Bearer' as const, expiresIn: 900, userId: '00000000-0000-4000-8000-000000000001', roles: ['PATIENT' as const] }).pipe(delay(650));
   }
 }

@@ -28,6 +28,10 @@ There is no reviewed resend-verification endpoint yet, so the screen does not of
 
 After synthetic patient sign-in, a missing profile prompts setup at `/patient/profile`. Profiles are kept only in the running Angular service's memory. For the optional insurance field, use `DEMO-ACTIVE`, `DEMO-INACTIVE`, `DEMO-UNKNOWN`, or `DEMO-UNAVAILABLE` to demonstrate the synthetic outcomes. The synthetic service never stores the number. Real requests use Profile REST through Gateway; backend verification and persistence are not implemented. An unavailable check saves none of the submitted fields, and the patient may remove the number to save other changes. The number remains write-only and must be entered again for the separate booking eligibility request under the current Appointment contract.
 
+## Doctor dashboard demo
+
+Open `/auth/magic-link?token=demo-doctor` in synthetic mode, then choose the doctor workspace to view `/doctor`. Synthetic appointments show pending requests and the next confirmed appointment. They are separate from patient demo data and reset on reload. The dashboard's `DoctorDashboardService.useMockData` controls its synthetic mode; with it disabled, the dashboard fetches all pages of authenticated `GET /api/v1/appointments/me` through the Gateway. Patient names, appointment actions, doctor profile editing and schedule management are not yet available on this screen. Real role authorization and appointment ownership must be enforced by the backend.
+
 ## Running end-to-end tests
 
 Run `ng e2e` to execute the end-to-end tests via a platform of your choice. To use this command, you need to first add a package that implements end-to-end testing capabilities.

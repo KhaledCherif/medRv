@@ -69,6 +69,10 @@ export class AppointmentService {
         { appointmentId: 'aa000000-0000-4000-8000-000000000004', patientId: '00000000-0000-4000-8000-000000000001', doctorId: 'b92d1d78-6527-4b14-a1b9-f7f7a86b7d72', slotId: 'bb000000-0000-4000-8000-000000000004', startAt: new Date(now + 10 * 86400000).toISOString(), requestedAt: new Date(now - 86400000).toISOString(), status: 'CONFIRMED' }
       ]).pipe(map(items => items.map(item => this.mockCancelled.get(item.appointmentId) ?? item)), delay(400));
     }
+    return this.listAllFromApi(accessToken);
+  }
+
+  listAllFromApi(accessToken: string): Observable<Appointment[]> {
     const getPage = (page: number) => this.http.get<AppointmentPage>('/api/v1/appointments/me', {
       headers: new HttpHeaders({ Authorization: `Bearer ${accessToken}` }),
       params: new HttpParams().set('page', page).set('size', 100)

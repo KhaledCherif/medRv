@@ -1,0 +1,21 @@
+import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { DoctorDashboardService } from './doctor-dashboard.service';
+
+describe('DoctorDashboardService', () => {
+  it('uses the authenticated appointment endpoint and fetches every page in real mode', () => {
+    TestBed.configureTestingModule({ imports: [HttpClientTestingModule] });
+    const service = TestBed.inject(DoctorDashboardService);
+    Object.defineProperty(service, 'useMockData', { value: false });
+    const http = TestBed.inject(HttpTestingController);
+    let count = 0;
+    service.listAppointments('doctor-token').subscribe(items => { count = items.length; });
+    const first = http.expectOne(request => request.url === '/api/v1/appointments/me' && request.params.get('page') === '0');
+    expect(first.request.headers.get('Authorization')).toBe('Bearer doctor-token');
+    first.flush({ items: [{ appointmentId: 'first' }], page: 0, size: 1, totalItems: 2 });
+    const second = http.expectOne(request => request.url === '/api/v1/appointments/me' && request.params.get('page') === '1');
+    second.flush({ items: [{ appointmentId: 'second' }], page: 1, size: 1, totalItems: 2 });
+    expect(count).toBe(2);
+    http.verify();
+  });
+});

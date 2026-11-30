@@ -17,6 +17,7 @@ import { PatientAppointmentsComponent } from './features/patient-appointments/pa
 import { AppointmentDetailComponent } from './features/appointment-detail/appointment-detail.component';
 import { EmailVerificationComponent } from './features/email-verification/email-verification.component';
 import { PatientProfileComponent } from './features/patient-profile/patient-profile.component';
+import { DoctorDashboardComponent } from './features/doctor-dashboard/doctor-dashboard.component';
 
 @NgModule({
   declarations: [
@@ -32,7 +33,8 @@ import { PatientProfileComponent } from './features/patient-profile/patient-prof
     PatientAppointmentsComponent,
     AppointmentDetailComponent,
     EmailVerificationComponent,
-    PatientProfileComponent
+    PatientProfileComponent,
+    DoctorDashboardComponent
   ],
   imports: [
     BrowserModule,

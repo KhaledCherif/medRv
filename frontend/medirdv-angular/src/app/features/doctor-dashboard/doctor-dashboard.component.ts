@@ -1,0 +1,37 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, OnInit } from '@angular/core';
+import { Appointment } from '../../core/appointment-api.models';
+import { DoctorDashboardService } from '../../core/doctor-dashboard.service';
+import { SessionService } from '../../core/session.service';
+
+type DashboardState = 'signed-out' | 'forbidden' | 'loading' | 'ready' | 'error';
+
+@Component({ selector: 'app-doctor-dashboard', templateUrl: './doctor-dashboard.component.html' })
+export class DoctorDashboardComponent implements OnInit {
+  state: DashboardState = 'loading';
+  pending: Appointment[] = [];
+  nextAppointment?: Appointment;
+
+  constructor(private readonly dashboard: DoctorDashboardService, private readonly session: SessionService) {}
+
+  ngOnInit(): void { this.load(); }
+
+  load(): void {
+    const session = this.session.current;
+    if (!session) { this.state = 'signed-out'; return; }
+    if (!session.roles.includes('DOCTOR')) { this.state = 'forbidden'; return; }
+    this.state = 'loading';
+    this.dashboard.listAppointments(session.accessToken).subscribe({
+      next: appointments => {
+        this.pending = appointments.filter(item => item.status === 'PENDING_CONFIRMATION').sort((a, b) => Date.parse(a.startAt) - Date.parse(b.startAt));
+        this.nextAppointment = appointments.filter(item => item.status === 'CONFIRMED' && Date.parse(item.startAt) >= Date.now()).sort((a, b) => Date.parse(a.startAt) - Date.parse(b.startAt))[0];
+        this.state = 'ready';
+      },
+      error: (error: HttpErrorResponse) => {
+        if (error.status === 401) { this.session.clear(); this.state = 'signed-out'; }
+        else if (error.status === 403) this.state = 'forbidden';
+        else this.state = 'error';
+      }
+    });
+  }
+}

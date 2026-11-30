@@ -18,6 +18,7 @@ export class MagicLinkCallbackComponent implements OnInit {
   constructor(private readonly route: ActivatedRoute, private readonly auth: AuthService, private readonly session: SessionService, readonly booking: BookingContextService, private readonly profiles: PatientProfileService) {}
 
   get isPatient(): boolean { return this.session.current?.roles.includes('PATIENT') ?? false; }
+  get isDoctor(): boolean { return this.session.current?.roles.includes('DOCTOR') ?? false; }
 
   ngOnInit(): void {
     const token = this.route.snapshot.queryParamMap.get('token');
