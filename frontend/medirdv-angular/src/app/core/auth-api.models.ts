@@ -8,3 +8,7 @@ export interface RegisterRequest {
 export interface AcceptedMessage {
   message: string;
 }
+
+export interface MagicLinkRequest {
+  email: string;
+}

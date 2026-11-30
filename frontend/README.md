@@ -6,6 +6,8 @@ The Angular 16 application is in `frontend/medirdv-angular/`. It uses Tailwind C
 
 Registration is available at `/register`. It submits only the reviewed Auth contract fields (`email` and `initialRole`) and uses synthetic success data until the API Gateway/Auth Service route is available.
 
+Magic-link login is available at `/login`. It uses the generic Auth response by design and never indicates whether a particular e-mail address has an account.
+
 - `/` — landing page.
 - `/doctors` — doctor discovery, based on the Profile REST contract.
 - `/doctors/:doctorId` — public doctor profile and available-slot snapshot, based on the Profile and Scheduling REST contracts.

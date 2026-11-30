@@ -8,13 +8,15 @@ import { AppComponent } from './app.component';
 import { DoctorSearchComponent } from './features/doctor-search/doctor-search.component';
 import { DoctorProfileComponent } from './features/doctor-profile/doctor-profile.component';
 import { RegistrationComponent } from './features/registration/registration.component';
+import { MagicLinkLoginComponent } from './features/magic-link-login/magic-link-login.component';
 
 @NgModule({
   declarations: [
     AppComponent,
     DoctorSearchComponent,
     DoctorProfileComponent,
-    RegistrationComponent
+    RegistrationComponent,
+    MagicLinkLoginComponent
   ],
   imports: [
     BrowserModule,
