@@ -48,6 +48,12 @@ The doctor dashboard lists past confirmed appointments. Open one and choose **Ma
 
 An uncertain completion may be retried with the same key while the app remains open, including after navigation. A full reload loses the in-memory attempt; refresh and inspect the appointment status before acting again. A completed response means the declaration workflow was requested, not accepted. Backend completion, SOAP declaration processing and recovery are not implemented or verified by this demo.
 
+## Declaration status
+
+On a completed appointment, both the patient and doctor detail screens show a read-only declaration status. `DeclarationService.useMockData` independently controls this view; synthetic mode displays a labeled `PENDING` fixture for any completed appointment and does not create a declaration. The patient demo contains a completed appointment; the doctor demo can complete its past appointment to see the view. Fixtures for patients and doctors are separate.
+
+Real mode reads `/api/v1/appointments/{appointmentId}/declaration` through the Gateway. Appointment Service must verify that the caller is the patient or assigned doctor, retain the declaration ID, and retrieve the status through Insurance SOAP. The UI distinguishes a missing declaration from a retrieval error and does not promise reimbursement. Backend status lookup and integration are not implemented.
+
 ## Doctor schedule demo
 
 From the doctor dashboard choose **Mes disponibilités**, or visit `/doctor/schedule` after synthetic doctor sign-in. The screen starts with synthetic free, pending and booked slots, supports creating explicit intervals, and permits editing or deleting a schedule only when all its slots are free. Synthetic schedules are isolated in Angular memory; they do not update patient availability or appointment fixtures. Reload resets demo data. `DoctorScheduleService.useMockData` controls this feature; real mode uses the reviewed Scheduling REST endpoints through Gateway, which still require backend implementation and authorization.

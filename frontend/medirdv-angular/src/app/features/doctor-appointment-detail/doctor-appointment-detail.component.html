@@ -20,6 +20,7 @@
         <div *ngIf="item.completedAt"><dt class="text-sm text-slate-500">Terminé le</dt><dd class="mt-1 font-semibold text-navy">{{ item.completedAt | date:'dd/MM/yyyy à HH:mm' }}</dd></div>
         <div *ngIf="item.cancelledAt"><dt class="text-sm text-slate-500">Annulé le</dt><dd class="mt-1 font-semibold text-navy">{{ item.cancelledAt | date:'dd/MM/yyyy à HH:mm' }}</dd></div>
       </dl>
+      <app-declaration-status *ngIf="item.status === 'COMPLETED'" [appointmentId]="item.appointmentId"></app-declaration-status>
       <a *ngIf="item.status === 'PENDING_CONFIRMATION'" routerLink="/doctor/requests" class="mt-8 inline-flex rounded-xl bg-teal px-5 py-3 font-bold text-white hover:bg-teal-dark">Gérer les demandes</a>
       <div class="mt-8 border-t border-slate-100 pt-6">
         <p *ngIf="item.status === 'CONFIRMED' && !canComplete && !attempt" class="text-sm text-slate-600">Vous pourrez terminer ce rendez-vous à partir de son heure de début.</p>
