@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { Router } from '@angular/router';
 
 @Component({
   selector: 'app-root',
@@ -7,6 +8,8 @@ import { Component } from '@angular/core';
 })
 export class AppComponent {
   isMenuOpen = false;
+
+  constructor(public readonly router: Router) {}
 
   closeMenu(): void {
     this.isMenuOpen = false;
