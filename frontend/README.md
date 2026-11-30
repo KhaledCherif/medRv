@@ -10,6 +10,8 @@ Magic-link login is available at `/login`. It uses the generic Auth response by 
 
 The one-time link callback is `/auth/magic-link?token=...`. A returned access token is kept in Angular memory only and is lost on refresh; no refresh-token endpoint is present in the reviewed contract.
 
+The patient dashboard is at `/patient`, linked after a patient signs in. It displays the next pending or confirmed appointment and recent requests, with signed-out, access-denied, loading, empty and error states. Dates use the device's local timezone. The appointment service uses synthetic data until the Gateway is available; switching its `useMockData` flag off sends the in-memory bearer token to the paginated Appointment REST endpoint. The backend must implement the updated `startAt` reservation snapshot contract before integration.
+
 - `/` — landing page.
 - `/doctors` — doctor discovery, based on the Profile REST contract.
 - `/doctors/:doctorId` — public doctor profile and available-slot snapshot, based on the Profile and Scheduling REST contracts.

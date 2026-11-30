@@ -10,6 +10,7 @@ import { DoctorProfileComponent } from './features/doctor-profile/doctor-profile
 import { RegistrationComponent } from './features/registration/registration.component';
 import { MagicLinkLoginComponent } from './features/magic-link-login/magic-link-login.component';
 import { MagicLinkCallbackComponent } from './features/magic-link-callback/magic-link-callback.component';
+import { PatientDashboardComponent } from './features/patient-dashboard/patient-dashboard.component';
 
 @NgModule({
   declarations: [
@@ -18,7 +19,8 @@ import { MagicLinkCallbackComponent } from './features/magic-link-callback/magic
     DoctorProfileComponent,
     RegistrationComponent,
     MagicLinkLoginComponent,
-    MagicLinkCallbackComponent
+    MagicLinkCallbackComponent,
+    PatientDashboardComponent
   ],
   imports: [
     BrowserModule,

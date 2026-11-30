@@ -5,8 +5,9 @@ import { DoctorProfileComponent } from './features/doctor-profile/doctor-profile
 import { RegistrationComponent } from './features/registration/registration.component';
 import { MagicLinkLoginComponent } from './features/magic-link-login/magic-link-login.component';
 import { MagicLinkCallbackComponent } from './features/magic-link-callback/magic-link-callback.component';
+import { PatientDashboardComponent } from './features/patient-dashboard/patient-dashboard.component';
 
-const routes: Routes = [{ path: 'doctors', component: DoctorSearchComponent }, { path: 'doctors/:doctorId', component: DoctorProfileComponent }, { path: 'register', component: RegistrationComponent }, { path: 'login', component: MagicLinkLoginComponent }, { path: 'auth/magic-link', component: MagicLinkCallbackComponent }];
+const routes: Routes = [{ path: 'doctors', component: DoctorSearchComponent }, { path: 'doctors/:doctorId', component: DoctorProfileComponent }, { path: 'register', component: RegistrationComponent }, { path: 'login', component: MagicLinkLoginComponent }, { path: 'auth/magic-link', component: MagicLinkCallbackComponent }, { path: 'patient', component: PatientDashboardComponent }];
 
 @NgModule({
   imports: [RouterModule.forRoot(routes)],
