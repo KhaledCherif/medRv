@@ -23,6 +23,7 @@ Contracts are the source of truth for wire formats. Review contract changes befo
 - Common error body is `{ "code": "...", "message": "...", "traceId": "...", "details": [] }`. Services must not expose stack traces, provider payloads, or sensitive insurance data.
 - Retryable state-changing operations require idempotency behavior. Appointment booking, appointment actions, SOAP declaration submission, and gRPC slot transitions document idempotency keys.
 - Gateway routes patient REST requests to Appointment Service for booking eligibility. Appointment calls Insurance Service via SOAP; Insurance Service has no REST API.
+- The patient or assigned doctor may read a declaration's status through Appointment REST. Appointment Service enforces ownership, retains the declaration ID needed for Insurance SOAP status lookup, and does not expose member data. A 404 does not imply acceptance or rejection; 503 means the status is unavailable.
 
 ## RabbitMQ event catalog
 

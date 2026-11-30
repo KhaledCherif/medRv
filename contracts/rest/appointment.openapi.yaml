@@ -96,6 +96,32 @@ paths:
         '401': { $ref: '#/components/responses/ErrorResponse' }
         '403': { $ref: '#/components/responses/ErrorResponse' }
         '404': { $ref: '#/components/responses/ErrorResponse' }
+  /api/v1/appointments/{appointmentId}/declaration:
+    get:
+      tags: [Appointments]
+      operationId: getAppointmentDeclaration
+      description: The appointment's patient or assigned doctor may read its declaration status. Appointment Service checks ownership, resolves the stored declaration ID and obtains its status from Insurance Service SOAP. No insurer member information is exposed. A successful status does not guarantee reimbursement.
+      security: [{ bearerAuth: [] }]
+      parameters:
+      - { $ref: '#/components/parameters/AppointmentId' }
+      responses:
+        '200':
+          description: Declaration status returned by Insurance Service.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DeclarationStatusResult' }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+        '403': { $ref: '#/components/responses/ErrorResponse' }
+        '404':
+          description: Appointment or declaration not found; a missing declaration does not imply acceptance or rejection.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '503':
+          description: Declaration status cannot currently be retrieved. No status is implied.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
   /api/v1/appointments/{appointmentId}/confirm:
     post:
       tags: [Appointments]
@@ -198,6 +224,13 @@ components:
     AppointmentStatus:
       type: string
       enum: [PENDING_CONFIRMATION, CONFIRMED, DECLINED, CANCELLED_BY_PATIENT, CANCELLED_BY_DOCTOR, COMPLETED]
+    DeclarationStatusResult:
+      type: object
+      required: [appointmentId, status]
+      properties:
+        appointmentId: { $ref: '#/components/schemas/UUID' }
+        status: { type: string, enum: [PENDING, SUBMITTED, ACCEPTED, REJECTED, RETRYING, FAILED] }
+        updatedAt: { type: string, format: date-time, description: Last update reported by Insurance Service when available. }
     EligibilityCheckRequest:
       type: object
       required: [doctorId, slotId, member, serviceCode, serviceDate]
