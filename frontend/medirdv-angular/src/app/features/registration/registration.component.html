@@ -1,0 +1,24 @@
+<main class="min-h-screen bg-gradient-to-br from-mist via-white to-sky-50">
+  <div class="mx-auto grid min-h-screen max-w-6xl items-center gap-10 px-5 py-12 lg:grid-cols-[0.9fr_1.1fr] lg:px-8">
+    <section class="hidden rounded-3xl bg-gradient-to-br from-navy to-navy-deep p-10 text-white shadow-soft lg:block">
+      <img class="h-16 w-auto rounded-lg bg-white p-1" src="assets/brand/medirdv-logo.png" alt="MediRDV" />
+      <p class="mt-14 text-sm font-bold text-teal">Bienvenue sur MediRDV</p>
+      <h1 class="mt-3 text-4xl font-black leading-tight">Votre santé mérite un parcours plus simple.</h1>
+      <p class="mt-5 leading-7 text-sky-100">Créez votre compte pour découvrir les professionnels et demander vos rendez-vous.</p>
+      <div class="mt-12 rounded-2xl border border-white/15 bg-white/10 p-5 text-sm leading-6 text-sky-100"><strong class="text-white">Sans mot de passe.</strong> Votre adresse e-mail est vérifiée avant toute connexion.</div>
+    </section>
+    <section class="mx-auto w-full max-w-xl rounded-3xl bg-white p-7 shadow-soft sm:p-10">
+      <a routerLink="/" class="text-sm font-bold text-teal-dark hover:text-navy">← Retour à l'accueil</a>
+      <h2 class="mt-8 text-3xl font-black text-navy">Créer un compte</h2>
+      <p class="mt-2 leading-7 text-slate-600">Choisissez votre profil puis confirmez votre adresse e-mail.</p>
+      <div *ngIf="acceptedMessage" class="mt-6 rounded-2xl border border-teal/30 bg-teal/10 p-5" role="status"><h3 class="font-bold text-navy">Vérifiez votre boîte de réception</h3><p class="mt-2 text-sm leading-6 text-slate-700">{{ acceptedMessage }}</p><a routerLink="/" class="mt-4 inline-flex font-bold text-teal-dark hover:text-navy">Revenir à l'accueil</a></div>
+      <form *ngIf="!acceptedMessage" class="mt-8 space-y-6" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <fieldset><legend class="text-sm font-bold text-navy">Je crée un compte en tant que</legend><div class="mt-3 grid gap-3 sm:grid-cols-2"><label class="cursor-pointer rounded-2xl border p-4 transition" [ngClass]="form.controls.initialRole.value === 'PATIENT' ? 'border-teal bg-teal/10' : 'border-sky-100'"><input class="sr-only" type="radio" formControlName="initialRole" value="PATIENT" /><span class="block font-bold text-navy">Patient</span><span class="mt-1 block text-sm text-slate-600">Rechercher et demander un rendez-vous</span></label><label class="cursor-pointer rounded-2xl border p-4 transition" [ngClass]="form.controls.initialRole.value === 'DOCTOR' ? 'border-teal bg-teal/10' : 'border-sky-100'"><input class="sr-only" type="radio" formControlName="initialRole" value="DOCTOR" /><span class="block font-bold text-navy">Médecin</span><span class="mt-1 block text-sm text-slate-600">Gérer votre profil et vos disponibilités</span></label></div></fieldset>
+        <div><label class="mb-2 block text-sm font-bold text-navy" for="registration-email">Adresse e-mail</label><input id="registration-email" class="w-full rounded-xl border px-4 py-3 text-navy outline-none transition focus:border-teal focus:ring-2 focus:ring-teal/30" [class.border-red-400]="email.invalid && email.touched" [class.border-sky-100]="!email.invalid || !email.touched" type="email" formControlName="email" autocomplete="email" placeholder="vous@exemple.com" /><p *ngIf="email.hasError('required') && email.touched" class="mt-2 text-sm text-red-700">L'adresse e-mail est obligatoire.</p><p *ngIf="email.hasError('email') && email.touched" class="mt-2 text-sm text-red-700">Saisissez une adresse e-mail valide.</p></div>
+        <div *ngIf="errorMessage" class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-950" role="alert">{{ errorMessage }}</div>
+        <button class="w-full rounded-xl bg-gradient-to-r from-teal-dark to-teal px-5 py-3 font-bold text-white transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-teal focus:ring-offset-2" type="submit" [disabled]="isSubmitting">{{ isSubmitting ? 'Envoi en cours…' : 'Créer mon compte' }}</button>
+      </form>
+      <p class="mt-6 text-center text-sm text-slate-600">La connexion par lien magique sera ajoutée dans le prochain écran.</p>
+    </section>
+  </div>
+</main>

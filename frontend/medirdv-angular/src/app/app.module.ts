@@ -7,12 +7,14 @@ import { AppRoutingModule } from './app-routing.module';
 import { AppComponent } from './app.component';
 import { DoctorSearchComponent } from './features/doctor-search/doctor-search.component';
 import { DoctorProfileComponent } from './features/doctor-profile/doctor-profile.component';
+import { RegistrationComponent } from './features/registration/registration.component';
 
 @NgModule({
   declarations: [
     AppComponent,
     DoctorSearchComponent,
-    DoctorProfileComponent
+    DoctorProfileComponent,
+    RegistrationComponent
   ],
   imports: [
     BrowserModule,
