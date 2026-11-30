@@ -3,6 +3,7 @@ import { ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { SessionService } from '../../core/session.service';
 import { MagicLinkConsumeResponse } from '../../core/auth-api.models';
+import { BookingContextService } from '../../core/booking-context.service';
 
 type CallbackState = 'loading' | 'success' | 'mfa' | 'error';
 
@@ -11,7 +12,7 @@ export class MagicLinkCallbackComponent implements OnInit {
   state: CallbackState = 'loading';
   errorMessage?: string;
 
-  constructor(private readonly route: ActivatedRoute, private readonly auth: AuthService, private readonly session: SessionService) {}
+  constructor(private readonly route: ActivatedRoute, private readonly auth: AuthService, private readonly session: SessionService, readonly booking: BookingContextService) {}
 
   get isPatient(): boolean { return this.session.current?.roles.includes('PATIENT') ?? false; }
 

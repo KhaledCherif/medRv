@@ -1,9 +1,10 @@
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { of, Subject } from 'rxjs';
 import { AvailabilityService } from '../../core/availability.service';
 import { DoctorDirectoryService } from '../../core/doctor-directory.service';
 import { AvailableSlot } from '../../core/scheduling-api.models';
 import { DoctorProfileComponent } from './doctor-profile.component';
+import { BookingContextService } from '../../core/booking-context.service';
 
 describe('DoctorProfileComponent slot selection', () => {
   let component: DoctorProfileComponent;
@@ -17,7 +18,7 @@ describe('DoctorProfileComponent slot selection', () => {
     directory.getDoctor.and.returnValue(of({ doctorId: 'doctor', displayName: 'Dr Exemple', specialties: [] }));
     slot = { slotId: 'slot', doctorId: 'doctor', startAt: new Date(Date.now() + 86400000).toISOString(), endAt: new Date(Date.now() + 88200000).toISOString(), status: 'FREE' };
     availability.listAvailableSlots.and.returnValue(of([slot]));
-    component = new DoctorProfileComponent(route, directory, availability);
+    component = new DoctorProfileComponent(route, directory, availability, new BookingContextService(), jasmine.createSpyObj<Router>('Router', ['navigate']));
     component.ngOnInit();
   });
 

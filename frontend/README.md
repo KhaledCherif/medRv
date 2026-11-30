@@ -18,6 +18,8 @@ The patient dashboard is at `/patient`, linked after a patient signs in. It disp
 
 On a doctor profile, choose a starting date or navigate by week, refresh the snapshot, and select a future slot. Times use the device's local timezone. The selection is cleared when availability is reloaded and does not reserve a slot; booking and insurance are not implemented by this screen.
 
+UI-10 is available after selecting a slot. A patient session and the member fields required by the Insurance SOAP contract are needed. Angular calls the Appointment eligibility REST endpoint via Gateway; Appointment will call Insurance SOAP. The isolated synthetic mode currently returns `COVERED`; no real insurance check or booking occurs. A request failure is distinct from a returned `SERVICE_UNAVAILABLE` result. The selected slot and decision stay in memory only, and the next booking step is not yet implemented. The service code catalogue and real backend integration remain open.
+
 Until the Profile and Scheduling services are available through the API Gateway, the corresponding Angular services use clearly isolated synthetic data. Set their `useMockData` flags to `false` only when the reviewed Gateway routes are running.
 
 Run the app from `medirdv-angular` with `npm start`; production-check it with `npm run build`.

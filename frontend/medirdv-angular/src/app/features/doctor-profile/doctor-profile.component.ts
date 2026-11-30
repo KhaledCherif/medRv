@@ -1,10 +1,11 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AvailabilityService } from '../../core/availability.service';
 import { DoctorDirectoryService } from '../../core/doctor-directory.service';
 import { DoctorProfile } from '../../core/profile-api.models';
 import { AvailableSlot } from '../../core/scheduling-api.models';
+import { BookingContextService } from '../../core/booking-context.service';
 
 @Component({ selector: 'app-doctor-profile', templateUrl: './doctor-profile.component.html' })
 export class DoctorProfileComponent implements OnInit, OnDestroy {
@@ -16,7 +17,7 @@ export class DoctorProfileComponent implements OnInit, OnDestroy {
   selectedSlot?: AvailableSlot;
   private slotRequest?: Subscription;
 
-  constructor(private readonly route: ActivatedRoute, private readonly directory: DoctorDirectoryService, private readonly availability: AvailabilityService) {}
+  constructor(private readonly route: ActivatedRoute, private readonly directory: DoctorDirectoryService, private readonly availability: AvailabilityService, private readonly booking: BookingContextService, private readonly router: Router) {}
 
   ngOnInit(): void {
     this.loadDoctor();
@@ -69,6 +70,12 @@ export class DoctorProfileComponent implements OnInit, OnDestroy {
 
   selectSlot(slot: AvailableSlot): void {
     if (slot.status === 'FREE' && Date.parse(slot.startAt) > Date.now()) this.selectedSlot = slot;
+  }
+
+  continueToEligibility(): void {
+    if (!this.selectedSlot || Date.parse(this.selectedSlot.startAt) <= Date.now()) return;
+    this.booking.selectSlot(this.selectedSlot);
+    this.router.navigate(['/booking/eligibility']);
   }
 
   changeWeek(direction: number): void {

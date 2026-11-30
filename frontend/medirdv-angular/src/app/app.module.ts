@@ -11,6 +11,7 @@ import { RegistrationComponent } from './features/registration/registration.comp
 import { MagicLinkLoginComponent } from './features/magic-link-login/magic-link-login.component';
 import { MagicLinkCallbackComponent } from './features/magic-link-callback/magic-link-callback.component';
 import { PatientDashboardComponent } from './features/patient-dashboard/patient-dashboard.component';
+import { EligibilityComponent } from './features/eligibility/eligibility.component';
 
 @NgModule({
   declarations: [
@@ -20,7 +21,8 @@ import { PatientDashboardComponent } from './features/patient-dashboard/patient-
     RegistrationComponent,
     MagicLinkLoginComponent,
     MagicLinkCallbackComponent,
-    PatientDashboardComponent
+    PatientDashboardComponent,
+    EligibilityComponent
   ],
   imports: [
     BrowserModule,
