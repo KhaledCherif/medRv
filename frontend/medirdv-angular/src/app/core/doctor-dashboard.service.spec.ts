@@ -18,4 +18,19 @@ describe('DoctorDashboardService', () => {
     expect(count).toBe(2);
     http.verify();
   });
+
+  it('sends the decision and idempotency key through the gateway', () => {
+    TestBed.configureTestingModule({ imports: [HttpClientTestingModule] });
+    const service = TestBed.inject(DoctorDashboardService);
+    Object.defineProperty(service, 'useMockData', { value: false });
+    const http = TestBed.inject(HttpTestingController);
+    service.decide('appointment', 'decline', 'Reason', 'key', 'token').subscribe();
+    const request = http.expectOne('/api/v1/appointments/appointment/decline');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.headers.get('Idempotency-Key')).toBe('key');
+    expect(request.request.headers.get('Authorization')).toBe('Bearer token');
+    expect(request.request.body).toEqual({ reason: 'Reason' });
+    request.flush({ status: 'DECLINED' });
+    http.verify();
+  });
 });

@@ -30,7 +30,13 @@ After synthetic patient sign-in, a missing profile prompts setup at `/patient/pr
 
 ## Doctor dashboard demo
 
-Open `/auth/magic-link?token=demo-doctor` in synthetic mode, complete the doctor profile, then choose the doctor workspace to view `/doctor`. The editor is also available at `/doctor/profile`. Synthetic profiles live in Angular memory and do not update the separate public directory fixtures. Synthetic appointments show pending requests and the next confirmed appointment; they are separate from patient demo data and reset on reload. `DoctorDashboardService.useMockData` controls dashboard data; with it disabled, the dashboard fetches all pages of authenticated `GET /api/v1/appointments/me` through the Gateway. `DoctorEditorService.useMockData` independently controls profile and specialty data; real mode uses the reviewed Profile endpoints. Patient names and appointment actions are not yet available. Real role authorization and ownership must be enforced by the backend.
+Open `/auth/magic-link?token=demo-doctor` in synthetic mode, complete the doctor profile, then choose the doctor workspace to view `/doctor`. The editor is also available at `/doctor/profile`. Synthetic profiles live in Angular memory and do not update the separate public directory fixtures. Synthetic appointments are separate from patient demo data and reset on reload. `DoctorDashboardService.useMockData` controls dashboard and request data; with it disabled, the dashboard fetches all pages of authenticated `GET /api/v1/appointments/me` through the Gateway. `DoctorEditorService.useMockData` independently controls profile and specialty data; real mode uses the reviewed Profile endpoints. Patient names are not included in the Appointment contract. Real role authorization and ownership must be enforced by the backend.
+
+## Doctor appointment requests
+
+From the doctor dashboard, select **Demandes en attente** or visit `/doctor/requests`. Confirm a pending request or decline it with an optional reason (up to 500 characters). The dashboard and this screen share the same synthetic appointments in memory. Synthetic decisions do not change the separate patient or schedule fixtures and reset on reload.
+
+Real mode posts to the reviewed confirm/decline REST endpoints with a bearer token and idempotency key. If the result is uncertain, retrying the same decision in the running app reuses its key and payload. The attempt is held only in memory, including across navigation; a full reload loses it. After reloading, inspect the refreshed appointment status before taking further action. Backend implementations must enforce transitions and authorization, honor idempotency, and coordinate slot status. Real integration is not yet implemented.
 
 ## Doctor schedule demo
 
