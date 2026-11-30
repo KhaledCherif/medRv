@@ -1,0 +1,10 @@
+# Documentation
+
+Project documentation is kept close to the implementation and organized as the project grows:
+
+- `project/`: product scope, requirements, domain model, and backlog.
+- `architecture/`: service boundaries, protocol decisions, and diagrams.
+- `team-workflow/`: contribution, development, and UI/UX guidance.
+- `decisions/`: concise architecture decision records (ADRs).
+
+The approved planning documents and interface contracts supplied with the project are the current baseline. Copy or migrate them here only in a dedicated documentation/contract change so their history and review remain clear.
