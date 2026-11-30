@@ -8,6 +8,8 @@ Registration is available at `/register`. It submits only the reviewed Auth cont
 
 Magic-link login is available at `/login`. It uses the generic Auth response by design and never indicates whether a particular e-mail address has an account.
 
+The one-time link callback is `/auth/magic-link?token=...`. A returned access token is kept in Angular memory only and is lost on refresh; no refresh-token endpoint is present in the reviewed contract.
+
 - `/` — landing page.
 - `/doctors` — doctor discovery, based on the Profile REST contract.
 - `/doctors/:doctorId` — public doctor profile and available-slot snapshot, based on the Profile and Scheduling REST contracts.
