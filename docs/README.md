@@ -14,3 +14,5 @@ The booking eligibility protocol decision is recorded in [eligibility-rest-soap.
 The revised simulated insurer, profile onboarding, and sign-in behavior are described in [profile-insurance-simulation.md](decisions/profile-insurance-simulation.md). The frontend supports sign-in and patient profile setup in synthetic mode; the backend services remain to be implemented.
 
 The [doctor profile contract decision](decisions/doctor-profile-contract-proposal.md) defines authenticated own-profile loading and safe updates for UI-17.
+
+The [doctor schedule contract decision](decisions/doctor-schedule-contract.md) defines the own-schedule view and conflict handling for UI-18.
