@@ -19,6 +19,7 @@ Contracts are the source of truth for wire formats. Review contract changes befo
 ## Shared REST behavior
 
 - JSON bodies; UUID identifiers; timestamps are RFC 3339/ISO 8601 instants.
+- Appointment responses require `startAt`, captured from the successful or idempotently repeated Scheduling `ReserveSlot` response. This is an appointment snapshot; Scheduling owns slot state. This contract change must be implemented by both services before integration.
 - Protected REST operations use bearer JWT. Insurance SOAP operations require authenticated caller identity and role/ownership checks; the concrete SOAP security mechanism remains a security decision.
 - Common error body is `{ "code": "...", "message": "...", "traceId": "...", "details": [] }`. Services must not expose stack traces, provider payloads, or sensitive insurance data.
 - Retryable state-changing operations require idempotency behavior. Appointment booking, appointment actions, SOAP declaration submission, and gRPC slot transitions document idempotency keys.
