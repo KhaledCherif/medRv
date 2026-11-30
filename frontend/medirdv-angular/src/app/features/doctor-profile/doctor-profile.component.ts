@@ -1,23 +1,34 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { AvailabilityService } from '../../core/availability.service';
 import { DoctorDirectoryService } from '../../core/doctor-directory.service';
 import { DoctorProfile } from '../../core/profile-api.models';
 import { AvailableSlot } from '../../core/scheduling-api.models';
 
 @Component({ selector: 'app-doctor-profile', templateUrl: './doctor-profile.component.html' })
-export class DoctorProfileComponent implements OnInit {
+export class DoctorProfileComponent implements OnInit, OnDestroy {
   doctor?: DoctorProfile;
   slots: AvailableSlot[] = [];
   selectedDate = new Date();
   isLoading = true;
   hasError = false;
+  selectedSlot?: AvailableSlot;
+  private slotRequest?: Subscription;
 
   constructor(private readonly route: ActivatedRoute, private readonly directory: DoctorDirectoryService, private readonly availability: AvailabilityService) {}
 
   ngOnInit(): void {
+    this.loadDoctor();
+  }
+
+  ngOnDestroy(): void { this.slotRequest?.unsubscribe(); }
+
+  loadDoctor(): void {
     const doctorId = this.route.snapshot.paramMap.get('doctorId');
     if (!doctorId) { this.hasError = true; this.isLoading = false; return; }
+    this.isLoading = true;
+    this.hasError = false;
     this.directory.getDoctor(doctorId).subscribe({
       next: doctor => { this.doctor = doctor; this.loadSlots(); },
       error: () => { this.hasError = true; this.isLoading = false; }
@@ -26,16 +37,38 @@ export class DoctorProfileComponent implements OnInit {
 
   loadSlots(): void {
     if (!this.doctor) return;
+    this.slotRequest?.unsubscribe();
+    this.selectedSlot = undefined;
     this.isLoading = true;
     this.hasError = false;
     const from = new Date(this.selectedDate);
     from.setHours(0, 0, 0, 0);
     const to = new Date(from);
     to.setDate(to.getDate() + 7);
-    this.availability.listAvailableSlots(this.doctor.doctorId, from, to).subscribe({
-      next: slots => { this.slots = slots; this.isLoading = false; },
+    this.slotRequest = this.availability.listAvailableSlots(this.doctor.doctorId, from, to).subscribe({
+      next: slots => { this.slots = slots.filter(slot => slot.status === 'FREE' && Date.parse(slot.startAt) > Date.now()).sort((a, b) => Date.parse(a.startAt) - Date.parse(b.startAt)); this.isLoading = false; },
       error: () => { this.hasError = true; this.isLoading = false; }
     });
+  }
+
+  get dateValue(): string {
+    const date = this.selectedDate;
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  }
+
+  selectDate(value: string): void {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return;
+    const [year, month, day] = value.split('-').map(Number);
+    const date = new Date(year, month - 1, day);
+    if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return;
+    this.selectedDate = date;
+    this.loadSlots();
+  }
+
+  retry(): void { if (this.doctor) this.loadSlots(); else this.loadDoctor(); }
+
+  selectSlot(slot: AvailableSlot): void {
+    if (slot.status === 'FREE' && Date.parse(slot.startAt) > Date.now()) this.selectedSlot = slot;
   }
 
   changeWeek(direction: number): void {
