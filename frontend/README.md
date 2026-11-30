@@ -14,7 +14,7 @@ The patient dashboard is at `/patient`, linked after a patient signs in. It disp
 
 The patient appointments list is at `/patient/appointments`. It uses the contract's status filter and pagination, with doctor names resolved through the public Profile endpoint when available. Upcoming/past server filters and ordering are not defined in the current contract.
 
-The appointment detail page at `/patient/appointments/:appointmentId` uses the authenticated Appointment detail endpoint. It shows the current status, dates and public doctor profile where available. The cancellation policy is informational; the cancellation action is not implemented yet. Mock detail responses come from the same synthetic list as the dashboard.
+The appointment detail page at `/patient/appointments/:appointmentId` uses the authenticated Appointment detail endpoint. It shows the current status, dates and public doctor profile where available. Cancellation requires confirmation and calls the contract endpoint with an idempotency key; the backend decides eligibility and enforces the 24-hour rule. Uncertain retries reuse the key in the current in-memory session; refresh loses it, so check the appointment status before a new request. Synthetic mode demonstrates cancellation of a confirmed appointment at least 24 hours away, retaining the result only in memory. Synthetic cancellation of pending requests is unavailable because that policy remains undecided.
 
 - `/` — landing page.
 - `/doctors` — doctor discovery, based on the Profile REST contract.

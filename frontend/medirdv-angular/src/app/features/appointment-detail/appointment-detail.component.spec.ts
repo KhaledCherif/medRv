@@ -1,11 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
-import { BehaviorSubject, of, throwError } from 'rxjs';
+import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 import { Appointment } from '../../core/appointment-api.models';
 import { AppointmentService } from '../../core/appointment.service';
 import { DoctorDirectoryService } from '../../core/doctor-directory.service';
 import { SessionService } from '../../core/session.service';
 import { AppointmentDetailComponent } from './appointment-detail.component';
+import { CancellationContextService } from '../../core/cancellation-context.service';
 
 describe('AppointmentDetailComponent', () => {
   let component: AppointmentDetailComponent;
@@ -17,13 +18,13 @@ describe('AppointmentDetailComponent', () => {
   beforeEach(() => {
     const params = convertToParamMap({ appointmentId: 'appointment' });
     const route = { snapshot: { paramMap: params }, paramMap: new BehaviorSubject(params) } as unknown as ActivatedRoute;
-    appointments = jasmine.createSpyObj<AppointmentService>('AppointmentService', ['getAppointment']);
+    appointments = jasmine.createSpyObj<AppointmentService>('AppointmentService', ['getAppointment', 'cancelAppointment']);
     directory = jasmine.createSpyObj<DoctorDirectoryService>('DoctorDirectoryService', ['getDoctor']);
     appointments.getAppointment.and.returnValue(of(appointment));
     directory.getDoctor.and.returnValue(of({ doctorId: 'doctor', displayName: 'Dr Exemple', specialties: [] }));
     session = new SessionService();
     session.start({ accessToken: 'test', tokenType: 'Bearer', expiresIn: 900, userId: 'patient', roles: ['PATIENT'] });
-    component = new AppointmentDetailComponent(route, appointments, directory, session);
+    component = new AppointmentDetailComponent(route, appointments, directory, session, new CancellationContextService());
   });
 
   it('shows the returned status and doctor', () => {
@@ -57,5 +58,35 @@ describe('AppointmentDetailComponent', () => {
     expect(component.state).toBe('ready');
     expect(component.appointment).toEqual(appointment);
     expect(component.doctorName).toBe('');
+  });
+
+  it('retries an uncertain cancellation with the same key and confirms only the returned cancelled status', () => {
+    const cancelled: Appointment = { ...appointment, status: 'CANCELLED_BY_PATIENT' };
+    appointments.cancelAppointment.and.returnValues(throwError(() => new HttpErrorResponse({ status: 0 })), of(cancelled));
+    component.ngOnInit();
+    component.confirmCancellation();
+    expect(component.cancelState).toBe('uncertain');
+    expect(component.appointment?.status).toBe('PENDING_CONFIRMATION');
+    component.confirmCancellation();
+    expect(appointments.cancelAppointment.calls.argsFor(0)[1]).toBe(appointments.cancelAppointment.calls.argsFor(1)[1]);
+    expect(component.cancelState).toBe('success');
+    expect(component.appointment?.status).toBe('CANCELLED_BY_PATIENT');
+  });
+
+  it('prevents duplicate in-flight cancellation requests', () => {
+    const response = new Subject<Appointment>();
+    appointments.cancelAppointment.and.returnValue(response);
+    component.ngOnInit();
+    component.confirmCancellation();
+    component.confirmCancellation();
+    expect(appointments.cancelAppointment).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows a conflict without marking the appointment cancelled', () => {
+    appointments.cancelAppointment.and.returnValue(throwError(() => new HttpErrorResponse({ status: 409 })));
+    component.ngOnInit();
+    component.confirmCancellation();
+    expect(component.cancelState).toBe('conflict');
+    expect(component.appointment?.status).toBe('PENDING_CONFIRMATION');
   });
 });
