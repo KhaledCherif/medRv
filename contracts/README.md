@@ -10,7 +10,7 @@ Contracts are the source of truth for wire formats. Review contract changes befo
 | Patient and doctor profile data | [profile.openapi.yaml](rest/profile.openapi.yaml) | Profile Service â†’ Gateway/Angular |
 | Availability and schedule management | [scheduling.openapi.yaml](rest/scheduling.openapi.yaml) | Scheduling Service â†’ Gateway/Angular |
 | Booking and appointment lifecycle | [appointment.openapi.yaml](rest/appointment.openapi.yaml) | Appointment Service â†’ Gateway/Angular |
-| Eligibility and declaration operations | [Insurance Service SOAP WSDL](soap/insurance/insurance-service.wsdl) | Patient SOAP client/Gateway and Appointment Service â†’ Insurance Service |
+| Eligibility and declaration operations | [Insurance Service SOAP WSDL](soap/insurance/insurance-service.wsdl) | Appointment Service to Insurance Service |
 | Notification history/read state | [notification.openapi.yaml](rest/notification.openapi.yaml) | Notification Service â†’ Gateway/Angular |
 | Atomic slot lifecycle | [scheduling.proto](grpc/scheduling/v1/scheduling.proto) | Scheduling Service â†’ Appointment Service (gRPC) |
 | Appointment lifecycle messages | [Event schemas](events/) | Appointment Service â†’ Notification Service (RabbitMQ) |
@@ -23,7 +23,7 @@ Contracts are the source of truth for wire formats. Review contract changes befo
 - Protected REST operations use bearer JWT. Insurance SOAP operations require authenticated caller identity and role/ownership checks; the concrete SOAP security mechanism remains a security decision.
 - Common error body is `{ "code": "...", "message": "...", "traceId": "...", "details": [] }`. Services must not expose stack traces, provider payloads, or sensitive insurance data.
 - Retryable state-changing operations require idempotency behavior. Appointment booking, appointment actions, SOAP declaration submission, and gRPC slot transitions document idempotency keys.
-- Gateway routes REST APIs for non-insurance services. Insurance functionality is exposed as SOAP through SOAP-capable routing; it must not be translated into Insurance REST endpoints.
+- Gateway routes patient REST requests to Appointment Service for booking eligibility. Appointment calls Insurance Service via SOAP; Insurance Service has no REST API.
 
 ## RabbitMQ event catalog
 

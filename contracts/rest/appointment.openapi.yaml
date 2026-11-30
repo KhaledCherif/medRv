@@ -8,6 +8,27 @@ servers:
 tags:
   - name: Appointments
 paths:
+  /api/v1/appointments/eligibility-checks:
+    post:
+      tags: [Appointments]
+      operationId: checkBookingEligibility
+      description: Authenticated patient initiates an eligibility check through Appointment Service; Appointment calls the Insurance SOAP service. This does not reserve a slot or create an appointment.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EligibilityCheckRequest' }
+      responses:
+        '200':
+          description: A persisted Insurance Service check, including a normalized outcome and check ID.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EligibilityCheckResult' }
+        '400': { $ref: '#/components/responses/ErrorResponse' }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+        '403': { $ref: '#/components/responses/ErrorResponse' }
+        '503': { description: The check could not be created; no eligibility outcome or check ID is available. }
   /api/v1/appointments:
     post:
       tags: [Appointments]
@@ -173,6 +194,35 @@ components:
     AppointmentStatus:
       type: string
       enum: [PENDING_CONFIRMATION, CONFIRMED, DECLINED, CANCELLED_BY_PATIENT, CANCELLED_BY_DOCTOR, COMPLETED]
+    EligibilityCheckRequest:
+      type: object
+      required: [doctorId, slotId, member, serviceCode, serviceDate]
+      properties:
+        doctorId: { $ref: '#/components/schemas/UUID' }
+        slotId: { $ref: '#/components/schemas/UUID' }
+        member:
+          type: object
+          required: [memberNumber, givenName, familyName]
+          properties:
+            memberNumber: { type: string, minLength: 1 }
+            givenName: { type: string, minLength: 1 }
+            familyName: { type: string, minLength: 1 }
+            insurerCode: { type: string }
+            dateOfBirth: { type: string, format: date }
+        serviceCode: { type: string, minLength: 1, description: Service code accepted by the insurer; no catalogue is currently defined. }
+        serviceDate: { type: string, format: date, description: Date of the selected service; server validates against the booking context. }
+    EligibilityCheckResult:
+      type: object
+      required: [eligibilityCheckId, doctorId, slotId, outcome, checkedAt, decisionRequired]
+      properties:
+        eligibilityCheckId: { $ref: '#/components/schemas/UUID' }
+        doctorId: { $ref: '#/components/schemas/UUID' }
+        slotId: { $ref: '#/components/schemas/UUID' }
+        outcome: { type: string, enum: [COVERED, NOT_COVERED, SERVICE_UNAVAILABLE] }
+        checkedAt: { type: string, format: date-time }
+        decisionRequired: { type: boolean }
+        decisionExpiresAt: { type: string, format: date-time }
+        message: { type: string }
     BookingRequest:
       type: object
       required: [doctorId, slotId, eligibilityCheckId]

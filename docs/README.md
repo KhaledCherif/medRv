@@ -8,3 +8,5 @@ Project documentation is kept close to the implementation and organized as the p
 - `decisions/`: concise architecture decision records (ADRs).
 
 The approved planning documents and interface contracts supplied with the project are the current baseline. Copy or migrate them here only in a dedicated documentation/contract change so their history and review remain clear.
+
+The booking eligibility protocol decision is recorded in [eligibility-rest-soap.md](decisions/eligibility-rest-soap.md).

@@ -1,6 +1,6 @@
 # Mock insurer SOAP contract
 
-The Insurance Service has a SOAP-only boundary. `insurance-service.wsdl` and `insurance-service-types.xsd` define the operations called by the patient-facing SOAP client and Appointment Service. `mock-insurer.wsdl` and `mock-insurer-types.xsd` define the separate downstream mock insurer. These are project demonstration contracts, not real insurer/provider contracts. Do not add REST endpoints for Insurance Service functionality.
+The Insurance Service has a SOAP-only boundary. `insurance-service.wsdl` and `insurance-service-types.xsd` define operations called by Appointment Service. Angular calls Appointment REST through Gateway for booking eligibility. `mock-insurer.wsdl` and `mock-insurer-types.xsd` define the separate downstream mock insurer. These are project demonstration contracts, not real insurer/provider contracts. Do not add REST endpoints to Insurance Service.
 
 - `insurance-service.wsdl` defines `CheckEligibility`, `GetEligibilityCheck`, `SubmitDeclaration`, and `GetDeclarationStatus`.
 - `insurance-service-types.xsd` defines the Insurance Service operations and normalized outcomes/statuses.
