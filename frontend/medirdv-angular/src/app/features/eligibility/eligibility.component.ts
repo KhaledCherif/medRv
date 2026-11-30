@@ -7,7 +7,7 @@ import { EligibilityCheckResult } from '../../core/eligibility-api.models';
 import { EligibilityService } from '../../core/eligibility.service';
 import { SessionService } from '../../core/session.service';
 
-type State = 'missing' | 'signed-out' | 'forbidden' | 'form' | 'loading' | 'result' | 'error' | 'continued';
+type State = 'missing' | 'signed-out' | 'forbidden' | 'form' | 'loading' | 'result' | 'error';
 @Component({ selector: 'app-eligibility', templateUrl: './eligibility.component.html' })
 export class EligibilityComponent implements OnInit {
   state: State = 'missing';
@@ -22,6 +22,7 @@ export class EligibilityComponent implements OnInit {
   constructor(private readonly fb: FormBuilder, readonly booking: BookingContextService, private readonly session: SessionService, private readonly eligibility: EligibilityService, private readonly router: Router) {}
 
   ngOnInit(): void {
+    if (this.booking.pendingRequest) { this.router.navigate(['/booking/review']); return; }
     const slot = this.booking.slot;
     if (!slot || Date.parse(slot.startAt) <= Date.now()) { this.booking.clear(); this.state = 'missing'; return; }
     const session = this.session.current;
@@ -63,7 +64,7 @@ export class EligibilityComponent implements OnInit {
   continue(): void {
     if (!this.result) return;
     this.booking.proceedDespiteOutcome = this.result.outcome === 'COVERED' ? undefined : true;
-    this.state = 'continued';
+    this.router.navigate(['/booking/review']);
   }
   stop(): void { this.booking.clear(); this.form.reset(); this.router.navigate(['/doctors']); }
 }

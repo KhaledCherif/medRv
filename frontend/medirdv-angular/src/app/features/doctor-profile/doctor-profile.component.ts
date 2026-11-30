@@ -74,7 +74,8 @@ export class DoctorProfileComponent implements OnInit, OnDestroy {
 
   continueToEligibility(): void {
     if (!this.selectedSlot || Date.parse(this.selectedSlot.startAt) <= Date.now()) return;
-    this.booking.selectSlot(this.selectedSlot);
+    if (this.booking.pendingRequest && !this.booking.appointment) { this.router.navigate(['/booking/review']); return; }
+    this.booking.selectSlot(this.selectedSlot, this.doctor?.displayName);
     this.router.navigate(['/booking/eligibility']);
   }
 

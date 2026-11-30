@@ -1,13 +1,26 @@
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable, delay, expand, of, reduce, EMPTY } from 'rxjs';
-import { Appointment, AppointmentPage } from './appointment-api.models';
+import { Appointment, AppointmentPage, BookingRequest } from './appointment-api.models';
+import { AvailableSlot } from './scheduling-api.models';
 
 @Injectable({ providedIn: 'root' })
 export class AppointmentService {
   private readonly useMockData = true;
 
   constructor(private readonly http: HttpClient) {}
+
+  requestBooking(request: BookingRequest, key: string, accessToken: string, mockContext: { slot: AvailableSlot; patientId: string }): Observable<Appointment> {
+    if (!this.useMockData) return this.http.post<Appointment>('/api/v1/appointments', request, {
+      headers: new HttpHeaders({ Authorization: `Bearer ${accessToken}`, 'Idempotency-Key': key })
+    });
+    return of<Appointment>({
+      appointmentId: 'aa000000-0000-4000-8000-000000000003',
+      patientId: mockContext.patientId, doctorId: request.doctorId, slotId: request.slotId,
+      eligibilityCheckId: request.eligibilityCheckId, proceedDespiteOutcome: request.proceedDespiteOutcome,
+      startAt: mockContext.slot.startAt, requestedAt: new Date().toISOString(), status: 'PENDING_CONFIRMATION'
+    }).pipe(delay(500));
+  }
 
   listAll(accessToken: string): Observable<Appointment[]> {
     if (this.useMockData) {

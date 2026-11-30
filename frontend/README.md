@@ -18,7 +18,9 @@ The patient dashboard is at `/patient`, linked after a patient signs in. It disp
 
 On a doctor profile, choose a starting date or navigate by week, refresh the snapshot, and select a future slot. Times use the device's local timezone. The selection is cleared when availability is reloaded and does not reserve a slot; booking and insurance are not implemented by this screen.
 
-UI-10 is available after selecting a slot. A patient session and the member fields required by the Insurance SOAP contract are needed. Angular calls the Appointment eligibility REST endpoint via Gateway; Appointment will call Insurance SOAP. The isolated synthetic mode currently returns `COVERED`; no real insurance check or booking occurs. A request failure is distinct from a returned `SERVICE_UNAVAILABLE` result. The selected slot and decision stay in memory only, and the next booking step is not yet implemented. The service code catalogue and real backend integration remain open.
+UI-10 is available after selecting a slot. A patient session and the member fields required by the Insurance SOAP contract are needed. Angular calls the Appointment eligibility REST endpoint via Gateway; Appointment will call Insurance SOAP. The isolated synthetic mode currently returns `COVERED`; no real insurance check occurs. A request failure is distinct from a returned `SERVICE_UNAVAILABLE` result. The service code catalogue and real backend integration remain open.
+
+UI-11 reviews the selection and sends the Appointment booking request with an idempotency key. A retry in the same in-memory session reuses the same request and key; a reload loses them, so an uncertain submission must be checked with the service before starting another request. Synthetic booking results are not persisted and do not appear in the separately mocked dashboard. Only a returned `PENDING_CONFIRMATION` result is presented as a submitted request.
 
 Until the Profile and Scheduling services are available through the API Gateway, the corresponding Angular services use clearly isolated synthetic data. Set their `useMockData` flags to `false` only when the reviewed Gateway routes are running.
 

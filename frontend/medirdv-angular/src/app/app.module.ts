@@ -12,6 +12,7 @@ import { MagicLinkLoginComponent } from './features/magic-link-login/magic-link-
 import { MagicLinkCallbackComponent } from './features/magic-link-callback/magic-link-callback.component';
 import { PatientDashboardComponent } from './features/patient-dashboard/patient-dashboard.component';
 import { EligibilityComponent } from './features/eligibility/eligibility.component';
+import { BookingReviewComponent } from './features/booking-review/booking-review.component';
 
 @NgModule({
   declarations: [
@@ -22,7 +23,8 @@ import { EligibilityComponent } from './features/eligibility/eligibility.compone
     MagicLinkLoginComponent,
     MagicLinkCallbackComponent,
     PatientDashboardComponent,
-    EligibilityComponent
+    EligibilityComponent,
+    BookingReviewComponent
   ],
   imports: [
     BrowserModule,

@@ -1,5 +1,12 @@
 export type AppointmentStatus = 'PENDING_CONFIRMATION' | 'CONFIRMED' | 'DECLINED' | 'CANCELLED_BY_PATIENT' | 'CANCELLED_BY_DOCTOR' | 'COMPLETED';
 
+export interface BookingRequest {
+  doctorId: string;
+  slotId: string;
+  eligibilityCheckId: string;
+  proceedDespiteOutcome?: boolean;
+}
+
 export interface Appointment {
   appointmentId: string;
   patientId: string;

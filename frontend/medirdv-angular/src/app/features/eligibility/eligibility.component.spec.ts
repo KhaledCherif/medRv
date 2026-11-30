@@ -33,7 +33,7 @@ describe('EligibilityComponent', () => {
     expect(booking.proceedDespiteOutcome).toBeUndefined();
     component.continue();
     expect(booking.proceedDespiteOutcome).toBeTrue();
-    expect(component.state).toBe('continued');
+    expect(booking.result).toEqual(result);
   });
 
   it('distinguishes request failures from an unavailable outcome', () => {
