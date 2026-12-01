@@ -1,5 +1,9 @@
 import { Component } from '@angular/core';
 import { Router } from '@angular/router';
+import { timeout } from 'rxjs';
+import { AuthService } from './core/auth.service';
+import { SessionService } from './core/session.service';
+import { BookingContextService } from './core/booking-context.service';
 
 @Component({
   selector: 'app-root',
@@ -8,8 +12,28 @@ import { Router } from '@angular/router';
 })
 export class AppComponent {
   isMenuOpen = false;
+  loggingOut = false;
+  logoutWarning = '';
 
-  constructor(public readonly router: Router) {}
+  constructor(public readonly router: Router, readonly session: SessionService, private readonly auth: AuthService, private readonly booking: BookingContextService) {}
+
+  logout(): void {
+    const current = this.session.current;
+    if (!current || this.loggingOut) return;
+    this.loggingOut = true; this.logoutWarning = '';
+    this.auth.logout(current.accessToken).pipe(timeout(8000)).subscribe({
+      next: () => this.finishLogout(current.accessToken, false),
+      error: () => this.finishLogout(current.accessToken, true)
+    });
+  }
+
+  private finishLogout(token: string, uncertain: boolean): void {
+    this.loggingOut = false;
+    if (this.session.current?.accessToken !== token) return;
+    this.session.clear(); this.booking.clear(); this.closeMenu();
+    this.logoutWarning = uncertain ? 'La session locale est fermée, mais la déconnexion du serveur n’a pas pu être vérifiée.' : '';
+    void this.router.navigateByUrl('/login');
+  }
 
   closeMenu(): void {
     this.isMenuOpen = false;

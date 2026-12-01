@@ -38,7 +38,7 @@ After synthetic patient sign-in, a missing profile prompts setup at `/patient/pr
 
 ## Doctor dashboard demo
 
-Open `/auth/magic-link?token=demo-doctor` in synthetic mode, complete the doctor profile, then choose the doctor workspace to view `/doctor`. The editor is also available at `/doctor/profile`. Synthetic profiles live in Angular memory and do not update the separate public directory fixtures. Synthetic appointments are separate from patient demo data and reset on reload. `DoctorDashboardService.useMockData` controls dashboard and request data; with it disabled, the dashboard fetches all pages of authenticated `GET /api/v1/appointments/me` through the Gateway. `DoctorEditorService.useMockData` independently controls profile and specialty data; real mode uses the reviewed Profile endpoints. Patient names are not included in the Appointment contract. Real role authorization and ownership must be enforced by the backend.
+Open `/auth/magic-link?token=demo-doctor` in synthetic mode, complete the doctor profile, then choose the doctor workspace to view `/doctor`. The editor is also available at `/doctor/profile`. Synthetic profiles live in Angular memory and do not update the separate public directory fixtures. Synthetic appointments are separate from patient demo data and reset on reload. `DoctorDashboardService.useMockData` controls dashboard and request data; with it disabled, the dashboard fetches all pages of authenticated `GET /api/v1/appointments/me` through the Gateway. `DoctorEditorService.useMockData` independently controls profile and specialty data; real mode uses the reviewed Profile endpoints. Real role authorization and ownership must be enforced by the backend.
 
 ## Doctor appointment requests
 
@@ -48,7 +48,11 @@ Real mode posts to the reviewed confirm/decline REST endpoints with a bearer tok
 
 ## Doctor appointment detail
 
-Open an appointment from the doctor dashboard or request list. `/doctor/appointments/:appointmentId` shows the appointment status, local date and time, request time and contract-provided references. Pending appointments link to the request decisions. The contract does not provide a patient name or an authorized patient-profile lookup, so only the patient reference is shown. In real mode the screen uses the authenticated Appointment detail endpoint; the backend must enforce participant authorization. The screen uses the shared synthetic doctor fixtures by default, which reset on reload.
+Open an appointment from the doctor dashboard, request list or `/doctor/appointments`, which lists upcoming and past appointments. The detail screen shows the appointment status, local date and time, request time and patient display name. The name is synthetic in demo mode. In real mode Appointment must authorize the participant and call Profile's service-only name lookup; the backend must enforce this boundary. Pending appointments link to request decisions. Doctors can cancel confirmed appointments using a confirmation step. Uncertain cancellations can be retried using the same idempotency key while the app remains open; after reload inspect status before acting again. The synthetic cancellation does not update patient or scheduling fixtures.
+
+## Notifications and navigation
+
+The signed-in header includes a notification bell and role-specific navigation. `/notifications` lists paginated notification fixtures and marks them read; `NotificationService.useMockData` controls demo mode. Fixtures are per account in browser memory, reset on reload, and are not produced by appointment events. Real mode uses Notification REST through Gateway; the Notification Service, event processing and authorization must still be implemented. Logout calls Auth's logout endpoint and clears the local session; if server revocation cannot be confirmed, the UI says so.
 
 ## Completing an appointment
 

@@ -11,6 +11,7 @@ export class DoctorDashboardService {
   private mockAppointments?: Appointment[];
   private readonly mockDecisions = new Map<string, { id: string; action: string; result: Appointment }>();
   private readonly mockCompletions = new Map<string, { id: string; result: Appointment }>();
+  private readonly mockCancellations = new Map<string, { id: string; result: Appointment }>();
 
   constructor(private readonly appointments: AppointmentService, private readonly http: HttpClient) {}
 
@@ -41,6 +42,17 @@ export class DoctorDashboardService {
     return of({ ...appointment }).pipe(delay(400));
   }
 
+  cancel(id: string, key: string, token: string): Observable<Appointment> {
+    if (!this.useMockData) return this.http.post<Appointment>(`/api/v1/appointments/${encodeURIComponent(id)}/cancel`, {}, { headers: new HttpHeaders({ Authorization: `Bearer ${token}`, 'Idempotency-Key': key }) });
+    const prior = this.mockCancellations.get(key);
+    if (prior) return prior.id === id ? of({ ...prior.result }) : throwError(() => new HttpErrorResponse({ status: 409 }));
+    const appointment = this.mockAppointments?.find(item => item.appointmentId === id);
+    if (!appointment || appointment.status !== 'CONFIRMED') return throwError(() => new HttpErrorResponse({ status: 409 }));
+    appointment.status = 'CANCELLED_BY_DOCTOR'; appointment.cancelledAt = new Date().toISOString();
+    this.mockCancellations.set(key, { id, result: { ...appointment } });
+    return of({ ...appointment }).pipe(delay(400));
+  }
+
   getAppointment(id: string, accessToken: string): Observable<Appointment> {
     if (!this.useMockData) return this.http.get<Appointment>(`/api/v1/appointments/${encodeURIComponent(id)}`, {
       headers: new HttpHeaders({ Authorization: `Bearer ${accessToken}` })
@@ -49,6 +61,11 @@ export class DoctorDashboardService {
       const appointment = items.find(item => item.appointmentId === id);
       return appointment ? of(appointment) : throwError(() => new HttpErrorResponse({ status: 404 }));
     }));
+  }
+
+  getPatientName(id: string, accessToken: string): Observable<{ appointmentId: string; displayName: string }> {
+    if (!this.useMockData) return this.http.get<{ appointmentId: string; displayName: string }>(`/api/v1/appointments/${encodeURIComponent(id)}/patient-name`, { headers: new HttpHeaders({ Authorization: `Bearer ${accessToken}` }) });
+    return this.getAppointment(id, accessToken).pipe(switchMap(appointment => of({ appointmentId: appointment.appointmentId, displayName: 'Patient démo' })));
   }
 
   decide(id: string, action: 'confirm' | 'decline', reason: string, key: string, token: string): Observable<Appointment> {

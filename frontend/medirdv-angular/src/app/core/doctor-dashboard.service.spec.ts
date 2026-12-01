@@ -60,4 +60,13 @@ describe('DoctorDashboardService', () => {
     request.flush({ status: 'COMPLETED' });
     http.verify();
   });
+  it('uses the doctor cancellation and patient name endpoints', () => {
+    TestBed.configureTestingModule({ imports: [HttpClientTestingModule] });
+    const service = TestBed.inject(DoctorDashboardService); Object.defineProperty(service, 'useMockData', { value: false });
+    const http = TestBed.inject(HttpTestingController);
+    service.cancel('a', 'key', 'token').subscribe(); const cancel = http.expectOne('/api/v1/appointments/a/cancel');
+    expect(cancel.request.headers.get('Idempotency-Key')).toBe('key'); cancel.flush({ status: 'CANCELLED_BY_DOCTOR' });
+    service.getPatientName('a', 'token').subscribe(); const name = http.expectOne('/api/v1/appointments/a/patient-name');
+    expect(name.request.headers.get('Authorization')).toBe('Bearer token'); name.flush({ appointmentId: 'a', displayName: 'Patient' }); http.verify();
+  });
 });

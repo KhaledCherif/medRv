@@ -24,6 +24,9 @@ import { DoctorRequestsComponent } from './features/doctor-requests/doctor-reque
 import { DoctorAppointmentDetailComponent } from './features/doctor-appointment-detail/doctor-appointment-detail.component';
 import { DeclarationStatusComponent } from './features/declaration-status/declaration-status.component';
 import { MfaSettingsComponent } from './features/mfa-settings/mfa-settings.component';
+import { NotificationsComponent } from './features/notifications/notifications.component';
+import { DoctorAppointmentsComponent } from './features/doctor-appointments/doctor-appointments.component';
+import { PatientNameComponent } from './features/patient-name/patient-name.component';
 
 @NgModule({
   declarations: [
@@ -46,7 +49,10 @@ import { MfaSettingsComponent } from './features/mfa-settings/mfa-settings.compo
     DoctorRequestsComponent,
     DoctorAppointmentDetailComponent,
     DeclarationStatusComponent,
-    MfaSettingsComponent
+    MfaSettingsComponent,
+    NotificationsComponent,
+    DoctorAppointmentsComponent,
+    PatientNameComponent
   ],
   imports: [
     BrowserModule,

@@ -47,6 +47,11 @@ export class AuthService {
     return of<TokenResponse>({ accessToken: 'mock-access-token', tokenType: 'Bearer', expiresIn: 900, userId: '00000000-0000-4000-8000-000000000001', roles: ['PATIENT'] }).pipe(delay(400));
   }
 
+  logout(accessToken: string): Observable<void> {
+    if (this.useMockData) return of(undefined).pipe(delay(200));
+    return this.http.post<void>('/api/v1/auth/logout', {}, { headers: new HttpHeaders({ Authorization: `Bearer ${accessToken}` }) });
+  }
+
   mfaStatus(session: Readonly<TokenResponse>): Observable<{ enabled: boolean }> {
     if (this.useMockData) return of({ enabled: this.mockMfaEnabled.has(session.userId) }).pipe(delay(300));
     return this.http.get<{ enabled: boolean }>('/api/v1/auth/mfa/status', { headers: new HttpHeaders({ Authorization: `Bearer ${session.accessToken}` }) });

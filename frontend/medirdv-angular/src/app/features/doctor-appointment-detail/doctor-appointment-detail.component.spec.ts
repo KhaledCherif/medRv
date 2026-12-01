@@ -4,6 +4,7 @@ import { of, throwError } from 'rxjs';
 import { Appointment } from '../../core/appointment-api.models';
 import { DoctorDashboardService } from '../../core/doctor-dashboard.service';
 import { DoctorCompletionService } from '../../core/doctor-completion.service';
+import { DoctorCancellationService } from '../../core/doctor-cancellation.service';
 import { SessionService } from '../../core/session.service';
 import { DoctorAppointmentDetailComponent } from './doctor-appointment-detail.component';
 
@@ -16,10 +17,10 @@ describe('DoctorAppointmentDetailComponent', () => {
 
   beforeEach(() => {
     const route = { snapshot: { paramMap: convertToParamMap({ appointmentId: 'a' }) } } as ActivatedRoute;
-    service = jasmine.createSpyObj('DoctorDashboardService', ['getAppointment', 'complete']);
+    service = jasmine.createSpyObj('DoctorDashboardService', ['getAppointment', 'complete', 'cancel']);
     session = new SessionService();
     completions = new DoctorCompletionService();
-    component = new DoctorAppointmentDetailComponent(route, service, session, completions);
+    component = new DoctorAppointmentDetailComponent(route, service, session, completions, new DoctorCancellationService());
   });
 
   it('does not request data without a doctor session', () => {
@@ -78,5 +79,13 @@ describe('DoctorAppointmentDetailComponent', () => {
     service.complete.and.returnValue(of(appointment));
     component.complete();
     expect(completions.get('a')?.outcome).toBe('uncertain');
+  });
+  it('retries uncertain doctor cancellation with the same idempotency key', () => {
+    session.start({ accessToken: 't', tokenType: 'Bearer', expiresIn: 10, userId: 'd', roles: ['DOCTOR'] });
+    component.appointment = appointment;
+    service.cancel.and.returnValues(throwError(() => new HttpErrorResponse({ status: 0 })), of({ ...appointment, status: 'CANCELLED_BY_DOCTOR' }));
+    component.cancelAppointment(); const attempt = component.cancellations.get('a')!;
+    expect(attempt.outcome).toBe('uncertain'); component.cancelAppointment();
+    expect(service.cancel.calls.mostRecent().args).toEqual(['a', attempt.key, 't']); expect(attempt.outcome).toBe('success');
   });
 });
