@@ -96,6 +96,29 @@ paths:
         '401': { $ref: '#/components/responses/ErrorResponse' }
         '403': { $ref: '#/components/responses/ErrorResponse' }
         '404': { $ref: '#/components/responses/ErrorResponse' }
+  /api/v1/appointments/{appointmentId}/patient-name:
+    get:
+      tags: [Appointments]
+      operationId: getAppointmentPatientName
+      description: Only the appointment patient or assigned doctor may read this name. Appointment Service checks ownership before retrieving the minimum name from Profile Service over an authenticated internal service-to-service call. No insurance or other profile data is returned.
+      security: [{ bearerAuth: [] }]
+      parameters:
+      - { $ref: '#/components/parameters/AppointmentId' }
+      responses:
+        '200':
+          description: Name for the appointment's patient.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [appointmentId, displayName]
+                properties:
+                  appointmentId: { $ref: '#/components/schemas/UUID' }
+                  displayName: { type: string }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+        '403': { $ref: '#/components/responses/ErrorResponse' }
+        '404': { $ref: '#/components/responses/ErrorResponse' }
+        '503': { $ref: '#/components/responses/ErrorResponse' }
   /api/v1/appointments/{appointmentId}/declaration:
     get:
       tags: [Appointments]

@@ -86,6 +86,26 @@ paths:
         '400': { $ref: '#/components/responses/ErrorResponse' }
         '401': { $ref: '#/components/responses/ErrorResponse' }
         '403': { $ref: '#/components/responses/ErrorResponse' }
+  /api/v1/internal/patients/{patientId}/display-name:
+    get:
+      tags: [Patients]
+      operationId: getPatientDisplayNameForAppointmentService
+      description: Internal service-to-service endpoint, not exposed through the public Gateway. Only authenticated and authorized Appointment Service may call it after checking appointment participation. Return only the patient's name; never expose insurance or other profile data. Service identity mechanism remains an implementation decision.
+      security: [{ bearerAuth: [] }]
+      parameters:
+      - { name: patientId, in: path, required: true, schema: { $ref: '#/components/schemas/UUID' } }
+      responses:
+        '200':
+          description: Patient name.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [displayName]
+                properties: { displayName: { type: string } }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+        '403': { $ref: '#/components/responses/ErrorResponse' }
+        '404': { $ref: '#/components/responses/ErrorResponse' }
   /api/v1/patients/me:
     get:
       tags: [Patients]
