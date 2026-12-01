@@ -17,13 +17,14 @@ class MagicLinkService {
     private final JdbcTemplate jdbc;
     private final VerificationMailer mailer;
     private final AccessTokenIssuer issuer;
+    private final MfaChallengeService mfa;
     private final Duration validity;
     private final SecureRandom random = new SecureRandom();
 
-    MagicLinkService(JdbcTemplate jdbc, VerificationMailer mailer, AccessTokenIssuer issuer,
+    MagicLinkService(JdbcTemplate jdbc, VerificationMailer mailer, AccessTokenIssuer issuer, MfaChallengeService mfa,
                      @Value("${auth.magic-link-validity}") Duration validity) {
         if (validity.isNegative() || validity.isZero()) throw new IllegalArgumentException("Magic link validity must be positive");
-        this.jdbc = jdbc; this.mailer = mailer; this.issuer = issuer; this.validity = validity;
+        this.jdbc = jdbc; this.mailer = mailer; this.issuer = issuer; this.mfa = mfa; this.validity = validity;
     }
 
     @Transactional
@@ -43,13 +44,14 @@ class MagicLinkService {
     }
 
     @Transactional
-    public MagicLinkController.TokenResponse consume(String token) {
+    public Object consume(String token) {
         String hash = RegistrationService.hash(token);
         Timestamp now = Timestamp.from(Instant.now());
         int consumed = jdbc.update("UPDATE magic_link_tokens SET used_at = ? WHERE token_hash = ? AND used_at IS NULL AND expires_at > ? AND EXISTS (SELECT 1 FROM auth_users WHERE auth_users.user_id = magic_link_tokens.user_id AND email_verified = true)", now, hash, now);
         if (consumed != 1) throw new InvalidMagicLinkException();
-        return jdbc.queryForObject("SELECT u.user_id, u.role FROM auth_users u JOIN magic_link_tokens t ON t.user_id = u.user_id WHERE t.token_hash = ?",
-                (rs, row) -> issuer.issue(rs.getObject("user_id", UUID.class), rs.getString("role")), hash);
+        UUID userId = jdbc.queryForObject("SELECT user_id FROM magic_link_tokens WHERE token_hash = ?", UUID.class, hash);
+        String role = jdbc.queryForObject("SELECT role FROM auth_users WHERE user_id = ? AND email_verified = true FOR UPDATE", String.class, userId);
+        return mfa.issueOrSignIn(userId, role);
     }
 
     private record Account(UUID id, boolean verified) { }

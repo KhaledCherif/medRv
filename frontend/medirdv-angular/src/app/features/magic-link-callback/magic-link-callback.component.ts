@@ -9,6 +9,7 @@ import { DoctorEditorService } from '../../core/doctor-editor.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { FormControl, Validators } from '@angular/forms';
+import { Location } from '@angular/common';
 
 type CallbackState = 'loading' | 'success' | 'mfa' | 'error';
 
@@ -23,7 +24,7 @@ export class MagicLinkCallbackComponent implements OnInit {
   private challengeToken?: string;
   private challengeExpiresAt = 0;
 
-  constructor(private readonly route: ActivatedRoute, private readonly auth: AuthService, private readonly session: SessionService, readonly booking: BookingContextService, private readonly profiles: PatientProfileService, private readonly doctorProfiles: DoctorEditorService) {}
+  constructor(private readonly route: ActivatedRoute, private readonly auth: AuthService, private readonly session: SessionService, readonly booking: BookingContextService, private readonly profiles: PatientProfileService, private readonly doctorProfiles: DoctorEditorService, private readonly location: Location) {}
 
   get isPatient(): boolean { return this.session.current?.roles.includes('PATIENT') ?? false; }
   get isDoctor(): boolean { return this.session.current?.roles.includes('DOCTOR') ?? false; }
@@ -35,6 +36,7 @@ export class MagicLinkCallbackComponent implements OnInit {
       this.errorMessage = 'Ce lien de connexion est incomplet. Demandez un nouveau lien.';
       return;
     }
+    this.location.replaceState('/auth/magic-link');
     this.auth.consumeMagicLink(token).subscribe({
       next: response => this.handleResponse(response),
       error: () => { this.state = 'error'; this.errorMessage = 'Ce lien est invalide, expiré ou ne peut pas être utilisé. Demandez un nouveau lien.'; }

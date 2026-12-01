@@ -38,6 +38,11 @@ describe('MfaSettingsComponent', () => {
     auth.changeMfa.and.returnValue(throwError(() => new HttpErrorResponse({ status: 400 })));
     component.submit('enable'); expect(component.enabled).toBeFalse(); expect(component.setup?.sharedSecret).toBe('secret'); expect(component.error).toBeTruthy();
   });
+  it('keeps the session when a disable code is wrong', () => {
+    signIn(); component.state = 'ready'; component.enabled = true; component.mode = 'disable'; component.code.setValue('000000');
+    auth.changeMfa.and.returnValue(throwError(() => new HttpErrorResponse({ status: 401, error: { code: 'INVALID_MFA_CODE' } })));
+    component.submit('disable'); expect(component.enabled).toBeTrue(); expect(component.error).toBeTruthy(); expect(session.current).toBeTruthy();
+  });
   it('generates a local QR image from the setup URI', async () => {
     signIn(); component.state = 'ready';
     auth.setupMfa.and.returnValue(of({ sharedSecret: 'JBSWY3DPEHPK3PXP', provisioningUri: 'otpauth://totp/mediRdv:demo?secret=JBSWY3DPEHPK3PXP&issuer=mediRdv' }));

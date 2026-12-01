@@ -1,6 +1,7 @@
 package com.medirdv.auth;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -34,7 +35,10 @@ class MagicLinkController {
     }
 
     @PostMapping("/consume")
-    TokenResponse consume(@Valid @RequestBody Consume request) { return service.consume(request.token()); }
+    Object consume(@Valid @RequestBody Consume request, HttpServletResponse response) {
+        response.setHeader("Cache-Control", "no-store");
+        return service.consume(request.token());
+    }
 
     record Request(@NotBlank @Email @Size(max = 254) @Pattern(regexp = "^[^\\s@]+@[^\\s@]+$") String email) { }
     record Consume(@NotEmpty String token) {

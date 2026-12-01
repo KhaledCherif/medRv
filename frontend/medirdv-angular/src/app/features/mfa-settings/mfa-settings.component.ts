@@ -69,6 +69,8 @@ export class MfaSettingsComponent implements OnInit, OnDestroy {
       },
       error: (error: HttpErrorResponse) => {
         this.busy = false;
+        if (error.status === 429) { this.error = 'Trop de tentatives. Patientez avant de réessayer.'; return; }
+        if (error.status === 401 && error.error?.code === 'INVALID_MFA_CODE') { this.error = 'Le code n’a pas été accepté. Vérifiez-le et réessayez.'; return; }
         if (error.status === 400) { this.error = 'Le code ou la demande n’a pas été accepté. Vérifiez le code et réessayez.'; return; }
         if (error.status === 401) { this.clearSetup(); this.session.clear(); this.state = 'signed-out'; return; }
         this.clearSetup(); this.mode = 'view'; this.state = 'error';

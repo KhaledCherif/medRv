@@ -23,6 +23,8 @@ auth:
   magic-link-validity: ${AUTH_MAGIC_LINK_VALIDITY:PT15M}
   access-token-validity: ${AUTH_ACCESS_TOKEN_VALIDITY:PT15M}
   jwt-secret: ${AUTH_JWT_SECRET:}
+  mfa-encryption-key: ${AUTH_MFA_ENCRYPTION_KEY:}
+  mfa-challenge-validity: ${AUTH_MFA_CHALLENGE_VALIDITY:PT5M}
 server:
   port: ${AUTH_PORT:8081}
 management:

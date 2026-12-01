@@ -12,3 +12,5 @@ auth:
   magic-link-validity: PT15M
   access-token-validity: PT15M
   jwt-secret: test-only-secret-with-more-than-32-bytes-123456
+  mfa-encryption-key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+  mfa-challenge-validity: PT5M

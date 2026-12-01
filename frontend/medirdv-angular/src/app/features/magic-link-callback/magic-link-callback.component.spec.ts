@@ -6,6 +6,7 @@ import { convertToParamMap } from '@angular/router';
 import { MagicLinkCallbackComponent } from './magic-link-callback.component';
 import { SessionService } from '../../core/session.service';
 import { ReactiveFormsModule } from '@angular/forms';
+import { Location } from '@angular/common';
 
 describe('MagicLinkCallbackComponent', () => {
   let fixture: ComponentFixture<MagicLinkCallbackComponent>;
@@ -20,7 +21,10 @@ describe('MagicLinkCallbackComponent', () => {
   });
 
   it('keeps a consumed access token in memory only', fakeAsync(() => {
+    const location = TestBed.inject(Location);
+    spyOn(location, 'replaceState');
     component.ngOnInit();
+    expect(location.replaceState).toHaveBeenCalledWith('/auth/magic-link');
     tick(650);
 
     expect(component.state).toBe('success');
