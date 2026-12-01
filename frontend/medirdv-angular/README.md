@@ -26,7 +26,11 @@ There is no reviewed resend-verification endpoint yet, so the screen does not of
 
 ## MFA challenge demo
 
-Open `/auth/magic-link?token=demo-mfa` and enter the synthetic code `123456`. An incorrect six-digit code demonstrates the error state. The challenge exists only in component memory and is lost on reload; request a new magic link if it expires or the page is reloaded. The synthetic fixture does not implement TOTP, token single use, rate limiting or real account security. In real mode `AuthService` posts the challenge token and code to `/api/v1/auth/mfa/verify`; Auth Service must enforce expiry, rate limiting and code verification. MFA setup and disable screens remain a separate increment.
+Open `/auth/magic-link?token=demo-mfa` and enter the synthetic code `123456`. An incorrect six-digit code demonstrates the error state. The challenge exists only in component memory and is lost on reload; request a new magic link if it expires or the page is reloaded. The synthetic fixture does not implement TOTP, token single use, rate limiting or real account security. In real mode `AuthService` posts the challenge token and code to `/api/v1/auth/mfa/verify`; Auth Service must enforce expiry, rate limiting and code verification.
+
+## MFA account settings
+
+After synthetic patient or doctor sign-in, visit `/account/security` or select **Sécurité du compte** on the dashboard. The demo accepts `123456` to enable or disable MFA and changes the next synthetic sign-in while the Angular app remains open; the QR code and secret are synthetic and are not a real TOTP enrollment. Reload resets the demo state. The QR is generated locally, and setup details are kept in memory and cleared after setup or leaving the screen. Real mode uses the reviewed Auth MFA status, setup, enable and disable endpoints. Auth Service must protect secrets, verify codes, enforce re-authentication and rate limiting, and provide an agreed recovery process; these backend behaviors are not implemented.
 
 ## Patient profile demo
 
