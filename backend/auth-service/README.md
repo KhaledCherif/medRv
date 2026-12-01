@@ -18,7 +18,7 @@ Set these environment variables before running the service:
 
 Never commit real credentials. Registration uses Gmail SMTP with required STARTTLS and bounded timeouts. It returns 202 after email delivery; if sending fails, it returns a generic 500 and rolls back the account and token so registration can be retried. A database failure after SMTP accepts an email may leave a link that cannot be used; there is no delivery queue in this increment. Verification tokens are random and only their SHA-256 hashes are stored. A valid, unexpired token is consumed atomically and marks its account verified; expired, unknown and used tokens return the same generic 400 response.
 
-Resend returns the same accepted response for unknown, verified and unverified accounts. An unverified account can receive at most one verification email per minute, including the original registration email; existing unexpired links remain valid. Failures roll back the newly issued token. Per-account cooldown does not replace Gateway-level IP/abuse rate limiting, which remains to be implemented. Email delivery errors and response timing can still reveal information about eligible accounts. Real Gmail and PostgreSQL have not been verified by the automated tests, which use an in-memory database and mock mail.
+Resend returns the same accepted response for unknown, verified and unverified accounts. An unverified account can receive at most one verification email per minute, including the original registration email; existing unexpired links remain valid. Failures roll back the newly issued token. Per-account cooldown does not replace Gateway-level IP/abuse rate limiting, which remains to be implemented. Email delivery errors and response timing can still reveal information about eligible accounts. Automated tests have passed with PostgreSQL 16 and mocked mail.
 
 Magic-link requests return `ACCOUNT_NOT_FOUND` for unknown accounts. Unverified accounts receive an accepted response but no sign-in email. Verified accounts receive a short-lived, randomly generated, single-use link; only its hash is stored. SMTP failure rolls back the link. Consumption returns an HS256 JWT for accounts without MFA, or an MFA challenge for accounts with MFA enabled. JWTs contain issuer `medirdv-auth`, account UUID in `sub`, a `roles` array, issued-at, expiry and token ID. The frontend route is `/auth/magic-link`. No refresh token is issued.
 
@@ -26,7 +26,19 @@ Auth records each issued session by token ID, account and expiry; the bearer tok
 
 The Gateway and downstream services are not implemented. Signature validation alone cannot enforce logout: future Gateway integration must verify the active session with Auth (for example through the existing authenticated `GET /api/v1/auth/me`) and fail closed when that check is unavailable, or use another reviewed revocation-aware mechanism. Do not access Auth's database from another service. Tokens issued before session tracking was introduced are not recognized; request a new magic link. Real Gateway integration remains untested.
 
-To limit account probing, Auth allows at most 10 magic-link requests per remote address per minute. This in-memory limit resets on restart, is per service instance and uses the immediate connection address rather than untrusted forwarded headers. A reverse proxy may cause clients to share a limit; the future Gateway must enforce a trusted, distributed client rate limit. Delivery accepted by SMTP before a subsequent database commit failure can result in an unusable link. The service is not yet tested against a real PostgreSQL server or Gmail account.
+To limit account probing, Auth allows at most 10 magic-link requests per remote address per minute. This in-memory limit resets on restart, is per service instance and uses the immediate connection address rather than untrusted forwarded headers. A reverse proxy may cause clients to share a limit; the future Gateway must enforce a trusted, distributed client rate limit. Delivery accepted by SMTP before a subsequent database commit failure can result in an unusable link.
+
+## Isolated PostgreSQL and Gmail integration check
+
+`compose.integration.yaml` starts a separate PostgreSQL 16 instance bound to `127.0.0.1:55432`. Use an ignored project-root `.env.auth-integration` containing `AUTH_TEST_DB_PASSWORD`, `AUTH_JWT_SECRET`, `AUTH_MFA_ENCRYPTION_KEY`, `AUTH_GMAIL_ADDRESS` and `AUTH_GMAIL_APP_PASSWORD`; never commit or share it. Start the database from the repository root with:
+
+```
+docker compose --env-file .env.auth-integration -f backend/auth-service/compose.integration.yaml -p medirdv-auth-integration up -d --wait
+```
+
+Point Auth at `jdbc:postgresql://localhost:55432/medirdv_auth_integration` using `medirdv_auth_test` and the local test password. The Auth suite has passed against this PostgreSQL setup with mocked mail. The suite deletes Auth test records: **run it only against a dedicated disposable test database**, never against real accounts or a shared database. The database volume persists between starts; changing the local password file alone does not change a password already initialized inside the volume.
+
+For the Gmail check, start Auth on port `18081` with the local Gmail and database values, register the sender's address as a test account, then run `scripts/check-gmail-flow.ps1` in a local PowerShell terminal. Copy each email link and paste it privately at the hidden prompts; never paste the links into chat. The script checks email verification, magic-link sign-in, current-user and logout. If verification has already succeeded, rerun with `-SkipVerification`. The check calls Auth directly because the Gateway is not yet implemented; it does not exercise the Angular frontend or real MFA enrollment.
 
 ## MFA
 
