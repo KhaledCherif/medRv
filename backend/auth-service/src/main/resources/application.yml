@@ -20,6 +20,9 @@ spring:
 auth:
   frontend-url: ${AUTH_FRONTEND_URL:http://localhost:4200}
   verification-validity: ${AUTH_VERIFICATION_VALIDITY:PT24H}
+  magic-link-validity: ${AUTH_MAGIC_LINK_VALIDITY:PT15M}
+  access-token-validity: ${AUTH_ACCESS_TOKEN_VALIDITY:PT15M}
+  jwt-secret: ${AUTH_JWT_SECRET:}
 server:
   port: ${AUTH_PORT:8081}
 management:

@@ -9,3 +9,6 @@ spring:
 auth:
   frontend-url: http://localhost:4200
   verification-validity: PT24H
+  magic-link-validity: PT15M
+  access-token-validity: PT15M
+  jwt-secret: test-only-secret-with-more-than-32-bytes-123456

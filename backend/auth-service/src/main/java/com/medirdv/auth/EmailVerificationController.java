@@ -19,5 +19,7 @@ class EmailVerificationController {
     @ResponseStatus(HttpStatus.OK)
     void verify(@Valid @RequestBody VerificationRequest request) { service.verify(request.token()); }
 
-    record VerificationRequest(@NotEmpty String token) { }
+    record VerificationRequest(@NotEmpty String token) {
+        @Override public String toString() { return "VerificationRequest[token=REDACTED]"; }
+    }
 }
