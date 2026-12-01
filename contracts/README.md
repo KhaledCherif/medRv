@@ -20,6 +20,7 @@ Contracts are the source of truth for wire formats. Review contract changes befo
 - JSON bodies; UUID identifiers; timestamps are RFC 3339/ISO 8601 instants.
 - Appointment responses require `startAt`, captured from the successful or idempotently repeated Scheduling `ReserveSlot` response. This is an appointment snapshot; Scheduling owns slot state. This contract change must be implemented by both services before integration.
 - Protected REST operations use bearer JWT. Insurance SOAP operations require authenticated caller identity and role/ownership checks; the concrete SOAP security mechanism remains a security decision.
+- Auth MFA settings can read the authenticated account's enabled state without exposing the TOTP secret. Setup returns secret material only for provisioning; enable and disable require verification according to the Auth contract.
 - Common error body is `{ "code": "...", "message": "...", "traceId": "...", "details": [] }`. Services must not expose stack traces, provider payloads, or sensitive insurance data.
 - Retryable state-changing operations require idempotency behavior. Appointment booking, appointment actions, SOAP declaration submission, and gRPC slot transitions document idempotency keys.
 - Gateway routes patient REST requests to Appointment Service for booking eligibility. Appointment calls Insurance Service via SOAP; Insurance Service has no REST API.
