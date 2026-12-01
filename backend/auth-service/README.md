@@ -40,6 +40,8 @@ Point Auth at `jdbc:postgresql://localhost:55432/medirdv_auth_integration` using
 
 For the Gmail check, start Auth on port `18081` with the local Gmail and database values, register the sender's address as a test account, then run `scripts/check-gmail-flow.ps1` in a local PowerShell terminal. Copy each email link and paste it privately at the hidden prompts; never paste the links into chat. The script checks email verification, magic-link sign-in, current-user and logout. If verification has already succeeded, rerun with `-SkipVerification`. The check calls Auth directly because the Gateway is not yet implemented; it does not exercise the Angular frontend or real MFA enrollment.
 
+On 1 December 2026, a local direct-service check using Gmail and PostgreSQL 16 verified registration delivery, email verification and single use, magic-link delivery and single use, current-user lookup, logout, and rejection of the revoked session. The Angular frontend and Gateway were not part of that check. MFA remains covered by the PostgreSQL automated suite with mocked mail, not a real authenticator/Gmail end-to-end journey.
+
 ## MFA
 
 Authenticated users can obtain a TOTP setup secret and provisioning URI, confirm a six-digit code to enable MFA, check status, and disable it using a current signed-in session plus a valid TOTP code. Setup expires after ten minutes. The secret is encrypted with AES-256-GCM using a fresh nonce and the account ID as associated data; only ciphertext is stored. Code verification accepts the current 30-second window and one adjacent window in either direction. MFA settings attempts are limited to ten per account per minute in memory; the same per-instance limitations described above apply.
