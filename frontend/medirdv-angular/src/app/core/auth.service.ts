@@ -22,6 +22,11 @@ export class AuthService {
     return of(undefined).pipe(delay(650));
   }
 
+  resendVerification(email: string): Observable<AcceptedMessage> {
+    if (!this.useMockData) return this.http.post<AcceptedMessage>('/api/v1/auth/verify-email/resend', { email });
+    return of({ message: 'Si nécessaire, un e-mail de vérification vous sera envoyé.' }).pipe(delay(650));
+  }
+
   requestMagicLink(request: MagicLinkRequest): Observable<AcceptedMessage> {
     if (!this.useMockData) return this.http.post<AcceptedMessage>('/api/v1/auth/magic-link', request);
     if (request.email.trim().toLowerCase() === 'unknown@example.test') {

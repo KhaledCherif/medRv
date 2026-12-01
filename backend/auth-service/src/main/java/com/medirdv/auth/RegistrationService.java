@@ -42,6 +42,10 @@ class RegistrationService {
         } catch (DuplicateKeyException ex) {
             throw new DuplicateAccountException();
         }
+        sendVerification(userId, normalized, now);
+    }
+
+    void sendVerification(UUID userId, String normalized, Instant now) {
         byte[] bytes = new byte[32];
         random.nextBytes(bytes);
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);

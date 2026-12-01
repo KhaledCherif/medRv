@@ -22,7 +22,7 @@ Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.
 
 Auth uses synthetic responses by default (`AuthService.useMockData`). Login accepts a synthetic email except `unknown@example.test`, which demonstrates the account-not-found state. Open `/auth/verify-email?token=demo-verification` to demonstrate successful email verification; other nonempty tokens demonstrate the invalid-link state. These fixtures do not send email, create accounts, enforce token expiry or single use, or verify an actual account. The real verification flow posts the token to `/api/v1/auth/verify-email` through the Gateway. The verification email must link to this frontend route with the token query parameter.
 
-There is no reviewed resend-verification endpoint yet, so the screen does not offer a resend action. After a temporary failure, a user can open the original email link again; actual token validity is determined by Auth Service.
+The verification page offers a resend form, also linked from registration. Real mode posts the email to `/api/v1/auth/verify-email/resend`; synthetic mode displays a generic success and sends no email. Auth applies a one-minute per-account cooldown and does not disclose account status in its accepted response. Actual delivery and token validity are determined by Auth Service.
 
 ## MFA challenge demo
 
