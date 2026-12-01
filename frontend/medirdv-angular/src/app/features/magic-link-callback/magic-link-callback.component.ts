@@ -8,6 +8,7 @@ import { PatientProfileService } from '../../core/patient-profile.service';
 import { DoctorEditorService } from '../../core/doctor-editor.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { FormControl, Validators } from '@angular/forms';
 
 type CallbackState = 'loading' | 'success' | 'mfa' | 'error';
 
@@ -16,6 +17,11 @@ export class MagicLinkCallbackComponent implements OnInit {
   state: CallbackState = 'loading';
   errorMessage?: string;
   profileState: 'loading' | 'existing' | 'missing' | 'error' = 'loading';
+  readonly mfaCode = new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/^[0-9]{6}$/)] });
+  mfaLoading = false;
+  mfaError = '';
+  private challengeToken?: string;
+  private challengeExpiresAt = 0;
 
   constructor(private readonly route: ActivatedRoute, private readonly auth: AuthService, private readonly session: SessionService, readonly booking: BookingContextService, private readonly profiles: PatientProfileService, private readonly doctorProfiles: DoctorEditorService) {}
 
@@ -36,10 +42,41 @@ export class MagicLinkCallbackComponent implements OnInit {
   }
 
   private handleResponse(response: MagicLinkConsumeResponse): void {
-    if ('mfaRequired' in response) { this.state = 'mfa'; return; }
+    if ('mfaRequired' in response) {
+      this.session.clear();
+      this.challengeToken = response.challengeToken;
+      this.challengeExpiresAt = Date.now() + response.expiresIn * 1000;
+      this.state = 'mfa'; return;
+    }
     this.session.start(response);
     this.state = 'success';
     if (this.isPatient || this.isDoctor) this.checkProfile();
+  }
+
+  verifyMfa(): void {
+    this.mfaCode.markAsTouched();
+    if (this.mfaLoading || this.mfaCode.invalid) return;
+    if (!this.challengeToken || Date.now() >= this.challengeExpiresAt) {
+      this.challengeToken = undefined;
+      this.mfaError = 'Cette vérification a expiré. Demandez un nouveau lien de connexion.';
+      return;
+    }
+    this.mfaLoading = true; this.mfaError = '';
+    this.auth.verifyMfa(this.challengeToken, this.mfaCode.value).subscribe({
+      next: response => {
+        this.mfaLoading = false;
+        this.challengeToken = undefined; this.mfaCode.reset();
+        this.handleResponse(response);
+      },
+      error: (error: HttpErrorResponse) => {
+        this.mfaLoading = false;
+        this.mfaError = error.status === 401
+          ? 'Le code ou la vérification n’a pas été accepté. Réessayez ou demandez un nouveau lien.'
+          : error.status === 429
+            ? 'Trop de tentatives. Patientez avant de réessayer.'
+            : 'La vérification est indisponible. Réessayez ou demandez un nouveau lien.';
+      }
+    });
   }
 
   checkProfile(): void {

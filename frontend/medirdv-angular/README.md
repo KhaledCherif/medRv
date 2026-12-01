@@ -24,6 +24,10 @@ Auth uses synthetic responses by default (`AuthService.useMockData`). Login acce
 
 There is no reviewed resend-verification endpoint yet, so the screen does not offer a resend action. After a temporary failure, a user can open the original email link again; actual token validity is determined by Auth Service.
 
+## MFA challenge demo
+
+Open `/auth/magic-link?token=demo-mfa` and enter the synthetic code `123456`. An incorrect six-digit code demonstrates the error state. The challenge exists only in component memory and is lost on reload; request a new magic link if it expires or the page is reloaded. The synthetic fixture does not implement TOTP, token single use, rate limiting or real account security. In real mode `AuthService` posts the challenge token and code to `/api/v1/auth/mfa/verify`; Auth Service must enforce expiry, rate limiting and code verification. MFA setup and disable screens remain a separate increment.
+
 ## Patient profile demo
 
 After synthetic patient sign-in, a missing profile prompts setup at `/patient/profile`. Profiles are kept only in the running Angular service's memory. For the optional insurance field, use `DEMO-ACTIVE`, `DEMO-INACTIVE`, `DEMO-UNKNOWN`, or `DEMO-UNAVAILABLE` to demonstrate the synthetic outcomes. The synthetic service never stores the number. Real requests use Profile REST through Gateway; backend verification and persistence are not implemented. An unavailable check saves none of the submitted fields, and the patient may remove the number to save other changes. The number remains write-only and must be entered again for the separate booking eligibility request under the current Appointment contract.
