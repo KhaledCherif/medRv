@@ -43,6 +43,33 @@ paths:
       responses:
         '200': { description: Email verified. }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/auth/verify-email/resend:
+    post:
+      tags: [Authentication]
+      operationId: resendEmailVerification
+      summary: Request another email verification link
+      description: Returns the same accepted response for unknown, verified, unverified and cooldown-limited addresses. For an unverified account, Auth sends a new single-use link subject to a per-account cooldown. Existing unexpired links remain valid. Delivery failures return a generic server error. Gateway-level abuse protection is also required.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties: { email: { type: string, format: email } }
+      responses:
+        '202':
+          description: Request accepted without disclosing account status.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AcceptedMessage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '500':
+          description: Delivery could not be completed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
   /api/v1/auth/magic-link:
     post:
       tags: [Authentication]
