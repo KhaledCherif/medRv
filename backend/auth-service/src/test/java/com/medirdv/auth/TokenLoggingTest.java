@@ -14,5 +14,6 @@ class TokenLoggingTest {
         assertThat(new MfaController.Challenge(true, "secret-challenge", 300).toString()).doesNotContain("secret-challenge");
         assertThat(new MfaChallengeController.Request("secret-challenge", "123456").toString()).doesNotContain("secret-challenge", "123456");
         assertThat(new MfaController.Code("123456").toString()).doesNotContain("123456");
+        assertThat(new SessionController.CurrentUser(UUID.randomUUID(), "person@example.test", List.of("PATIENT"), true).toString()).doesNotContain("person@example.test");
     }
 }
