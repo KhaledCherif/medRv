@@ -121,7 +121,7 @@ class MembershipEndpoint {
             if (check == null) return fault(HttpStatus.NOT_FOUND, "NOT_FOUND");
         }
         String name = create ? "CheckEligibilityResponse" : "GetEligibilityCheckResponse";
-        String result = "<i:" + name + "><i:eligibilityCheckId>" + check.id() + "</i:eligibilityCheckId><i:patientId>" + escape(check.patient()) + "</i:patientId><i:doctorId>" + escape(check.doctor()) + "</i:doctorId><i:slotId>" + escape(check.slot()) + "</i:slotId><i:outcome>" + check.outcome() + "</i:outcome><i:checkedAt>" + check.checked() + "</i:checkedAt><i:decisionRequired>" + !"COVERED".equals(check.outcome()) + "</i:decisionRequired><i:decisionExpiresAt>" + check.expires() + "</i:decisionExpiresAt></i:" + name + ">";
+        String result = "<i:" + name + "><i:eligibilityCheckId>" + check.id() + "</i:eligibilityCheckId><i:patientId>" + escape(check.patient()) + "</i:patientId><i:doctorId>" + escape(check.doctor()) + "</i:doctorId><i:slotId>" + escape(check.slot()) + "</i:slotId><i:outcome>" + check.outcome() + "</i:outcome><i:checkedAt>" + check.checked() + "</i:checkedAt><i:decisionRequired>" + !"COVERED".equals(check.outcome()) + "</i:decisionRequired><i:decisionExpiresAt>" + check.expires() + "</i:decisionExpiresAt><i:serviceCode>" + escape(check.serviceCode()) + "</i:serviceCode><i:serviceDate>" + check.serviceDate() + "</i:serviceDate></i:" + name + ">";
         return ResponseEntity.ok(envelope(result));
     }
     private static boolean valid(String value) { return value != null && !value.isBlank() && value.length() <= 100; }
