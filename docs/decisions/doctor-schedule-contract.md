@@ -1,6 +1,6 @@
 # Doctor schedule management contract
 
-The doctor-facing screen reads `GET /api/v1/schedules/me` through Gateway. Scheduling derives ownership from the authenticated session and returns the doctor's schedules with FREE, PENDING and BOOKED slots. Public availability continues to use its existing FREE-only slot response.
+The doctor-facing screen reads `GET /api/v1/schedules/me` through Gateway. Scheduling derives ownership from the authenticated session and returns the doctor's schedules with FREE, PENDING and BOOKED slots. Public availability returns only future FREE slots starting in the inclusive-from, exclusive-to range; this is a snapshot rather than a reservation. The availability endpoint is implemented in Scheduling but Gateway routing remains pending.
 
 Doctors can create schedules with explicit intervals. A schedule can be updated or deleted only according to the backend's conflict checks; the frontend disables those controls when any listed slot is PENDING or BOOKED, but the backend must enforce ownership and prevent conflicting changes regardless of frontend state. A 409 on create or update represents a conflict. Schedule updates replace the submitted intervals, so the editor must show the full schedule and preserve its timezone.
 

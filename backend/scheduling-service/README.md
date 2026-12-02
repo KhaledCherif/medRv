@@ -4,7 +4,7 @@ Scheduling implements authenticated schedule creation, own-schedule listing, rep
 
 Schedules and slots are stored in Scheduling's own PostgreSQL database. Each submitted slot starts as `FREE`; intervals use UTC instants and the schedule records its IANA timezone. Overlapping intervals return 409, including intervals submitted concurrently. Per-doctor database row locking serializes creation, replacement and deletion; future reservation and other slot-changing operations must use the same lock. Replacement and deletion are restricted to the owner and rejected if any slot is `PENDING` or `BOOKED`. Replacement generates new slot IDs. Adjacent slots are allowed. No idempotency key exists for creation: after an uncertain response, reload the schedule before retrying.
 
-Public availability, Gateway/frontend routing and gRPC slot reservation are not implemented yet. Scheduling owns slot state; the reviewed contracts are in `contracts/rest/scheduling.openapi.yaml` and `contracts/grpc/scheduling/v1/scheduling.proto`.
+Public `GET /api/v1/doctors/{doctorId}/slots?from=...&to=...` returns future `FREE` slots whose start instant is in the half-open range `[from, to)`, ordered by start time. It returns an empty list when none match, including for an unknown doctor. This is a snapshot, not a reservation. Gateway/frontend routing and gRPC slot reservation are not implemented yet. Scheduling owns slot state; the reviewed contracts are in `contracts/rest/scheduling.openapi.yaml` and `contracts/grpc/scheduling/v1/scheduling.proto`.
 
 Requires Java 17 and Maven. From this directory:
 
