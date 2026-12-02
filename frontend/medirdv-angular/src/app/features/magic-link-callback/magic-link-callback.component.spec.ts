@@ -20,7 +20,7 @@ describe('MagicLinkCallbackComponent', () => {
     session = TestBed.inject(SessionService);
   });
 
-  it('keeps a consumed access token in memory only', fakeAsync(() => {
+  it('starts a session after consuming the access token', fakeAsync(() => {
     const location = TestBed.inject(Location);
     spyOn(location, 'replaceState');
     component.ngOnInit();
@@ -52,6 +52,17 @@ describe('MagicLinkCallbackComponent', () => {
     expect(component.state).toBe('success'); expect(session.current?.accessToken).toBe('mock-access-token');
     expect(component.profileState).toBe('missing');
   }));
+
+  it('submits the MFA form without navigating away', () => {
+    fixture.detectChanges();
+    component.state = 'mfa';
+    fixture.detectChanges();
+    spyOn(component, 'verifyMfa');
+    const event = new Event('submit', { bubbles: true, cancelable: true });
+    fixture.nativeElement.querySelector('form').dispatchEvent(event);
+    expect(event.defaultPrevented).toBeTrue();
+    expect(component.verifyMfa).toHaveBeenCalled();
+  });
 
   it('rejects invalid codes and expired challenges without starting a session', fakeAsync(() => {
     const route = TestBed.inject(ActivatedRoute);

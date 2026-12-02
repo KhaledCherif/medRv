@@ -81,3 +81,5 @@ Run `ng e2e` to execute the end-to-end tests via a platform of your choice. To u
 ## Further help
 
 To get more help on the Angular CLI use `ng help` or go check out the [Angular CLI Overview and Command Reference](https://angular.io/cli) page.
+
+The access token and session details are kept in browser session storage to survive reloads in the same tab; logout and expiry clear them. The access token expires after 15 minutes by default and there is no refresh token. Closing the tab normally clears session storage, but browser session restoration or duplicated tabs can retain or copy it. Scripts running on the origin can read it, so XSS protection matters. If storage is unavailable, the session remains in memory only. The server still validates expiry and revocation.
