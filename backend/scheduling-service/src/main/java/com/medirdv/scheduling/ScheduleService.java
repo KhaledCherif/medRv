@@ -23,6 +23,7 @@ class ScheduleService {
     Schedule create(UUID doctorId, JsonNode body) {
         Input input = validate(body);
         lockDoctor(doctorId);
+        requireFuture(input.slots());
         checkOverlaps(doctorId, null, input.slots());
         UUID scheduleId = UUID.randomUUID();
         jdbc.update("INSERT INTO schedules (schedule_id, doctor_id, timezone) VALUES (?, ?, ?)", scheduleId, doctorId, input.timezone());
@@ -34,6 +35,7 @@ class ScheduleService {
         Input input = validate(body);
         lockDoctor(doctorId);
         requireEditable(doctorId, scheduleId);
+        requireFuture(input.slots());
         checkOverlaps(doctorId, scheduleId, input.slots());
         jdbc.update("UPDATE schedules SET timezone = ? WHERE schedule_id = ? AND doctor_id = ?", input.timezone(), scheduleId, doctorId);
         jdbc.update("DELETE FROM slots WHERE schedule_id = ?", scheduleId);
@@ -65,6 +67,11 @@ class ScheduleService {
                     : jdbc.queryForObject("SELECT COUNT(*) FROM slots WHERE doctor_id = ? AND schedule_id <> ? AND start_at < ? AND end_at > ?", Integer.class, doctorId, excludedSchedule, Timestamp.from(interval.end()), Timestamp.from(interval.start()));
             if (overlaps != null && overlaps > 0) throw conflict();
         }
+    }
+    private void requireFuture(List<Interval> intervals) {
+        Instant now = Instant.now();
+        if (intervals.stream().anyMatch(interval -> !interval.start().isAfter(now)))
+            throw new ScheduleException(HttpStatus.BAD_REQUEST, "SLOT_IN_PAST", "Slot start must be in the future.");
     }
     private List<Slot> insertSlots(UUID scheduleId, UUID doctorId, List<Interval> intervals) {
         List<Slot> slots = new ArrayList<>();

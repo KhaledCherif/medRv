@@ -75,4 +75,15 @@ class ScheduleIntegrationTest {
         mvc.perform(delete("/api/v1/schedules/" + firstId).header("Authorization", "Bearer doctor")).andExpect(status().isConflict());
         org.junit.jupiter.api.Assertions.assertEquals(2, jdbc.queryForObject("SELECT COUNT(*) FROM slots WHERE doctor_id = ?", Integer.class, DOCTOR));
     }
+    @Test void rejectsPastSlotsOnCreationAndReplacementWithoutLosingExistingData() throws Exception {
+        String response = mvc.perform(post("/api/v1/schedules").header("Authorization", "Bearer doctor").contentType("application/json").content(BODY)).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        String id = mapper.readTree(response).get("scheduleId").asText();
+        String past = BODY.replace("2030-01-01", "2000-01-01");
+        mvc.perform(post("/api/v1/schedules").header("Authorization", "Bearer doctor").contentType("application/json").content(past)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("SLOT_IN_PAST"));
+        mvc.perform(put("/api/v1/schedules/" + id).header("Authorization", "Bearer doctor").contentType("application/json").content(past)).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/v1/schedules/me").header("Authorization", "Bearer doctor")).andExpect(status().isOk()).andExpect(jsonPath("$[0].slots[0].startAt").value("2030-01-01T09:00:00Z"));
+        jdbc.update("UPDATE slots SET start_at = ?, end_at = ? WHERE schedule_id = ?", java.sql.Timestamp.from(java.time.Instant.parse("2000-01-01T09:00:00Z")), java.sql.Timestamp.from(java.time.Instant.parse("2000-01-01T09:30:00Z")), UUID.fromString(id));
+        mvc.perform(get("/api/v1/schedules/me").header("Authorization", "Bearer doctor")).andExpect(status().isOk()).andExpect(jsonPath("$[0].slots[0].startAt").value("2000-01-01T09:00:00Z"));
+        mvc.perform(delete("/api/v1/schedules/" + id).header("Authorization", "Bearer doctor")).andExpect(status().isNoContent());
+    }
 }
