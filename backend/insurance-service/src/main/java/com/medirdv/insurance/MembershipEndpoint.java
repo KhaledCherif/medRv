@@ -31,16 +31,18 @@ class MembershipEndpoint {
     private final String secret;
     private final String appointmentSecret;
     private final EligibilityService eligibility;
+    private final DeclarationService declarations;
     private final String[] active;
     private final String[] inactive;
 
     MembershipEndpoint(@Value("${insurance.shared-secret:}") String secret,
                        @Value("${insurance.appointment-secret:}") String appointmentSecret,
                        @Value("${insurance.active-members:DEMO-ACTIVE}") String active,
-                       @Value("${insurance.inactive-members:DEMO-INACTIVE}") String inactive, EligibilityService eligibility) {
+                       @Value("${insurance.inactive-members:DEMO-INACTIVE}") String inactive, EligibilityService eligibility, DeclarationService declarations) {
         this.secret = secret;
         this.appointmentSecret = appointmentSecret;
         this.eligibility = eligibility;
+        this.declarations = declarations;
         this.active = active.split(",");
         this.inactive = inactive.split(",");
     }
@@ -73,13 +75,19 @@ class MembershipEndpoint {
             NodeList checks = body.getElementsByTagNameNS(NS, "CheckEligibilityRequest");
             NodeList reads = body.getElementsByTagNameNS(NS, "GetEligibilityCheckRequest");
             NodeList requests = body.getElementsByTagNameNS(NS, "CheckMembershipRequest");
-            if (checks.getLength() + reads.getLength() + requests.getLength() != 1) return fault(HttpStatus.BAD_REQUEST, "INVALID_REQUEST");
-            Element payload = (Element) (checks.getLength() == 1 ? checks.item(0) : reads.getLength() == 1 ? reads.item(0) : requests.item(0));
+            NodeList submits = body.getElementsByTagNameNS(NS, "SubmitDeclarationRequest");
+            NodeList statuses = body.getElementsByTagNameNS(NS, "GetDeclarationStatusRequest");
+            if (checks.getLength() + reads.getLength() + requests.getLength() + submits.getLength() + statuses.getLength() != 1) return fault(HttpStatus.BAD_REQUEST, "INVALID_REQUEST");
+            Element payload = (Element) (checks.getLength() == 1 ? checks.item(0) : reads.getLength() == 1 ? reads.item(0) : submits.getLength() == 1 ? submits.item(0) : statuses.getLength() == 1 ? statuses.item(0) : requests.item(0));
             if (payload.getParentNode() != body) return fault(HttpStatus.BAD_REQUEST, "INVALID_REQUEST");
             var validator = SCHEMA.newValidator();
             validator.setProperty(XMLConstants.ACCESS_EXTERNAL_DTD, "");
             validator.setProperty(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
             validator.validate(new DOMSource(payload));
+            if (submits.getLength() == 1 || statuses.getLength() == 1) {
+                if (!matches(appointmentSecret, supplied) || matches(secret, supplied)) return fault(HttpStatus.FORBIDDEN, "FORBIDDEN");
+                return declaration(payload, submits.getLength() == 1);
+            }
             if (checks.getLength() == 1 || reads.getLength() == 1) {
                 if (!matches(appointmentSecret, supplied) || matches(secret, supplied)) return fault(HttpStatus.FORBIDDEN, "FORBIDDEN");
                 return eligibility(checks.getLength() == 1 ? (Element) checks.item(0) : (Element) reads.item(0), checks.getLength() == 1);
@@ -96,8 +104,37 @@ class MembershipEndpoint {
             String status = Arrays.stream(active).map(String::trim).anyMatch(member::equals) ? "ACTIVE"
                     : Arrays.stream(inactive).map(String::trim).anyMatch(member::equals) ? "INACTIVE" : "NOT_FOUND";
             return ResponseEntity.ok(envelope("<i:CheckMembershipResponse><i:status>" + status + "</i:status></i:CheckMembershipResponse>"));
-        } catch (DataAccessException ex) { return fault(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR"); }
+        } catch (DeclarationService.Conflict ex) { return fault(HttpStatus.CONFLICT, "IDEMPOTENCY_CONFLICT"); }
+        catch (DeclarationService.InvalidContext ex) { return fault(HttpStatus.BAD_REQUEST, "INVALID_REQUEST"); }
+        catch (DeclarationService.Unavailable ex) { return fault(HttpStatus.SERVICE_UNAVAILABLE, "PROVIDER_UNAVAILABLE"); }
+        catch (DataAccessException ex) { return fault(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR"); }
         catch (Exception ex) { return fault(HttpStatus.BAD_REQUEST, "INVALID_REQUEST"); }
+    }
+
+    private ResponseEntity<String> declaration(Element request, boolean submit) {
+        NodeList callers = request.getElementsByTagNameNS(NS, "caller");
+        if (callers.getLength() != 1 || !valid(field(request, "requestId"))) return fault(HttpStatus.BAD_REQUEST, "INVALID_REQUEST");
+        Element caller = (Element) callers.item(0);
+        String role = field(caller, "callerRole"), actor = field(caller, "callerId");
+        if (!valid(actor)) return fault(HttpStatus.BAD_REQUEST, "INVALID_REQUEST");
+        DeclarationService.Declaration declaration;
+        if (submit) {
+            if (!"SERVICE".equals(role) || !"appointment-service".equals(actor)) return fault(HttpStatus.FORBIDDEN, "FORBIDDEN");
+            String key = field(request, "idempotencyKey"), appointment = field(request, "appointmentId"), patient = field(request, "patientId"), code = field(request, "serviceCode");
+            NodeList members = request.getElementsByTagNameNS(NS, "member");
+            if (!valid(key) || !valid(appointment) || !valid(patient) || !valid(code) || members.getLength() != 1) return fault(HttpStatus.BAD_REQUEST, "INVALID_REQUEST");
+            Element member = (Element) members.item(0);
+            String number = field(member, "memberNumber"), given = field(member, "givenName"), family = field(member, "familyName"), insurer = field(member, "insurerCode"), birth = field(member, "dateOfBirth");
+            if (!valid(number) || !valid(given) || !valid(family) || insurer.length() > 100 || birth.length() > 100) return fault(HttpStatus.BAD_REQUEST, "INVALID_REQUEST");
+            declaration = declarations.submit(new DeclarationService.Input(key, appointment, patient, UUID.fromString(field(request, "eligibilityCheckId")), number, insurer, given, family, birth, code, LocalDate.parse(field(request, "serviceDate"))));
+        } else {
+            if (!"PATIENT".equals(role) && !"DOCTOR".equals(role)) return fault(HttpStatus.FORBIDDEN, "FORBIDDEN");
+            declaration = declarations.read(UUID.fromString(field(request, "declarationId")), role, actor);
+            if (declaration == null) return fault(HttpStatus.NOT_FOUND, "NOT_FOUND");
+        }
+        String name = submit ? "SubmitDeclarationResponse" : "GetDeclarationStatusResponse";
+        String timeField = submit ? "createdAt" : "updatedAt";
+        return ResponseEntity.ok(envelope("<i:" + name + "><i:declarationId>" + declaration.id() + "</i:declarationId><i:appointmentId>" + escape(declaration.appointment()) + "</i:appointmentId><i:status>" + declaration.status() + "</i:status><i:" + timeField + ">" + declaration.created() + "</i:" + timeField + "></i:" + name + ">"));
     }
 
     private ResponseEntity<String> eligibility(Element request, boolean create) {

@@ -14,11 +14,12 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 class EligibilityService {
     private final JdbcTemplate jdbc;
+    private final MemberFingerprint fingerprint;
     private final String[] covered, notCovered, unavailable;
-    EligibilityService(JdbcTemplate jdbc, @Value("${insurance.covered-members:DEMO-ACTIVE}") String covered,
+    EligibilityService(JdbcTemplate jdbc, MemberFingerprint fingerprint, @Value("${insurance.covered-members:DEMO-ACTIVE}") String covered,
             @Value("${insurance.not-covered-members:DEMO-SECOND}") String notCovered,
             @Value("${insurance.unavailable-members:DEMO-UNAVAILABLE}") String unavailable) {
-        this.jdbc = jdbc; this.covered = covered.split(","); this.notCovered = notCovered.split(","); this.unavailable = unavailable.split(",");
+        this.jdbc = jdbc; this.fingerprint = fingerprint; this.covered = covered.split(","); this.notCovered = notCovered.split(","); this.unavailable = unavailable.split(",");
     }
 
     @Transactional
@@ -27,8 +28,8 @@ class EligibilityService {
         if (contains(notCovered, member)) outcome = "NOT_COVERED";
         Instant now = Instant.now();
         Check check = new Check(UUID.randomUUID(), patient, doctor, slot, outcome, now, now.plusSeconds(900), serviceCode, serviceDate);
-        jdbc.update("INSERT INTO eligibility_checks (check_id, patient_id, doctor_id, slot_id, service_code, service_date, outcome, checked_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                check.id(), patient, doctor, slot, serviceCode, serviceDate, outcome, OffsetDateTime.ofInstant(now, ZoneOffset.UTC), OffsetDateTime.ofInstant(check.expires(), ZoneOffset.UTC));
+        jdbc.update("INSERT INTO eligibility_checks (check_id, patient_id, doctor_id, slot_id, service_code, service_date, outcome, checked_at, expires_at, member_fingerprint) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                check.id(), patient, doctor, slot, serviceCode, serviceDate, outcome, OffsetDateTime.ofInstant(now, ZoneOffset.UTC), OffsetDateTime.ofInstant(check.expires(), ZoneOffset.UTC), fingerprint.of(member));
         return check;
     }
 

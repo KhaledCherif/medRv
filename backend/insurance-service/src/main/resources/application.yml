@@ -9,6 +9,7 @@ insurance:
   covered-members: ${INSURANCE_COVERED_MEMBERS:DEMO-ACTIVE}
   not-covered-members: ${INSURANCE_NOT_COVERED_MEMBERS:DEMO-SECOND}
   unavailable-members: ${INSURANCE_UNAVAILABLE_MEMBERS:DEMO-UNAVAILABLE}
+  declaration-unavailable-enabled: ${INSURANCE_DECLARATION_UNAVAILABLE_ENABLED:true}
 spring:
   datasource:
     url: ${INSURANCE_DB_URL:jdbc:postgresql://localhost:5432/medirdv_insurance}
