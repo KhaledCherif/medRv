@@ -2,10 +2,11 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { Observable, delay, of, throwError } from 'rxjs';
 import { AcceptedMessage, MagicLinkConsumeResponse, MagicLinkRequest, RegisterRequest, TokenResponse } from './auth-api.models';
+import { environment } from '../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-  readonly useMockData = true;
+  readonly useMockData = environment.useMockAuth;
   private readonly mockMfaEnabled = new Set<string>();
   private mockChallengeUser?: TokenResponse;
 

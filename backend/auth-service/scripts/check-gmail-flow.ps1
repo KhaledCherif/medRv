@@ -1,9 +1,9 @@
-param([switch]$SkipVerification)
+param([switch]$SkipVerification, [ValidateSet('auth', 'gateway')][string]$Target = 'auth')
 
 $ErrorActionPreference = 'Stop'
 $taskProject = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
 $taskConfigPath = Join-Path $taskProject '.env.auth-integration'
-$taskApi = 'http://localhost:18081/api/v1/auth'
+$taskApi = if ($Target -eq 'gateway') { 'http://localhost:18080/api/v1/auth' } else { 'http://localhost:18081/api/v1/auth' }
 
 function Read-PrivateLinkToken([string]$Prompt, [string]$ExpectedPath) {
     $secure = Read-Host -Prompt $Prompt -AsSecureString
