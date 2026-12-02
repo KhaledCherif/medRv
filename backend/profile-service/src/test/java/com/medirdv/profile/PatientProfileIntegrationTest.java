@@ -24,6 +24,8 @@ class PatientProfileIntegrationTest {
     private static final UUID OTHER = UUID.fromString("10000000-0000-0000-0000-000000000002");
     @Autowired MockMvc mvc;
     @Autowired JdbcTemplate jdbc;
+    @Autowired PatientProfileService profiles;
+    @Autowired com.fasterxml.jackson.databind.ObjectMapper mapper;
     @MockBean PatientIdentity identity;
     @MockBean MembershipClient membership;
 
@@ -75,5 +77,38 @@ class PatientProfileIntegrationTest {
         doThrow(new ProfileException(HttpStatus.UNPROCESSABLE_ENTITY, "MEMBERSHIP_INACTIVE", "Inactive")).when(membership).verify(any(), anyString());
         mvc.perform(patch("/api/v1/patients/me").header("Authorization", "Bearer patient").contentType("application/json").content("{\"firstName\":\"Changed\",\"insuranceNumber\":\"DEMO-INACTIVE\"}")).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("MEMBERSHIP_INACTIVE"));
         mvc.perform(get("/api/v1/patients/me").header("Authorization", "Bearer patient")).andExpect(jsonPath("$.firstName").value("Alex"));
+    }
+
+    @Test
+    void preventsAnotherPatientClaimingNumberWithoutSavingOtherChanges() throws Exception {
+        mvc.perform(put("/api/v1/patients/me").header("Authorization", "Bearer patient").contentType("application/json").content("{\"firstName\":\"Sam\",\"lastName\":\"Test\",\"insuranceNumber\":\"DEMO-ACTIVE\"}")).andExpect(status().isOk());
+        mvc.perform(put("/api/v1/patients/me").header("Authorization", "Bearer other").contentType("application/json").content("{\"firstName\":\"Other\",\"lastName\":\"Test\"}")).andExpect(status().isOk());
+        mvc.perform(patch("/api/v1/patients/me").header("Authorization", "Bearer other").contentType("application/json").content("{\"firstName\":\"Changed\",\"insuranceNumber\":\"DEMO-ACTIVE\"}"))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("INSURANCE_NUMBER_IN_USE"));
+        mvc.perform(get("/api/v1/patients/me").header("Authorization", "Bearer other")).andExpect(jsonPath("$.firstName").value("Other")).andExpect(jsonPath("$.insuranceNumber").doesNotExist());
+        mvc.perform(patch("/api/v1/patients/me").header("Authorization", "Bearer patient").contentType("application/json").content("{\"insuranceNumber\":\"DEMO-ACTIVE\"}")).andExpect(status().isOk());
+        mvc.perform(patch("/api/v1/patients/me").header("Authorization", "Bearer patient").contentType("application/json").content("{\"insuranceNumber\":\"DEMO-SECOND\"}")).andExpect(status().isOk());
+        mvc.perform(patch("/api/v1/patients/me").header("Authorization", "Bearer other").contentType("application/json").content("{\"insuranceNumber\":\"DEMO-ACTIVE\"}")).andExpect(status().isOk());
+    }
+
+    @Test
+    void concurrentClaimsHaveOnlyOneWinner() throws Exception {
+        var executor = java.util.concurrent.Executors.newFixedThreadPool(2);
+        var start = new java.util.concurrent.CountDownLatch(1);
+        var data = mapper.readTree("{\"firstName\":\"Test\",\"lastName\":\"Patient\",\"insuranceNumber\":\"DEMO-ACTIVE\"}");
+        try {
+            java.util.concurrent.Callable<String> first = () -> claim(start, PATIENT, data);
+            java.util.concurrent.Callable<String> second = () -> claim(start, OTHER, data);
+            var a = executor.submit(first); var b = executor.submit(second); start.countDown();
+            var results = java.util.List.of(a.get(10, java.util.concurrent.TimeUnit.SECONDS), b.get(10, java.util.concurrent.TimeUnit.SECONDS));
+            org.junit.jupiter.api.Assertions.assertEquals(1, results.stream().filter("OK"::equals).count());
+            org.junit.jupiter.api.Assertions.assertEquals(1, results.stream().filter("INSURANCE_NUMBER_IN_USE"::equals).count());
+        } finally { executor.shutdownNow(); }
+    }
+
+    private String claim(java.util.concurrent.CountDownLatch start, UUID patient, com.fasterxml.jackson.databind.JsonNode data) throws Exception {
+        start.await();
+        try { profiles.save(patient, data, true); return "OK"; }
+        catch (ProfileException ex) { return ex.code; }
     }
 }

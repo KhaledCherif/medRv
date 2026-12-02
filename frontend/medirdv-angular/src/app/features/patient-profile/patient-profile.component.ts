@@ -73,6 +73,7 @@ export class PatientProfileComponent implements OnInit {
         this.saving = false;
         if (error.status === 401 || error.status === 403) { this.handleAccessError(error, 'form'); return; }
         const code = error.error?.code;
+        if (error.status === 409 && code === 'INSURANCE_NUMBER_IN_USE') { this.errorMessage = 'Ce numéro d’assurance est déjà associé à un autre compte. Aucune modification enregistrée.'; return; }
         if (error.status === 422 && code === 'MEMBERSHIP_NOT_FOUND') this.errorMessage = 'Numéro d’assurance introuvable. Aucune modification enregistrée ; vérifiez le numéro puis réessayez.';
         else if (error.status === 422 && code === 'MEMBERSHIP_INACTIVE') this.errorMessage = 'Cette assurance est inactive. Aucune modification enregistrée ; vérifiez votre situation puis réessayez.';
         else if (error.status === 503 && insurance && (code === 'MEMBERSHIP_VERIFICATION_UNAVAILABLE' || code === 'SERVICE_UNAVAILABLE')) this.errorMessage = 'La vérification de l’assurance est indisponible. Aucune modification enregistrée ; réessayez ou retirez le numéro pour enregistrer les autres informations.';

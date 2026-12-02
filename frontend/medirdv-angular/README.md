@@ -64,7 +64,7 @@ Open an appointment from the doctor dashboard, request list or `/doctor/appointm
 
 ## Notifications and navigation
 
-The signed-in header includes a notification bell, role-specific navigation, and a **Mon compte** dropdown linking to the patient or doctor profile editor and two-factor authentication settings. On small screens it is inside **Menu**. `/notifications` lists paginated notification fixtures and marks them read; `NotificationService.useMockData` controls demo mode. Fixtures are per account in browser memory, reset on reload, and are not produced by appointment events. Real mode uses Notification REST through Gateway; the Notification Service, event processing and authorization must still be implemented. Logout calls Auth's logout endpoint and clears the local session; if server revocation cannot be confirmed, the UI says so.
+The signed-in header includes a notification bell, role-specific navigation, and a **Mon compte** dropdown linking to the patient or doctor profile editor and two-factor authentication settings. On small screens it is inside **Menu**. A patient profile reports when an insurance number already belongs to another account and leaves the attempted changes unsaved. `/notifications` lists paginated notification fixtures and marks them read; `NotificationService.useMockData` controls demo mode. Fixtures are per account in browser memory, reset on reload, and are not produced by appointment events. Real mode uses Notification REST through Gateway; the Notification Service, event processing and authorization must still be implemented. Logout calls Auth's logout endpoint and clears the local session; if server revocation cannot be confirmed, the UI says so.
 
 ## Completing an appointment
 

@@ -128,7 +128,7 @@ paths:
     put:
       tags: [Patients]
       operationId: upsertOwnPatientProfile
-      description: Create the profile or update supplied fields. Omitted optional fields are preserved on update. If an insurance number is supplied, verify membership via Insurance SOAP before saving any changes. No fields are saved when verification fails or is unavailable.
+      description: Create the profile or update supplied fields. Omitted optional fields are preserved on update. If an insurance number is supplied, verify membership via Insurance SOAP before saving any changes. A number may belong to only one patient profile. No fields are saved when verification fails, is unavailable, or the number is already assigned to another patient.
       security: [{ bearerAuth: [] }]
       requestBody:
         required: true
@@ -144,6 +144,11 @@ paths:
         '400': { $ref: '#/components/responses/ErrorResponse' }
         '401': { $ref: '#/components/responses/ErrorResponse' }
         '403': { $ref: '#/components/responses/ErrorResponse' }
+        '409':
+          description: Insurance number is already assigned to another patient; error code INSURANCE_NUMBER_IN_USE. No changes saved.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
         '422':
           description: Insurance membership is unknown or inactive; error code MEMBERSHIP_NOT_FOUND or MEMBERSHIP_INACTIVE. No changes saved.
           content:
@@ -157,7 +162,7 @@ paths:
     patch:
       tags: [Patients]
       operationId: updateOwnPatientProfile
-      description: Partially update an existing profile. Omitted fields remain unchanged; null is not accepted. If insuranceNumber is supplied, verify it via Insurance SOAP before saving any changes. No fields are saved if verification fails or is unavailable.
+      description: Partially update an existing profile. Omitted fields remain unchanged; null is not accepted. If insuranceNumber is supplied, verify it via Insurance SOAP before saving any changes. A number may belong to only one patient profile. No fields are saved if verification fails, is unavailable, or the number is already assigned to another patient.
       security: [{ bearerAuth: [] }]
       requestBody:
         required: true
@@ -174,6 +179,11 @@ paths:
         '401': { $ref: '#/components/responses/ErrorResponse' }
         '403': { $ref: '#/components/responses/ErrorResponse' }
         '404': { $ref: '#/components/responses/ErrorResponse' }
+        '409':
+          description: Insurance number is already assigned to another patient; error code INSURANCE_NUMBER_IN_USE. No changes saved.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
         '422':
           description: Insurance membership is unknown or inactive; error code MEMBERSHIP_NOT_FOUND or MEMBERSHIP_INACTIVE. No changes saved.
           content:

@@ -6,6 +6,8 @@ Doctor own-profile GET and PUT, the public specialties catalog, and public docto
 
 When an insurance number is submitted, Profile verifies it over the local Insurance SOAP service before saving any changes. It returns 422 for inactive or unknown membership and 503 for technical failures; no fields are saved on failure. Verified numbers are encrypted with AES-256-GCM; omitted insurance fields preserve existing values. Set `INSURANCE_SHARED_SECRET` to the same value as Insurance and `PROFILE_INSURANCE_ENCRYPTION_KEY` to a base64-encoded random 32-byte key. Keep and back up the key outside Git: losing it makes encrypted numbers unrecoverable and profiles containing them unavailable. This local HTTP integration is loopback-only and must not be used across hosts without an encrypted transport design.
 
+An exact, case-sensitive insurance number can belong to only one patient. A domain-separated HMAC fingerprint and a database unique constraint enforce this even for simultaneous requests. A conflict returns 409 `INSURANCE_NUMBER_IN_USE` and saves no fields. Replacing a number releases the old one. Flyway migration V4 backfills fingerprints for existing encrypted numbers using `PROFILE_INSURANCE_ENCRYPTION_KEY`; keep the existing key when upgrading. If duplicate numbers already exist, the PostgreSQL migration fails and rolls back: resolve the duplicate ownership before retrying. Changing the key requires a planned re-encryption and fingerprint migration; merely replacing it is unsupported.
+
 Requires Java 17 and Maven. From this directory:
 
 ```sh

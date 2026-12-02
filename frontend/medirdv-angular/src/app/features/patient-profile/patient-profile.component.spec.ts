@@ -64,6 +64,13 @@ describe('PatientProfileComponent', () => {
     expect(component.success).toBeTrue();
   });
 
+  it('explains when another account already uses the number', () => {
+    service.get.and.returnValue(of(profile));
+    service.update.and.returnValue(throwError(() => new HttpErrorResponse({ status: 409, error: { code: 'INSURANCE_NUMBER_IN_USE' } })));
+    component.load(); component.form.patchValue({ insuranceNumber: 'DEMO-ACTIVE' }); component.save();
+    expect(component.errorMessage).toContain('autre compte');
+  });
+
   it('does not access a profile without a patient session', () => {
     session.clear();
     component.load();

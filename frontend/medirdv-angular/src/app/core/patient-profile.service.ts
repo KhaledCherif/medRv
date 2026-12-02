@@ -35,6 +35,7 @@ export class PatientProfileService {
     if (input.insuranceNumber === 'DEMO-UNKNOWN') return this.failure(422, 'MEMBERSHIP_NOT_FOUND');
     if (input.insuranceNumber === 'DEMO-UNAVAILABLE') return this.failure(503, 'SERVICE_UNAVAILABLE');
     if (input.insuranceNumber && !['DEMO-ACTIVE', 'DEMO-SECOND'].includes(input.insuranceNumber)) return this.failure(422, 'MEMBERSHIP_NOT_FOUND');
+    if (input.insuranceNumber && [...this.profiles.entries()].some(([id, profile]) => id !== session.userId && profile.insuranceNumber === input.insuranceNumber)) return this.failure(409, 'INSURANCE_NUMBER_IN_USE');
     const previous = this.profiles.get(session.userId);
     const profile: PatientProfile = {
       patientId: session.userId,
