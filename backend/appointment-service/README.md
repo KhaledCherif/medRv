@@ -16,3 +16,13 @@ mvn spring-boot:run
 Health: `http://localhost:8084/actuator/health`. Default tests use an isolated in-memory database. The booking tests can also run against a disposable PostgreSQL database by providing `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, and `SPRING_DATASOURCE_PASSWORD`. Contract: `../../contracts/rest/appointment.openapi.yaml`.
 
 For eligibility configure `SCHEDULING_GRPC_SECRET` to match Scheduling, `APPOINTMENT_SCHEDULING_PORT` (default 9093), and `INSURANCE_APPOINTMENT_SECRET` to match Insurance. `APPOINTMENT_INSURANCE_URL` defaults to `http://127.0.0.1:8088/soap/insurance/v1`. Scheduling must run a version that supplies the timezone field. The current gRPC and Insurance shared-secret connections only support local loopback plaintext; do not expose them to other hosts. Never commit secrets.
+
+## Isolated cross-service check
+
+With Docker running, Python 3, Java 17 (`JAVA_HOME`) and Maven installed, first run `mvn -DskipTests package` in each of `backend/auth-service`, `backend/insurance-service`, `backend/scheduling-service` and `backend/appointment-service`. From the repository root run:
+
+```sh
+python backend/appointment-service/scripts/check-local-booking.py
+```
+
+The script starts four real services and one disposable PostgreSQL container with separate databases on loopback ports 55437, 19081, 19083, 19084, 19088 and 19093. It refuses to run if those ports are occupied. It seeds a synthetic verified Auth account/session and a synthetic Scheduling slot only in the disposable databases, then checks eligibility, booking, duplicate retry, slot conflict and recovery after an injected Appointment persistence failure. It cleans up its processes and container. It does not exercise email login, Gateway, notifications, browser UI, or recovery after an actual process crash/network timeout. On 2 December 2026 this check passed locally.

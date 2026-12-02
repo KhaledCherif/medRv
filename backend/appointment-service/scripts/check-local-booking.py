@@ -1,0 +1,179 @@
+"""Isolated synthetic cross-service smoke test. Requires Docker, Java and built service jars."""
+import base64
+import datetime as dt
+import hashlib
+import hmac
+import json
+import os
+from pathlib import Path
+import socket
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+import uuid
+
+ROOT = Path(__file__).resolve().parents[3]
+NAME = "medirdv-booking-isolated-check"
+PASSWORD = "disposable-local-test-only"
+JWT_SECRET = "disposable-auth-secret-for-local-test-only-123"
+INSURANCE_SECRET = "disposable-insurance-secret-local-only-123456"
+SCHEDULING_SECRET = "disposable-scheduling-secret-local-only-12345"
+PORTS = (55437, 19081, 19083, 19084, 19088, 19093)
+processes = []
+container_created = False
+
+
+def command(*args):
+    return subprocess.run(args, check=True, capture_output=True, text=True).stdout.strip()
+
+
+def sql(database, statement):
+    return command("docker", "exec", NAME, "psql", "-U", "booking_test", "-d", database, "-tA", "-v", "ON_ERROR_STOP=1", "-c", statement)
+
+
+def request(port, path, payload=None, headers=None):
+    data = None if payload is None else json.dumps(payload).encode()
+    req = urllib.request.Request(f"http://127.0.0.1:{port}{path}", data=data, headers={"Content-Type": "application/json", **(headers or {})})
+    try:
+        with urllib.request.urlopen(req, timeout=12) as response:
+            return response.status, json.loads(response.read() or b"{}")
+    except urllib.error.HTTPError as exc:
+        return exc.code, json.loads(exc.read() or b"{}")
+
+
+def wait_port(port):
+    for _ in range(90):
+        try:
+            with socket.create_connection(("127.0.0.1", port), timeout=1):
+                return
+        except OSError:
+            time.sleep(1)
+    raise RuntimeError(f"Service did not start on port {port}")
+
+
+def start(service, env):
+    jar = ROOT / "backend" / service / "target" / f"{service}-0.0.1-SNAPSHOT.jar"
+    if not jar.exists():
+        raise RuntimeError(f"Missing jar: {jar}; build service first")
+    java_home = os.environ.get("JAVA_HOME")
+    if not java_home:
+        raise RuntimeError("Set JAVA_HOME to the Java 17 JDK before running this test")
+    java = Path(java_home) / "bin" / ("java.exe" if os.name == "nt" else "java")
+    processes.append(subprocess.Popen([str(java), "-jar", str(jar)], env={**os.environ, **env}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)))
+
+
+def jwt(patient, session):
+    def encode(value):
+        return base64.urlsafe_b64encode(value).rstrip(b"=")
+    now = int(time.time())
+    header = encode(json.dumps({"alg": "HS256", "typ": "JWT"}).encode())
+    body = encode(json.dumps({"iss": "medirdv-auth", "sub": str(patient), "jti": str(session), "iat": now, "exp": now + 900, "roles": ["PATIENT"]}).encode())
+    signature = encode(hmac.new(JWT_SECRET.encode(), header + b"." + body, hashlib.sha256).digest())
+    return b".".join((header, body, signature)).decode()
+
+
+def main():
+    global container_created
+    for port in PORTS:
+        with socket.socket() as sock:
+            if sock.connect_ex(("127.0.0.1", port)) == 0:
+                raise RuntimeError(f"Port {port} is in use; existing services were left untouched")
+    command("docker", "run", "-d", "--name", NAME, "-e", "POSTGRES_USER=booking_test", "-e", "POSTGRES_PASSWORD=" + PASSWORD, "-e", "POSTGRES_DB=postgres", "-p", "127.0.0.1:55437:5432", "postgres:16")
+    container_created = True
+    wait_port(55437)
+    for _ in range(30):
+        try:
+            sql("postgres", "SELECT 1")
+            break
+        except subprocess.CalledProcessError:
+            time.sleep(1)
+    for db in ("auth_test", "insurance_test", "scheduling_test", "appointment_test"):
+        for attempt in range(30):
+            try:
+                sql("postgres", "CREATE DATABASE " + db)
+                break
+            except subprocess.CalledProcessError:
+                if attempt == 29:
+                    raise
+                time.sleep(1)
+    shared = {"SERVER_ADDRESS": "127.0.0.1"}
+    db = lambda name: f"jdbc:postgresql://127.0.0.1:55437/{name}_test"
+    start("auth-service", {**shared, "AUTH_PORT": "19081", "AUTH_DB_URL": db("auth"), "AUTH_DB_USER": "booking_test", "AUTH_DB_PASSWORD": PASSWORD, "AUTH_JWT_SECRET": JWT_SECRET})
+    start("insurance-service", {**shared, "INSURANCE_PORT": "19088", "INSURANCE_DB_URL": db("insurance"), "INSURANCE_DB_USER": "booking_test", "INSURANCE_DB_PASSWORD": PASSWORD, "INSURANCE_APPOINTMENT_SECRET": INSURANCE_SECRET})
+    start("scheduling-service", {**shared, "SCHEDULING_PORT": "19083", "SCHEDULING_DB_URL": db("scheduling"), "SCHEDULING_DB_USER": "booking_test", "SCHEDULING_DB_PASSWORD": PASSWORD, "SCHEDULING_GRPC_ENABLED": "true", "SCHEDULING_GRPC_PORT": "19093", "SCHEDULING_GRPC_SECRET": SCHEDULING_SECRET})
+    start("appointment-service", {**shared, "APPOINTMENT_PORT": "19084", "APPOINTMENT_DB_URL": db("appointment"), "APPOINTMENT_DB_USER": "booking_test", "APPOINTMENT_DB_PASSWORD": PASSWORD, "APPOINTMENT_AUTH_URL": "http://127.0.0.1:19081", "APPOINTMENT_INSURANCE_URL": "http://127.0.0.1:19088/soap/insurance/v1", "INSURANCE_APPOINTMENT_SECRET": INSURANCE_SECRET, "APPOINTMENT_SCHEDULING_PORT": "19093", "SCHEDULING_GRPC_SECRET": SCHEDULING_SECRET})
+    for port in (19081, 19083, 19084, 19088, 19093):
+        wait_port(port)
+    patient, session, doctor, schedule, slot = [uuid.uuid4() for _ in range(5)]
+    sql("auth_test", f"INSERT INTO auth_users VALUES ('{patient}','synthetic@example.test','PATIENT',true,now()); INSERT INTO access_sessions VALUES ('{session}','{patient}',now()+interval '15 minutes',NULL)")
+    start_at = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=2)).replace(hour=10, minute=0, second=0, microsecond=0)
+    end_at = start_at + dt.timedelta(minutes=30)
+    sql("scheduling_test", f"INSERT INTO schedules VALUES ('{schedule}','{doctor}','UTC'); INSERT INTO slots (slot_id,schedule_id,doctor_id,start_at,end_at,status) VALUES ('{slot}','{schedule}','{doctor}','{start_at.isoformat()}','{end_at.isoformat()}','FREE')")
+    auth = {"Authorization": "Bearer " + jwt(patient, session)}
+    data = {"doctorId": str(doctor), "slotId": str(slot), "member": {"memberNumber": "DEMO-ACTIVE", "givenName": "Test", "familyName": "Patient"}, "serviceCode": "consultation", "serviceDate": start_at.date().isoformat()}
+    checks = []
+    for _ in range(2):
+        status, result = request(19084, "/api/v1/appointments/eligibility-checks", data, auth)
+        if status != 200 or result.get("outcome") != "COVERED":
+            raise RuntimeError(f"Eligibility check failed: HTTP {status}, code {result.get('code')}")
+        checks.append(result["eligibilityCheckId"])
+    booking = {"doctorId": str(doctor), "slotId": str(slot), "eligibilityCheckId": checks[0]}
+    headers = {**auth, "Idempotency-Key": "synthetic-booking-1"}
+    status, first = request(19084, "/api/v1/appointments", booking, headers)
+    if status != 201 or first.get("status") != "PENDING_CONFIRMATION":
+        raise RuntimeError(f"Booking failed: HTTP {status}, code {first.get('code')}")
+    status, repeat = request(19084, "/api/v1/appointments", booking, headers)
+    if status != 201 or repeat.get("appointmentId") != first["appointmentId"]:
+        raise RuntimeError(f"Idempotency check failed: HTTP {status}")
+    status, conflict = request(19084, "/api/v1/appointments", {**booking, "eligibilityCheckId": checks[1]}, {**auth, "Idempotency-Key": "synthetic-booking-2"})
+    if status != 409:
+        raise RuntimeError(f"Slot conflict check failed: HTTP {status}, code {conflict.get('code')}")
+    if sql("scheduling_test", f"SELECT status FROM slots WHERE slot_id='{slot}'") != "PENDING":
+        raise RuntimeError("Scheduling slot is not PENDING")
+    if sql("appointment_test", "SELECT count(*) FROM appointments") != "1":
+        raise RuntimeError("Expected exactly one appointment")
+    recovery_slot = uuid.uuid4()
+    recovery_start = start_at + dt.timedelta(hours=1)
+    recovery_end = recovery_start + dt.timedelta(minutes=30)
+    sql("scheduling_test", f"INSERT INTO slots (slot_id,schedule_id,doctor_id,start_at,end_at,status) VALUES ('{recovery_slot}','{schedule}','{doctor}','{recovery_start.isoformat()}','{recovery_end.isoformat()}','FREE')")
+    status, recovered_check = request(19084, "/api/v1/appointments/eligibility-checks", {**data, "slotId": str(recovery_slot)}, auth)
+    if status != 200:
+        raise RuntimeError(f"Recovery eligibility failed: HTTP {status}")
+    recovery_booking = {"doctorId": str(doctor), "slotId": str(recovery_slot), "eligibilityCheckId": recovered_check["eligibilityCheckId"]}
+    recovery_headers = {**auth, "Idempotency-Key": "synthetic-recovery-1"}
+    sql("appointment_test", "CREATE FUNCTION test_reject_insert() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'synthetic failure'; END $$; CREATE TRIGGER test_fail_insert BEFORE INSERT ON appointments FOR EACH ROW EXECUTE FUNCTION test_reject_insert()")
+    status, _ = request(19084, "/api/v1/appointments", recovery_booking, recovery_headers)
+    if status != 503:
+        raise RuntimeError(f"Expected synthetic persistence failure, got HTTP {status}")
+    if sql("scheduling_test", f"SELECT status FROM slots WHERE slot_id='{recovery_slot}'") != "PENDING":
+        raise RuntimeError("Failure injection did not occur after reservation")
+    if sql("appointment_test", "SELECT state FROM booking_attempts WHERE idempotency_key='synthetic-recovery-1'") != "PREPARED":
+        raise RuntimeError("Failed booking did not retain a recoverable attempt")
+    sql("appointment_test", "DROP TRIGGER test_fail_insert ON appointments; DROP FUNCTION test_reject_insert()")
+    status, recovered = request(19084, "/api/v1/appointments", recovery_booking, recovery_headers)
+    if status != 201 or recovered.get("status") != "PENDING_CONFIRMATION":
+        raise RuntimeError(f"Recovery failed: HTTP {status}, code {recovered.get('code')}")
+    if sql("appointment_test", "SELECT count(*) FROM appointments") != "2":
+        raise RuntimeError("Recovery did not create exactly one additional appointment")
+    print("PASS: real Auth, Insurance SOAP, Scheduling gRPC, and Appointment REST: eligibility, booking, retry, conflict, and recovery after persistence failure")
+    print("NOT TESTED: Gateway, notifications, browser")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as exc:
+        print("Integration check failed:", str(exc), file=sys.stderr)
+        sys.exit(1)
+    finally:
+        for process in processes:
+            process.terminate()
+        for process in processes:
+            try:
+                process.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                process.kill()
+        if container_created:
+            subprocess.run(["docker", "rm", "-f", NAME], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

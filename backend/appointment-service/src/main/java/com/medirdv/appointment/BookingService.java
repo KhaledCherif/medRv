@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -46,7 +47,7 @@ class BookingService {
         }); } catch (AppointmentException ex) {
             if (ex.status() == HttpStatus.SERVICE_UNAVAILABLE) throw unavailable();
             throw ex;
-        }
+        } catch (DataAccessException ex) { throw unavailable(); }
         return reply(result);
     }
 
