@@ -23,6 +23,13 @@ class PatientIdentity {
     }
 
     UUID requirePatient(String authorization) {
+        var user = authenticate(authorization);
+        if (!user.roles().contains("PATIENT"))
+            throw new AppointmentException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Patient role required.");
+        return user.userId();
+    }
+
+    CurrentUser authenticate(String authorization) {
         if (authorization == null || !authorization.startsWith("Bearer ") || authorization.length() <= 7)
             throw new AppointmentException(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "Authentication required.");
         try {
@@ -33,9 +40,7 @@ class PatientIdentity {
                 return response.bodyTo(CurrentUser.class);
             });
             if (user == null || user.userId() == null || user.roles() == null || !user.emailVerified()) throw unavailable();
-            if (!user.roles().contains("PATIENT"))
-                throw new AppointmentException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Patient role required.");
-            return user.userId();
+            return user;
         } catch (RestClientException ex) {
             throw unavailable();
         }

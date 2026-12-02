@@ -1,0 +1,37 @@
+package com.medirdv.appointment;
+
+import java.util.Map;
+import java.util.UUID;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+class AppointmentReadController {
+    private final AppointmentActor actors;
+    private final AppointmentQueries appointments;
+    AppointmentReadController(AppointmentActor actors, AppointmentQueries appointments) { this.actors = actors; this.appointments = appointments; }
+
+    @GetMapping("/api/v1/appointments/me")
+    ResponseEntity<AppointmentQueries.Page> list(@RequestHeader(value = "Authorization", required = false) String authorization,
+            @RequestParam(required = false) String status, @RequestParam(defaultValue = "0") String page, @RequestParam(defaultValue = "20") String size) {
+        var actor = actors.require(authorization);
+        try { return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(appointments.list(actor, status, Integer.parseInt(page), Integer.parseInt(size))); }
+        catch (NumberFormatException ex) { throw invalid(); }
+    }
+
+    @GetMapping("/api/v1/appointments/{appointmentId}")
+    ResponseEntity<AppointmentQueries.Appointment> get(@RequestHeader(value = "Authorization", required = false) String authorization, @PathVariable String appointmentId) {
+        var actor = actors.require(authorization);
+        UUID id;
+        try { id = UUID.fromString(appointmentId); if (!id.toString().equalsIgnoreCase(appointmentId)) throw new IllegalArgumentException(); }
+        catch (IllegalArgumentException ex) { throw invalid(); }
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(appointments.get(actor, id));
+    }
+    @ExceptionHandler(AppointmentException.class)
+    ResponseEntity<Map<String, String>> error(AppointmentException ex) {
+        return ResponseEntity.status(ex.status()).cacheControl(CacheControl.noStore()).body(Map.of("code", ex.code(), "message", ex.getMessage()));
+    }
+    private AppointmentException invalid() { return new AppointmentException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Invalid appointment request."); }
+}

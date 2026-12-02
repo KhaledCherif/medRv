@@ -134,6 +134,17 @@ def main():
         raise RuntimeError("Scheduling slot is not PENDING")
     if sql("appointment_test", "SELECT count(*) FROM appointments") != "1":
         raise RuntimeError("Expected exactly one appointment")
+    status, own_list = request(19084, "/api/v1/appointments/me?size=1", headers=auth)
+    if status != 200 or own_list.get("totalItems") != 1 or own_list["items"][0]["appointmentId"] != first["appointmentId"]:
+        raise RuntimeError(f"Patient appointment list failed: HTTP {status}")
+    status, own_detail = request(19084, "/api/v1/appointments/" + first["appointmentId"], headers=auth)
+    if status != 200 or own_detail.get("appointmentId") != first["appointmentId"]:
+        raise RuntimeError(f"Patient appointment detail failed: HTTP {status}")
+    other, other_session = uuid.uuid4(), uuid.uuid4()
+    sql("auth_test", f"INSERT INTO auth_users VALUES ('{other}','other-synthetic@example.test','PATIENT',true,now()); INSERT INTO access_sessions VALUES ('{other_session}','{other}',now()+interval '15 minutes',NULL)")
+    status, _ = request(19084, "/api/v1/appointments/" + first["appointmentId"], headers={"Authorization": "Bearer " + jwt(other, other_session)})
+    if status != 403:
+        raise RuntimeError(f"Patient ownership check failed: HTTP {status}")
     recovery_slot = uuid.uuid4()
     recovery_start = start_at + dt.timedelta(hours=1)
     recovery_end = recovery_start + dt.timedelta(minutes=30)
@@ -157,7 +168,7 @@ def main():
         raise RuntimeError(f"Recovery failed: HTTP {status}, code {recovered.get('code')}")
     if sql("appointment_test", "SELECT count(*) FROM appointments") != "2":
         raise RuntimeError("Recovery did not create exactly one additional appointment")
-    print("PASS: real Auth, Insurance SOAP, Scheduling gRPC, and Appointment REST: eligibility, booking, retry, conflict, and recovery after persistence failure")
+    print("PASS: real Auth, Insurance SOAP, Scheduling gRPC, and Appointment REST: eligibility, booking, patient reads, ownership, retry, conflict, and recovery after persistence failure")
     print("NOT TESTED: Gateway, notifications, browser")
 
 

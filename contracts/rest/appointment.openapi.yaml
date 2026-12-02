@@ -61,6 +61,7 @@ paths:
     get:
       tags: [Appointments]
       operationId: listOwnAppointments
+      description: Lists appointments belonging to the authenticated patient or the authenticated doctor's Profile-owned doctor ID. Ordered by start time descending, then appointment ID. Doctor profile lookup and authentication failures fail closed.
       security: [{ bearerAuth: [] }]
       parameters:
       - { name: status, in: query, schema: { $ref: '#/components/schemas/AppointmentStatus' } }
@@ -79,11 +80,15 @@ paths:
                   page: { type: integer }
                   size: { type: integer }
                   totalItems: { type: integer, format: int64 }
+        '400': { $ref: '#/components/responses/ErrorResponse' }
         '401': { $ref: '#/components/responses/ErrorResponse' }
+        '403': { $ref: '#/components/responses/ErrorResponse' }
+        '503': { $ref: '#/components/responses/ErrorResponse' }
   /api/v1/appointments/{appointmentId}:
     get:
       tags: [Appointments]
       operationId: getAppointment
+      description: Only the appointment patient or assigned doctor may read it; the doctor's Profile-owned ID is resolved from the authenticated session.
       security: [{ bearerAuth: [] }]
       parameters:
       - { $ref: '#/components/parameters/AppointmentId' }
@@ -93,9 +98,11 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Appointment' }
+        '400': { $ref: '#/components/responses/ErrorResponse' }
         '401': { $ref: '#/components/responses/ErrorResponse' }
         '403': { $ref: '#/components/responses/ErrorResponse' }
         '404': { $ref: '#/components/responses/ErrorResponse' }
+        '503': { $ref: '#/components/responses/ErrorResponse' }
   /api/v1/appointments/{appointmentId}/patient-name:
     get:
       tags: [Appointments]

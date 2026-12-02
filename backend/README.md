@@ -12,6 +12,6 @@ This directory will contain the API Gateway and the independently buildable Spri
 
 `insurance-service/` implements local SOAP membership verification, persisted eligibility checks, and simulated declarations. Appointment implements the eligibility client; declaration integration is pending. See its README.
 
-`appointment-service/` implements eligibility and booking requests using Auth, Scheduling gRPC and Insurance SOAP. Doctor actions and Gateway integration are not implemented yet; see its README.
+`appointment-service/` implements eligibility, booking requests and participant-authorized appointment reads using Auth, Profile, Scheduling gRPC and Insurance SOAP. Doctor actions and Gateway integration are not implemented yet; see its README.
 
 Do not add a shared business-data module or direct cross-service database access.
