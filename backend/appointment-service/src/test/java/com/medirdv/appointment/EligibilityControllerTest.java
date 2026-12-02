@@ -14,7 +14,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 class EligibilityControllerTest {
     @Test void checksIdentityAndSlotBeforeCallingInsurance() throws Exception {
         var identity = mock(PatientIdentity.class); var slots = mock(SlotContext.class); var insurance = mock(InsuranceEligibilityClient.class);
-        var mvc = MockMvcBuilders.standaloneSetup(new EligibilityController(identity, slots, insurance)).build();
+        var mvc = MockMvcBuilders.standaloneSetup(new EligibilityController(identity, slots, insurance, mock(BookingService.class))).build();
         UUID patient = UUID.randomUUID(), doctor = UUID.randomUUID(), slot = UUID.randomUUID();
         String body = "{\"doctorId\":\"" + doctor + "\",\"slotId\":\"" + slot + "\",\"member\":{\"memberNumber\":\"test\",\"givenName\":\"Test\",\"familyName\":\"Patient\"},\"serviceCode\":\"consultation\",\"serviceDate\":\"2026-12-11\"}";
         when(identity.requirePatient("Bearer token")).thenReturn(patient);

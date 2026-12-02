@@ -23,7 +23,11 @@ class BookingEligibility {
             throw new AppointmentException(HttpStatus.UNPROCESSABLE_ENTITY, "PROCEED_REQUIRED", "Consent to proceed is required.");
         if (!check.decisionRequired() && proceed != null)
             throw new AppointmentException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Proceed decision is not applicable.");
-        slots.validate(doctor, slot, check.serviceDate());
+        try { slots.validate(doctor, slot, check.serviceDate()); }
+        catch (AppointmentException ex) {
+            if (ex.code().equals("INVALID_SLOT_CONTEXT")) throw new AppointmentException(HttpStatus.CONFLICT, "SLOT_UNAVAILABLE", "Slot is unavailable or does not match eligibility.");
+            throw ex;
+        }
         return check;
     }
 }

@@ -2,6 +2,8 @@ package com.medirdv.appointment;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.Map;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -15,10 +17,33 @@ class EligibilityController {
     private final PatientIdentity identity;
     private final SlotContext slots;
     private final InsuranceEligibilityClient insurance;
+    private final BookingService booking;
 
-    EligibilityController(PatientIdentity identity, SlotContext slots, InsuranceEligibilityClient insurance) {
-        this.identity = identity; this.slots = slots; this.insurance = insurance;
+    EligibilityController(PatientIdentity identity, SlotContext slots, InsuranceEligibilityClient insurance, BookingService booking) {
+        this.identity = identity; this.slots = slots; this.insurance = insurance; this.booking = booking;
     }
+
+    @PostMapping("/api/v1/appointments")
+    ResponseEntity<BookingService.Appointment> book(@RequestHeader(value = "Authorization", required = false) String authorization,
+            @RequestHeader(value = "Idempotency-Key", required = false) String key, @RequestBody JsonNode body) {
+        var patient = identity.requirePatient(authorization);
+        if (key == null || key.isBlank() || key.length() > 128 || !key.chars().allMatch(c -> c >= 33 && c <= 126)) throw invalid();
+        try {
+            if (!body.isObject()) throw invalid();
+            var proceedNode = body.get("proceedDespiteOutcome");
+            if (proceedNode != null && !proceedNode.isBoolean()) throw invalid();
+            var input = new BookingService.Input(uuid(body, "doctorId"), uuid(body, "slotId"), uuid(body, "eligibilityCheckId"), proceedNode == null ? null : proceedNode.booleanValue());
+            return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControl.noStore()).body(booking.request(patient, key, input));
+        } catch (IllegalArgumentException ex) { throw invalid(); }
+    }
+
+    private UUID uuid(JsonNode body, String field) {
+        if (!body.path(field).isTextual()) throw invalid();
+        String value = body.path(field).asText(); UUID parsed = UUID.fromString(value);
+        if (!parsed.toString().equalsIgnoreCase(value)) throw invalid();
+        return parsed;
+    }
+    private AppointmentException invalid() { return new AppointmentException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Invalid booking request."); }
 
     @PostMapping("/api/v1/appointments/eligibility-checks")
     ResponseEntity<InsuranceEligibilityClient.Result> check(@RequestHeader(value = "Authorization", required = false) String authorization, @RequestBody JsonNode body) {

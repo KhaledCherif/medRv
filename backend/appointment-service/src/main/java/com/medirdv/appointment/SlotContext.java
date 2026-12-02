@@ -3,6 +3,9 @@ package com.medirdv.appointment;
 import com.medirdv.contracts.scheduling.v1.GetAvailableSlotsRequest;
 import com.medirdv.contracts.scheduling.v1.SchedulingServiceGrpc;
 import com.medirdv.contracts.scheduling.v1.SlotStatus;
+import com.medirdv.contracts.scheduling.v1.ReserveSlotRequest;
+import com.medirdv.contracts.scheduling.v1.ReleaseSlotRequest;
+import com.medirdv.contracts.scheduling.v1.OperationResult;
 import io.grpc.ManagedChannel;
 import io.grpc.ManagedChannelBuilder;
 import io.grpc.Metadata;
@@ -53,6 +56,37 @@ class SlotContext {
             } catch (java.time.DateTimeException ex) { throw unavailable(); }
         } catch (StatusRuntimeException ex) { throw unavailable(); }
     }
+
+    Reservation reserve(UUID slot, UUID appointment, UUID patient, boolean expiryRecovery) {
+        var request = ReserveSlotRequest.newBuilder().setSlotId(slot.toString()).setAppointmentId(appointment.toString())
+                .setPatientId(patient.toString()).setIdempotencyKey("booking-" + appointment).build();
+        try {
+            var result = stub().reserveSlot(request);
+            if (result.getResult() == OperationResult.OPERATION_RESULT_OK || result.getResult() == OperationResult.OPERATION_RESULT_ALREADY_APPLIED) {
+                if (!result.getAppointmentId().equals(appointment.toString()) || !result.getSlotId().equals(slot.toString()) || (!expiryRecovery && result.getCurrentStatus() != SlotStatus.SLOT_STATUS_PENDING)) throw unavailable();
+                try { return new Reservation(true, Instant.parse(result.getStartAt())); }
+                catch (java.time.DateTimeException ex) { throw unavailable(); }
+            }
+            if (result.getResult() == OperationResult.OPERATION_RESULT_SLOT_UNAVAILABLE || result.getResult() == OperationResult.OPERATION_RESULT_NOT_FOUND) return new Reservation(false, null);
+            throw unavailable();
+        } catch (StatusRuntimeException ex) { throw unavailable(); }
+    }
+
+    void release(UUID slot, UUID appointment) {
+        var request = ReleaseSlotRequest.newBuilder().setSlotId(slot.toString()).setAppointmentId(appointment.toString())
+                .setIdempotencyKey("booking-expiry-" + appointment).setReason("ELIGIBILITY_EXPIRED").build();
+        try {
+            var result = stub().releaseSlot(request);
+            if (result.getResult() != OperationResult.OPERATION_RESULT_OK && result.getResult() != OperationResult.OPERATION_RESULT_ALREADY_APPLIED) throw unavailable();
+        } catch (StatusRuntimeException ex) { throw unavailable(); }
+    }
+
+    private SchedulingServiceGrpc.SchedulingServiceBlockingStub stub() {
+        if (secret.getBytes(StandardCharsets.UTF_8).length < 32) throw unavailable();
+        var headers = new Metadata(); headers.put(Metadata.Key.of("authorization", Metadata.ASCII_STRING_MARSHALLER), "Bearer " + secret);
+        return SchedulingServiceGrpc.newBlockingStub(channel).withInterceptors(MetadataUtils.newAttachHeadersInterceptor(headers)).withDeadlineAfter(3, TimeUnit.SECONDS);
+    }
+    record Reservation(boolean reserved, Instant startAt) {}
 
     @PreDestroy void close() { channel.shutdownNow(); }
     private static AppointmentException invalid() { return new AppointmentException(HttpStatus.BAD_REQUEST, "INVALID_SLOT_CONTEXT", "Slot or service date is invalid or unavailable."); }

@@ -13,6 +13,24 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 
 class SlotContextTest {
+    @Test void reservationAndReleaseUseStableKeys() throws Exception {
+        var slot = UUID.randomUUID(); var appointment = UUID.randomUUID(); var patient = UUID.randomUUID();
+        Server server = ServerBuilder.forPort(0).addService(new SchedulingServiceGrpc.SchedulingServiceImplBase() {
+            @Override public void reserveSlot(ReserveSlotRequest request, StreamObserver<ReserveSlotResponse> observer) {
+                assertThat(request.getIdempotencyKey()).isEqualTo("booking-" + appointment);
+                observer.onNext(ReserveSlotResponse.newBuilder().setSlotId(slot.toString()).setAppointmentId(appointment.toString()).setResult(OperationResult.OPERATION_RESULT_ALREADY_APPLIED).setCurrentStatus(SlotStatus.SLOT_STATUS_PENDING).setStartAt("2026-12-11T10:00:00Z").build()); observer.onCompleted();
+            }
+            @Override public void releaseSlot(ReleaseSlotRequest request, StreamObserver<ReleaseSlotResponse> observer) {
+                assertThat(request.getIdempotencyKey()).isEqualTo("booking-expiry-" + appointment);
+                observer.onNext(ReleaseSlotResponse.newBuilder().setResult(OperationResult.OPERATION_RESULT_ALREADY_APPLIED).setCurrentStatus(SlotStatus.SLOT_STATUS_BOOKED).build()); observer.onCompleted();
+            }
+        }).build().start();
+        var context = new SlotContext("127.0.0.1", server.getPort(), "test-only-scheduling-secret-123456789");
+        try {
+            assertThat(context.reserve(slot, appointment, patient, false).reserved()).isTrue();
+            context.release(slot, appointment);
+        } finally { context.close(); server.shutdownNow(); }
+    }
     @Test void validatesLocalDateAcrossMidnightAndRejectsOlderScheduling() throws Exception {
         var doctor = UUID.randomUUID(); var slot = UUID.randomUUID();
         var timezone = new java.util.concurrent.atomic.AtomicReference<>("Europe/Paris");

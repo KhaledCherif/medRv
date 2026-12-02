@@ -38,7 +38,7 @@ paths:
       - name: Idempotency-Key
         in: header
         required: true
-        description: Caller-generated key. Repeating the same key and request returns the original result.
+        description: Caller-generated, patient-scoped key. Repeating the same key and request returns the original result. After a timeout or recoverable 503, retry the same request with the same key.
         schema: { type: string, minLength: 1, maxLength: 128 }
       requestBody:
         required: true
@@ -56,7 +56,7 @@ paths:
         '403': { $ref: '#/components/responses/ErrorResponse' }
         '409': { description: Slot unavailable, eligibility check context mismatch/expired, or conflicting booking request. }
         '422': { description: Patient did not consent to proceed after a non-covered or unavailable outcome. }
-        '503': { description: Scheduling dependency unavailable; no appointment is created unless recoverable state is reported. }
+        '503': { description: A dependency is unavailable or booking recovery is pending. The client must retry the same request with the same idempotency key; a durable attempt may be reconciled in the background. }
   /api/v1/appointments/me:
     get:
       tags: [Appointments]
