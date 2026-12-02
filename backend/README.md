@@ -6,6 +6,6 @@ This directory will contain the API Gateway and the independently buildable Spri
 
 `api-gateway/` contains the initial Auth routing and session checks. See its README for setup and current limitations.
 
-`profile-service/` implements authenticated patient and doctor profile reads and updates and a specialties catalog, with insurance verification and discovery pending; see its README.
+`profile-service/` implements patient and doctor profile management, a specialties catalog and public doctor discovery. Insurance verification and doctor Gateway integration remain pending; see its README.
 
 Do not add a shared business-data module or direct cross-service database access.
