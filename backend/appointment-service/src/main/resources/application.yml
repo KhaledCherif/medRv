@@ -1,0 +1,8 @@
+server:
+  address: 127.0.0.1
+  port: ${APPOINTMENT_PORT:8084}
+spring:
+  datasource:
+    url: ${APPOINTMENT_DB_URL:jdbc:postgresql://localhost:5432/medirdv_appointment}
+    username: ${APPOINTMENT_DB_USER:}
+    password: ${APPOINTMENT_DB_PASSWORD:}
