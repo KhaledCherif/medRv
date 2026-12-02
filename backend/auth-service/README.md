@@ -4,6 +4,8 @@ The Auth Service implements registration, email verification and resend, magic-l
 
 Run `mvn test` or `mvn spring-boot:run` from this directory. The default port is 8081 and can be changed with `AUTH_PORT`. Create a separate PostgreSQL database for Auth (default URL `jdbc:postgresql://localhost:5432/medirdv_auth`). Flyway creates the Auth-owned tables on startup.
 
+Open `http://localhost:8081/swagger-ui.html` (or `http://localhost:18081/swagger-ui.html` for the local integration setup) to browse and try Auth operations. Swagger UI loads the reviewed `contracts/rest/auth.openapi.yaml`, copied into the application at build time; update that contract first when changing the API. Protected operations use the UI's Authorize button with an access token. This local Auth documentation is not routed through the Gateway. Avoid sharing tokens or MFA secrets and restrict direct Auth access in deployments.
+
 Set these environment variables before running the service:
 
 - `AUTH_DB_URL`, `AUTH_DB_USER`, `AUTH_DB_PASSWORD`: Auth PostgreSQL connection.
@@ -40,7 +42,7 @@ Point Auth at `jdbc:postgresql://localhost:55432/medirdv_auth_integration` using
 
 For the Gmail check, start Auth on port `18081` with the local Gmail and database values, register the sender's address as a test account, then run `scripts/check-gmail-flow.ps1` in a local PowerShell terminal. Copy each email link and paste it privately at the hidden prompts; never paste the links into chat. The script checks email verification, magic-link sign-in, current-user and logout. If verification has already succeeded, rerun with `-SkipVerification`. The check calls Auth directly because the Gateway is not yet implemented; it does not exercise the Angular frontend or real MFA enrollment.
 
-On 1 December 2026, a local direct-service check using Gmail and PostgreSQL 16 verified registration delivery, email verification and single use, magic-link delivery and single use, current-user lookup, logout, and rejection of the revoked session. The Angular frontend and Gateway were not part of that check. MFA remains covered by the PostgreSQL automated suite with mocked mail, not a real authenticator/Gmail end-to-end journey.
+On 1 December 2026, a local direct-service check using Gmail and PostgreSQL 16 verified registration delivery, email verification and single use, magic-link delivery and single use, current-user lookup, logout, and rejection of the revoked session. On 2 December the user confirmed the real authenticator flow worked through the local frontend and Gateway after the MFA form fix.
 
 ## MFA
 
