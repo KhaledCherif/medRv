@@ -27,6 +27,9 @@ class AvailabilityController {
                 (rs, row) -> new ScheduleService.Slot(rs.getObject(1, UUID.class), id, rs.getTimestamp(2).toInstant(), rs.getTimestamp(3).toInstant(), rs.getString(4)),
                 id, Timestamp.from(start), Timestamp.from(end), Timestamp.from(clock.instant()));
     }
+    String timezone(UUID slotId) {
+        return jdbc.queryForObject("SELECT schedules.timezone FROM slots JOIN schedules ON schedules.schedule_id = slots.schedule_id WHERE slots.slot_id = ?", String.class, slotId);
+    }
     private UUID doctorId(String value) {
         try { UUID id = UUID.fromString(value); if (!id.toString().equalsIgnoreCase(value)) throw new IllegalArgumentException(); return id; }
         catch (IllegalArgumentException ex) { throw invalid(); }

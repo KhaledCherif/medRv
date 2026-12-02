@@ -270,7 +270,7 @@ components:
             insurerCode: { type: string }
             dateOfBirth: { type: string, format: date }
         serviceCode: { type: string, minLength: 1, description: Service code accepted by the insurer; no catalogue is currently defined. }
-        serviceDate: { type: string, format: date, description: Date of the selected service; server validates against the booking context. }
+        serviceDate: { type: string, format: date, description: Date of the selected slot in its schedule's IANA timezone; the server validates it against Scheduling. }
     EligibilityCheckResult:
       type: object
       required: [eligibilityCheckId, doctorId, slotId, outcome, checkedAt, decisionRequired]

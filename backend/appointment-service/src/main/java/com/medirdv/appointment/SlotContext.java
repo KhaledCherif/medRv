@@ -1,0 +1,60 @@
+package com.medirdv.appointment;
+
+import com.medirdv.contracts.scheduling.v1.GetAvailableSlotsRequest;
+import com.medirdv.contracts.scheduling.v1.SchedulingServiceGrpc;
+import com.medirdv.contracts.scheduling.v1.SlotStatus;
+import io.grpc.ManagedChannel;
+import io.grpc.ManagedChannelBuilder;
+import io.grpc.Metadata;
+import io.grpc.StatusRuntimeException;
+import io.grpc.stub.MetadataUtils;
+import jakarta.annotation.PreDestroy;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.util.UUID;
+import java.util.concurrent.TimeUnit;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Component;
+
+@Component
+class SlotContext {
+    private final ManagedChannel channel;
+    private final String secret;
+
+    SlotContext(@Value("${appointment.scheduling-host:127.0.0.1}") String host,
+                @Value("${appointment.scheduling-port:9093}") int port,
+                @Value("${appointment.scheduling-secret:}") String secret) {
+        if (!(host.equals("127.0.0.1") || host.equals("localhost") || host.equals("::1")))
+            throw new IllegalArgumentException("Scheduling gRPC is configured for local use only");
+        this.channel = ManagedChannelBuilder.forAddress(host, port).usePlaintext().build();
+        this.secret = secret;
+    }
+
+    void validate(UUID doctor, UUID slot, LocalDate date) {
+        if (secret.getBytes(StandardCharsets.UTF_8).length < 32) throw unavailable();
+        var headers = new Metadata();
+        headers.put(Metadata.Key.of("authorization", Metadata.ASCII_STRING_MARSHALLER), "Bearer " + secret);
+        var request = GetAvailableSlotsRequest.newBuilder().setDoctorId(doctor.toString())
+                .setFrom(date.atStartOfDay().toInstant(ZoneOffset.UTC).minusSeconds(18 * 3600).toString())
+                .setTo(date.plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC).plusSeconds(18 * 3600).toString()).build();
+        try {
+            var response = SchedulingServiceGrpc.newBlockingStub(channel).withInterceptors(MetadataUtils.newAttachHeadersInterceptor(headers))
+                    .withDeadlineAfter(3, TimeUnit.SECONDS).getAvailableSlots(request);
+            var matching = response.getSlotsList().stream().filter(s -> s.getSlotId().equals(slot.toString())).toList();
+            if (matching.size() != 1) throw invalid();
+            var found = matching.get(0);
+            if (!found.getDoctorId().equals(doctor.toString()) || found.getStatus() != SlotStatus.SLOT_STATUS_FREE) throw unavailable();
+            try {
+                if (!Instant.parse(found.getStartAt()).atZone(ZoneId.of(found.getTimezone())).toLocalDate().equals(date)) throw invalid();
+            } catch (java.time.DateTimeException ex) { throw unavailable(); }
+        } catch (StatusRuntimeException ex) { throw unavailable(); }
+    }
+
+    @PreDestroy void close() { channel.shutdownNow(); }
+    private static AppointmentException invalid() { return new AppointmentException(HttpStatus.BAD_REQUEST, "INVALID_SLOT_CONTEXT", "Slot or service date is invalid or unavailable."); }
+    private static AppointmentException unavailable() { return new AppointmentException(HttpStatus.SERVICE_UNAVAILABLE, "SCHEDULING_UNAVAILABLE", "Scheduling is temporarily unavailable."); }
+}

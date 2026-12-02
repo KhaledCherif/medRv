@@ -47,6 +47,7 @@ message Slot {
   string start_at = 3; // RFC 3339 instant
   string end_at = 4; // RFC 3339 instant
   SlotStatus status = 5;
+  string timezone = 6; // IANA timezone of the schedule containing this slot
 }
 
 message GetAvailableSlotsResponse {

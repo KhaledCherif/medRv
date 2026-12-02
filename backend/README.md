@@ -10,8 +10,8 @@ This directory will contain the API Gateway and the independently buildable Spri
 
 `scheduling-service/` implements doctor schedule management, public availability and a locally authenticated gRPC slot lifecycle. The REST endpoints are routed through Gateway; cross-host gRPC transport is pending. See its README.
 
-`insurance-service/` implements local SOAP membership verification, persisted eligibility checks, and simulated declarations. Appointment Service integration is not implemented yet; see its README.
+`insurance-service/` implements local SOAP membership verification, persisted eligibility checks, and simulated declarations. Appointment implements the eligibility client; declaration integration is pending. See its README.
 
-`appointment-service/` contains the initial service and database foundation. Booking and integrations are not implemented yet; see its README.
+`appointment-service/` implements the eligibility REST endpoint using Auth, Scheduling gRPC and Insurance SOAP. Booking and Gateway integration are not implemented yet; see its README.
 
 Do not add a shared business-data module or direct cross-service database access.

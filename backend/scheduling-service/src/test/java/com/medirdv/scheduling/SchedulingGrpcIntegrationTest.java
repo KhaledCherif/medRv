@@ -39,6 +39,12 @@ class SchedulingGrpcIntegrationTest {
         var invalid = assertThrows(StatusRuntimeException.class, () -> stub.reserveSlot(ReserveSlotRequest.getDefaultInstance()));
         assertEquals(Status.Code.INVALID_ARGUMENT, invalid.getStatus().getCode());
     }
+    @Test void availabilityIncludesScheduleTimezone() {
+        jdbc.update("UPDATE schedules SET timezone = 'Europe/Paris' WHERE schedule_id = ?", schedule);
+        var query = GetAvailableSlotsRequest.newBuilder().setDoctorId(doctor.toString()).setFrom(Instant.now().toString()).setTo(Instant.now().plusSeconds(172800).toString()).build();
+        var returned = stub.getAvailableSlots(query).getSlotsList().stream().filter(item -> item.getSlotId().equals(slot.toString())).findFirst().orElseThrow();
+        assertEquals("Europe/Paris", returned.getTimezone());
+    }
     @Test void reservesConfirmsAndReleasesWithIdempotencyAndOwnership() {
         var query = GetAvailableSlotsRequest.newBuilder().setDoctorId(doctor.toString()).setFrom(Instant.now().toString()).setTo(Instant.now().plusSeconds(172800).toString()).build();
         assertTrue(stub.getAvailableSlots(query).getSlotsList().stream().anyMatch(item -> item.getSlotId().equals(slot.toString())));
