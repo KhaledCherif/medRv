@@ -26,7 +26,7 @@ UI-10 is available after selecting a slot. A patient session and the member fiel
 
 UI-11 reviews the selection and sends the Appointment booking request with an idempotency key. A retry in the same in-memory session reuses the same request and key; a reload loses them, so an uncertain submission must be checked with the service before starting another request. Synthetic booking results are not persisted and do not appear in the separately mocked dashboard. Only a returned `PENDING_CONFIRMATION` result is presented as a submitted request.
 
-Patient profiles can use the local `profile-integration` configuration through Gateway; see `backend/profile-service/README.md`. Doctor discovery and Scheduling continue to use synthetic data until their reviewed Gateway routes are implemented.
+Patient and doctor profiles and doctor discovery can use the local `profile-integration` configuration through Gateway; see `backend/profile-service/README.md`. Scheduling is unavailable on real doctor profiles until its service is connected.
 
 Run the app from `medirdv-angular` with `npm start`; production-check it with `npm run build`.
 

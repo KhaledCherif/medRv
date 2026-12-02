@@ -4,10 +4,11 @@ import { Observable, of, throwError } from 'rxjs';
 import { TokenResponse } from './auth-api.models';
 import { DoctorDirectoryService } from './doctor-directory.service';
 import { DoctorProfile, DoctorProfileInput, SpecialtyRef } from './profile-api.models';
+import { environment } from '../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class DoctorEditorService {
-  private readonly useMockData = true;
+  private readonly useMockData = environment.useMockProfile;
   private readonly profiles = new Map<string, DoctorProfile>();
   private readonly url = '/api/v1/doctors/me';
 

@@ -6,6 +6,7 @@ import { DoctorDirectoryService } from '../../core/doctor-directory.service';
 import { DoctorProfile } from '../../core/profile-api.models';
 import { AvailableSlot } from '../../core/scheduling-api.models';
 import { BookingContextService } from '../../core/booking-context.service';
+import { environment } from '../../../environments/environment';
 
 @Component({ selector: 'app-doctor-profile', templateUrl: './doctor-profile.component.html' })
 export class DoctorProfileComponent implements OnInit, OnDestroy {
@@ -14,6 +15,7 @@ export class DoctorProfileComponent implements OnInit, OnDestroy {
   selectedDate = new Date();
   isLoading = true;
   hasError = false;
+  readonly schedulingUnavailable = !environment.useMockProfile;
   selectedSlot?: AvailableSlot;
   private slotRequest?: Subscription;
 
@@ -31,7 +33,7 @@ export class DoctorProfileComponent implements OnInit, OnDestroy {
     this.isLoading = true;
     this.hasError = false;
     this.directory.getDoctor(doctorId).subscribe({
-      next: doctor => { this.doctor = doctor; this.loadSlots(); },
+      next: doctor => { this.doctor = doctor; if (this.schedulingUnavailable) this.isLoading = false; else this.loadSlots(); },
       error: () => { this.hasError = true; this.isLoading = false; }
     });
   }

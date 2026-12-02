@@ -2,10 +2,11 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, delay, map, of } from 'rxjs';
 import { DoctorProfile, DoctorSearchPage, DoctorSearchQuery, DoctorSummary, SpecialtyRef } from './profile-api.models';
+import { environment } from '../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class DoctorDirectoryService {
-  private readonly useMockData = true;
+  private readonly useMockData = environment.useMockProfile;
 
   private readonly specialties: SpecialtyRef[] = [
     { specialtyId: '4d4ab929-2358-44e2-8e06-7d57c8220a16', name: 'Médecine générale' },

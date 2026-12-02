@@ -1,6 +1,6 @@
 # API Gateway: Auth integration
 
-This Gateway routes the reviewed Auth REST endpoints and GET, PUT and PATCH `/api/v1/patients/me` to Profile. Protected routes check the current session with Auth and fail closed if Auth is unavailable. Profile independently checks the patient role and session. Other service routes are not implemented yet.
+This Gateway routes the reviewed Auth REST endpoints, patient own-profile endpoints, doctor own-profile GET/PUT, public doctor search/detail and the specialties catalog. Protected routes check the current session with Auth and fail closed if Auth is unavailable. Profile independently checks the appropriate role and session. Other service routes are not implemented yet.
 
 Run `mvn test` and `mvn spring-boot:run`. The default port is 8080; configure `GATEWAY_PORT` and `GATEWAY_AUTH_URL` (default `http://localhost:8081`) as needed. For a local integration, set `SERVER_ADDRESS=127.0.0.1`, `GATEWAY_PORT=18080`, and `GATEWAY_AUTH_URL=http://127.0.0.1:18081`. Never expose Auth directly to untrusted clients in a deployment.
 

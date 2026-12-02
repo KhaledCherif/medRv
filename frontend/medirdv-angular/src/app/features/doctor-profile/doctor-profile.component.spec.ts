@@ -29,6 +29,14 @@ describe('DoctorProfileComponent slot selection', () => {
     expect(component.selectedSlot).toBeUndefined();
   });
 
+  it('does not load synthetic slots for a real doctor profile', () => {
+    Object.defineProperty(component, 'schedulingUnavailable', { value: true });
+    availability.listAvailableSlots.calls.reset();
+    component.loadDoctor();
+    expect(availability.listAvailableSlots).not.toHaveBeenCalled();
+    expect(component.isLoading).toBeFalse();
+  });
+
   it('does not offer or select past slots', () => {
     const past = { ...slot, startAt: new Date(Date.now() - 86400000).toISOString() };
     availability.listAvailableSlots.and.returnValue(of([past, slot]));
