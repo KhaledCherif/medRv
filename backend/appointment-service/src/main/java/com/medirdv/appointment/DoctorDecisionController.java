@@ -1,0 +1,40 @@
+package com.medirdv.appointment;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import java.util.Map;
+import java.util.UUID;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+class DoctorDecisionController {
+    private final AppointmentActor actors;
+    private final DoctorDecisionService decisions;
+    DoctorDecisionController(AppointmentActor actors, DoctorDecisionService decisions) { this.actors = actors; this.decisions = decisions; }
+
+    @PostMapping("/api/v1/appointments/{appointmentId}/confirm")
+    ResponseEntity<AppointmentQueries.Appointment> confirm(@RequestHeader(value = "Authorization", required = false) String auth, @RequestHeader(value = "Idempotency-Key", required = false) String key, @PathVariable String appointmentId) {
+        return perform(auth, key, appointmentId, "CONFIRM", null);
+    }
+    @PostMapping("/api/v1/appointments/{appointmentId}/decline")
+    ResponseEntity<AppointmentQueries.Appointment> decline(@RequestHeader(value = "Authorization", required = false) String auth, @RequestHeader(value = "Idempotency-Key", required = false) String key, @PathVariable String appointmentId, @RequestBody(required = false) JsonNode body) {
+        if (body != null && (!body.isObject() || (body.has("reason") && (!body.get("reason").isTextual() || body.get("reason").asText().length() > 500)))) throw invalid();
+        String reason = body != null && body.has("reason") ? body.get("reason").asText() : null;
+        return perform(auth, key, appointmentId, "DECLINE", reason);
+    }
+    private ResponseEntity<AppointmentQueries.Appointment> perform(String auth, String key, String value, String action, String reason) {
+        var actor = actors.require(auth);
+        if (key == null || key.isBlank() || key.length() > 128 || !key.chars().allMatch(c -> c >= 33 && c <= 126)) throw invalid();
+        UUID id;
+        try { id = UUID.fromString(value); if (!id.toString().equalsIgnoreCase(value)) throw new IllegalArgumentException(); }
+        catch (IllegalArgumentException ex) { throw invalid(); }
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(decisions.decide(actor, id, key, action, reason));
+    }
+    @ExceptionHandler(AppointmentException.class)
+    ResponseEntity<Map<String, String>> error(AppointmentException ex) {
+        return ResponseEntity.status(ex.status()).cacheControl(CacheControl.noStore()).body(Map.of("code", ex.code(), "message", ex.getMessage()));
+    }
+    private AppointmentException invalid() { return new AppointmentException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Invalid decision request."); }
+}

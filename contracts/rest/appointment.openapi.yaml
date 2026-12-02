@@ -156,6 +156,7 @@ paths:
     post:
       tags: [Appointments]
       operationId: confirmAppointment
+      description: The assigned doctor confirms a pending appointment. Retry an uncertain response with the same idempotency key and request; a different decision conflicts.
       security: [{ bearerAuth: [] }]
       parameters:
       - { $ref: '#/components/parameters/AppointmentId' }
@@ -166,13 +167,17 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Appointment' }
+        '400': { $ref: '#/components/responses/ErrorResponse' }
         '401': { $ref: '#/components/responses/ErrorResponse' }
         '403': { $ref: '#/components/responses/ErrorResponse' }
+        '404': { $ref: '#/components/responses/ErrorResponse' }
         '409': { $ref: '#/components/responses/ErrorResponse' }
+        '503': { $ref: '#/components/responses/ErrorResponse' }
   /api/v1/appointments/{appointmentId}/decline:
     post:
       tags: [Appointments]
       operationId: declineAppointment
+      description: The assigned doctor declines a pending appointment. Retry an uncertain response with the same idempotency key and reason; a different decision conflicts.
       security: [{ bearerAuth: [] }]
       parameters:
       - { $ref: '#/components/parameters/AppointmentId' }
@@ -190,9 +195,12 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Appointment' }
+        '400': { $ref: '#/components/responses/ErrorResponse' }
         '401': { $ref: '#/components/responses/ErrorResponse' }
         '403': { $ref: '#/components/responses/ErrorResponse' }
+        '404': { $ref: '#/components/responses/ErrorResponse' }
         '409': { $ref: '#/components/responses/ErrorResponse' }
+        '503': { $ref: '#/components/responses/ErrorResponse' }
   /api/v1/appointments/{appointmentId}/cancel:
     post:
       tags: [Appointments]

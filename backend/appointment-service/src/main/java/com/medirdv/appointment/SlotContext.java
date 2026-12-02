@@ -6,6 +6,7 @@ import com.medirdv.contracts.scheduling.v1.SlotStatus;
 import com.medirdv.contracts.scheduling.v1.ReserveSlotRequest;
 import com.medirdv.contracts.scheduling.v1.ReleaseSlotRequest;
 import com.medirdv.contracts.scheduling.v1.OperationResult;
+import com.medirdv.contracts.scheduling.v1.ConfirmSlotRequest;
 import io.grpc.ManagedChannel;
 import io.grpc.ManagedChannelBuilder;
 import io.grpc.Metadata;
@@ -78,6 +79,20 @@ class SlotContext {
         try {
             var result = stub().releaseSlot(request);
             if (result.getResult() != OperationResult.OPERATION_RESULT_OK && result.getResult() != OperationResult.OPERATION_RESULT_ALREADY_APPLIED) throw unavailable();
+        } catch (StatusRuntimeException ex) { throw unavailable(); }
+    }
+
+    void decide(UUID slot, UUID appointment, String action) {
+        try {
+            OperationResult result;
+            if (action.equals("CONFIRM")) {
+                var request = ConfirmSlotRequest.newBuilder().setSlotId(slot.toString()).setAppointmentId(appointment.toString()).setIdempotencyKey("doctor-confirm-" + appointment).build();
+                result = stub().confirmSlot(request).getResult();
+            } else {
+                var request = ReleaseSlotRequest.newBuilder().setSlotId(slot.toString()).setAppointmentId(appointment.toString()).setIdempotencyKey("doctor-decline-" + appointment).setReason("DOCTOR_DECLINED").build();
+                result = stub().releaseSlot(request).getResult();
+            }
+            if (result != OperationResult.OPERATION_RESULT_OK && result != OperationResult.OPERATION_RESULT_ALREADY_APPLIED) throw unavailable();
         } catch (StatusRuntimeException ex) { throw unavailable(); }
     }
 

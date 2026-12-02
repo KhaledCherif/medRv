@@ -20,7 +20,7 @@ PASSWORD = "disposable-local-test-only"
 JWT_SECRET = "disposable-auth-secret-for-local-test-only-123"
 INSURANCE_SECRET = "disposable-insurance-secret-local-only-123456"
 SCHEDULING_SECRET = "disposable-scheduling-secret-local-only-12345"
-PORTS = (55437, 19081, 19083, 19084, 19088, 19093)
+PORTS = (55437, 19081, 19082, 19083, 19084, 19088, 19093)
 processes = []
 container_created = False
 
@@ -64,12 +64,12 @@ def start(service, env):
     processes.append(subprocess.Popen([str(java), "-jar", str(jar)], env={**os.environ, **env}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)))
 
 
-def jwt(patient, session):
+def jwt(patient, session, role="PATIENT"):
     def encode(value):
         return base64.urlsafe_b64encode(value).rstrip(b"=")
     now = int(time.time())
     header = encode(json.dumps({"alg": "HS256", "typ": "JWT"}).encode())
-    body = encode(json.dumps({"iss": "medirdv-auth", "sub": str(patient), "jti": str(session), "iat": now, "exp": now + 900, "roles": ["PATIENT"]}).encode())
+    body = encode(json.dumps({"iss": "medirdv-auth", "sub": str(patient), "jti": str(session), "iat": now, "exp": now + 900, "roles": [role]}).encode())
     signature = encode(hmac.new(JWT_SECRET.encode(), header + b"." + body, hashlib.sha256).digest())
     return b".".join((header, body, signature)).decode()
 
@@ -89,7 +89,7 @@ def main():
             break
         except subprocess.CalledProcessError:
             time.sleep(1)
-    for db in ("auth_test", "insurance_test", "scheduling_test", "appointment_test"):
+    for db in ("auth_test", "profile_test", "insurance_test", "scheduling_test", "appointment_test"):
         for attempt in range(30):
             try:
                 sql("postgres", "CREATE DATABASE " + db)
@@ -101,10 +101,11 @@ def main():
     shared = {"SERVER_ADDRESS": "127.0.0.1"}
     db = lambda name: f"jdbc:postgresql://127.0.0.1:55437/{name}_test"
     start("auth-service", {**shared, "AUTH_PORT": "19081", "AUTH_DB_URL": db("auth"), "AUTH_DB_USER": "booking_test", "AUTH_DB_PASSWORD": PASSWORD, "AUTH_JWT_SECRET": JWT_SECRET})
+    start("profile-service", {**shared, "PROFILE_PORT": "19082", "PROFILE_DB_URL": db("profile"), "PROFILE_DB_USER": "booking_test", "PROFILE_DB_PASSWORD": PASSWORD, "PROFILE_AUTH_URL": "http://127.0.0.1:19081", "PROFILE_INSURANCE_ENCRYPTION_KEY": base64.b64encode(b"disposable-32-byte-key-material!").decode()})
     start("insurance-service", {**shared, "INSURANCE_PORT": "19088", "INSURANCE_DB_URL": db("insurance"), "INSURANCE_DB_USER": "booking_test", "INSURANCE_DB_PASSWORD": PASSWORD, "INSURANCE_APPOINTMENT_SECRET": INSURANCE_SECRET})
     start("scheduling-service", {**shared, "SCHEDULING_PORT": "19083", "SCHEDULING_DB_URL": db("scheduling"), "SCHEDULING_DB_USER": "booking_test", "SCHEDULING_DB_PASSWORD": PASSWORD, "SCHEDULING_GRPC_ENABLED": "true", "SCHEDULING_GRPC_PORT": "19093", "SCHEDULING_GRPC_SECRET": SCHEDULING_SECRET})
-    start("appointment-service", {**shared, "APPOINTMENT_PORT": "19084", "APPOINTMENT_DB_URL": db("appointment"), "APPOINTMENT_DB_USER": "booking_test", "APPOINTMENT_DB_PASSWORD": PASSWORD, "APPOINTMENT_AUTH_URL": "http://127.0.0.1:19081", "APPOINTMENT_INSURANCE_URL": "http://127.0.0.1:19088/soap/insurance/v1", "INSURANCE_APPOINTMENT_SECRET": INSURANCE_SECRET, "APPOINTMENT_SCHEDULING_PORT": "19093", "SCHEDULING_GRPC_SECRET": SCHEDULING_SECRET})
-    for port in (19081, 19083, 19084, 19088, 19093):
+    start("appointment-service", {**shared, "APPOINTMENT_PORT": "19084", "APPOINTMENT_DB_URL": db("appointment"), "APPOINTMENT_DB_USER": "booking_test", "APPOINTMENT_DB_PASSWORD": PASSWORD, "APPOINTMENT_AUTH_URL": "http://127.0.0.1:19081", "APPOINTMENT_PROFILE_URL": "http://127.0.0.1:19082", "APPOINTMENT_INSURANCE_URL": "http://127.0.0.1:19088/soap/insurance/v1", "INSURANCE_APPOINTMENT_SECRET": INSURANCE_SECRET, "APPOINTMENT_SCHEDULING_PORT": "19093", "SCHEDULING_GRPC_SECRET": SCHEDULING_SECRET})
+    for port in (19081, 19082, 19083, 19084, 19088, 19093):
         wait_port(port)
     patient, session, doctor, schedule, slot = [uuid.uuid4() for _ in range(5)]
     sql("auth_test", f"INSERT INTO auth_users VALUES ('{patient}','synthetic@example.test','PATIENT',true,now()); INSERT INTO access_sessions VALUES ('{session}','{patient}',now()+interval '15 minutes',NULL)")
@@ -168,7 +169,28 @@ def main():
         raise RuntimeError(f"Recovery failed: HTTP {status}, code {recovered.get('code')}")
     if sql("appointment_test", "SELECT count(*) FROM appointments") != "2":
         raise RuntimeError("Recovery did not create exactly one additional appointment")
-    print("PASS: real Auth, Insurance SOAP, Scheduling gRPC, and Appointment REST: eligibility, booking, patient reads, ownership, retry, conflict, and recovery after persistence failure")
+    doctor_user, doctor_session = uuid.uuid4(), uuid.uuid4()
+    sql("auth_test", f"INSERT INTO auth_users VALUES ('{doctor_user}','doctor-synthetic@example.test','DOCTOR',true,now()); INSERT INTO access_sessions VALUES ('{doctor_session}','{doctor_user}',now()+interval '15 minutes',NULL)")
+    sql("profile_test", f"INSERT INTO doctor_profiles (doctor_id,user_id,display_name,timezone) VALUES ('{doctor}','{doctor_user}','Synthetic Doctor','UTC')")
+    doctor_auth = {"Authorization": "Bearer " + jwt(doctor_user, doctor_session, "DOCTOR")}
+    status, doctor_list = request(19084, "/api/v1/appointments/me", headers=doctor_auth)
+    if status != 200 or doctor_list.get("totalItems") != 2:
+        raise RuntimeError(f"Doctor list failed: HTTP {status}")
+    sql("appointment_test", "CREATE FUNCTION test_reject_confirm() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.status = 'CONFIRMED' THEN RAISE EXCEPTION 'synthetic failure'; END IF; RETURN NEW; END $$; CREATE TRIGGER test_fail_confirm BEFORE UPDATE ON appointments FOR EACH ROW EXECUTE FUNCTION test_reject_confirm()")
+    status, _ = request(19084, "/api/v1/appointments/" + first["appointmentId"] + "/confirm", {}, {**doctor_auth, "Idempotency-Key": "synthetic-confirm"})
+    if status != 503 or sql("scheduling_test", f"SELECT status FROM slots WHERE slot_id='{slot}'") != "BOOKED":
+        raise RuntimeError(f"Confirmation recovery setup failed: HTTP {status}")
+    sql("appointment_test", "DROP TRIGGER test_fail_confirm ON appointments; DROP FUNCTION test_reject_confirm()")
+    status, confirmed = request(19084, "/api/v1/appointments/" + first["appointmentId"] + "/confirm", {}, {**doctor_auth, "Idempotency-Key": "synthetic-confirm"})
+    if status != 200 or confirmed.get("status") != "CONFIRMED" or sql("scheduling_test", f"SELECT status FROM slots WHERE slot_id='{slot}'") != "BOOKED":
+        raise RuntimeError(f"Doctor confirmation failed: HTTP {status}, code {confirmed.get('code')}")
+    status, repeated = request(19084, "/api/v1/appointments/" + first["appointmentId"] + "/confirm", {}, {**doctor_auth, "Idempotency-Key": "synthetic-confirm"})
+    if status != 200 or repeated.get("status") != "CONFIRMED":
+        raise RuntimeError(f"Doctor confirmation retry failed: HTTP {status}")
+    status, declined = request(19084, "/api/v1/appointments/" + recovered["appointmentId"] + "/decline", {"reason": "Synthetic test"}, {**doctor_auth, "Idempotency-Key": "synthetic-decline"})
+    if status != 200 or declined.get("status") != "DECLINED" or sql("scheduling_test", f"SELECT status FROM slots WHERE slot_id='{recovery_slot}'") != "FREE":
+        raise RuntimeError(f"Doctor decline failed: HTTP {status}, code {declined.get('code')}")
+    print("PASS: real Auth, Profile, Insurance SOAP, Scheduling gRPC, and Appointment REST: booking, patient and doctor reads, booking and confirmation recovery, confirmation and decline")
     print("NOT TESTED: Gateway, notifications, browser")
 
 
