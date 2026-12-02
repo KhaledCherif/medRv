@@ -96,6 +96,15 @@ class SlotContext {
         } catch (StatusRuntimeException ex) { throw unavailable(); }
     }
 
+    void cancel(UUID slot, UUID appointment) {
+        var request = ReleaseSlotRequest.newBuilder().setSlotId(slot.toString()).setAppointmentId(appointment.toString())
+                .setIdempotencyKey("appointment-cancel-" + appointment).setReason("APPOINTMENT_CANCELLED").build();
+        try {
+            var result = stub().releaseSlot(request).getResult();
+            if (result != OperationResult.OPERATION_RESULT_OK && result != OperationResult.OPERATION_RESULT_ALREADY_APPLIED) throw unavailable();
+        } catch (StatusRuntimeException ex) { throw unavailable(); }
+    }
+
     private SchedulingServiceGrpc.SchedulingServiceBlockingStub stub() {
         if (secret.getBytes(StandardCharsets.UTF_8).length < 32) throw unavailable();
         var headers = new Metadata(); headers.put(Metadata.Key.of("authorization", Metadata.ASCII_STRING_MARSHALLER), "Bearer " + secret);

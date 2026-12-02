@@ -190,7 +190,36 @@ def main():
     status, declined = request(19084, "/api/v1/appointments/" + recovered["appointmentId"] + "/decline", {"reason": "Synthetic test"}, {**doctor_auth, "Idempotency-Key": "synthetic-decline"})
     if status != 200 or declined.get("status") != "DECLINED" or sql("scheduling_test", f"SELECT status FROM slots WHERE slot_id='{recovery_slot}'") != "FREE":
         raise RuntimeError(f"Doctor decline failed: HTTP {status}, code {declined.get('code')}")
-    print("PASS: real Auth, Profile, Insurance SOAP, Scheduling gRPC, and Appointment REST: booking, patient and doctor reads, booking and confirmation recovery, confirmation and decline")
+    sql("appointment_test", "CREATE FUNCTION test_reject_cancel() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.status = 'CANCELLED_BY_PATIENT' THEN RAISE EXCEPTION 'synthetic failure'; END IF; RETURN NEW; END $$; CREATE TRIGGER test_fail_cancel BEFORE UPDATE ON appointments FOR EACH ROW EXECUTE FUNCTION test_reject_cancel()")
+    cancel_headers = {**auth, "Idempotency-Key": "synthetic-cancel"}
+    cancel_path = "/api/v1/appointments/" + first["appointmentId"] + "/cancel"
+    status, _ = request(19084, cancel_path, {}, cancel_headers)
+    if status != 503 or sql("scheduling_test", f"SELECT status FROM slots WHERE slot_id='{slot}'") != "FREE":
+        raise RuntimeError(f"Cancellation recovery setup failed: HTTP {status}")
+    sql("appointment_test", "DROP TRIGGER test_fail_cancel ON appointments; DROP FUNCTION test_reject_cancel()")
+    status, cancelled = request(19084, cancel_path, {}, cancel_headers)
+    if status != 200 or cancelled.get("status") != "CANCELLED_BY_PATIENT":
+        raise RuntimeError(f"Patient cancellation recovery failed: HTTP {status}")
+    status, repeat_cancel = request(19084, cancel_path, {}, cancel_headers)
+    if status != 200 or repeat_cancel.get("status") != "CANCELLED_BY_PATIENT":
+        raise RuntimeError(f"Patient cancellation retry failed: HTTP {status}")
+    near_slot = uuid.uuid4()
+    near_start = dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=2)
+    sql("scheduling_test", f"INSERT INTO slots (slot_id,schedule_id,doctor_id,start_at,end_at,status) VALUES ('{near_slot}','{schedule}','{doctor}','{near_start.isoformat()}','{(near_start + dt.timedelta(minutes=30)).isoformat()}','FREE')")
+    status, near_check = request(19084, "/api/v1/appointments/eligibility-checks", {**data, "slotId": str(near_slot), "serviceDate": near_start.date().isoformat()}, auth)
+    if status != 200:
+        raise RuntimeError(f"Near-term eligibility failed: HTTP {status}")
+    status, near_booking = request(19084, "/api/v1/appointments", {"doctorId": str(doctor), "slotId": str(near_slot), "eligibilityCheckId": near_check["eligibilityCheckId"]}, {**auth, "Idempotency-Key": "near-booking"})
+    if status != 201:
+        raise RuntimeError(f"Near-term booking failed: HTTP {status}")
+    near_path = "/api/v1/appointments/" + near_booking["appointmentId"] + "/cancel"
+    status, _ = request(19084, near_path, {}, {**auth, "Idempotency-Key": "near-patient-cancel"})
+    if status != 409:
+        raise RuntimeError(f"Patient 24-hour rule failed: HTTP {status}")
+    status, doctor_cancel = request(19084, near_path, {}, {**doctor_auth, "Idempotency-Key": "near-doctor-cancel"})
+    if status != 200 or doctor_cancel.get("status") != "CANCELLED_BY_DOCTOR" or sql("scheduling_test", f"SELECT status FROM slots WHERE slot_id='{near_slot}'") != "FREE":
+        raise RuntimeError(f"Doctor cancellation failed: HTTP {status}")
+    print("PASS: real Auth, Profile, Insurance SOAP, Scheduling gRPC, and Appointment REST: booking, reads, doctor decisions, cancellation and recovery")
     print("NOT TESTED: Gateway, notifications, browser")
 
 

@@ -205,6 +205,7 @@ paths:
     post:
       tags: [Appointments]
       operationId: cancelAppointment
+      description: The patient or assigned doctor can cancel a pending or confirmed appointment. Patients must cancel at least 24 hours before start; doctors are exempt. A pending doctor decision conflicts. Retry an uncertain result with the same idempotency key and reason.
       security: [{ bearerAuth: [] }]
       parameters:
       - { $ref: '#/components/parameters/AppointmentId' }
@@ -222,9 +223,12 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Appointment' }
+        '400': { $ref: '#/components/responses/ErrorResponse' }
         '401': { $ref: '#/components/responses/ErrorResponse' }
         '403': { $ref: '#/components/responses/ErrorResponse' }
+        '404': { $ref: '#/components/responses/ErrorResponse' }
         '409': { description: Invalid lifecycle state or patient cancellation is inside the 24-hour boundary. }
+        '503': { $ref: '#/components/responses/ErrorResponse' }
   /api/v1/appointments/{appointmentId}/complete:
     post:
       tags: [Appointments]

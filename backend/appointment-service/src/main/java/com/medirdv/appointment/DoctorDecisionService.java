@@ -31,6 +31,8 @@ class DoctorDecisionService {
                 jdbc.queryForObject("SELECT appointment_id FROM appointments WHERE appointment_id = ? FOR UPDATE", UUID.class, id);
                 var previous = find(id, false);
                 if (previous == null) {
+                    Integer cancellation = jdbc.queryForObject("SELECT COUNT(*) FROM appointment_cancellations WHERE appointment_id = ?", Integer.class, id);
+                    if (cancellation != null && cancellation > 0) throw conflict();
                     String status = jdbc.queryForObject("SELECT status FROM appointments WHERE appointment_id = ?", String.class, id);
                     if (!"PENDING_CONFIRMATION".equals(status)) throw conflict();
                     jdbc.update("INSERT INTO doctor_decisions (appointment_id,doctor_id,idempotency_key,action,reason,state,created_at) VALUES (?,?,?,?,?,'PREPARED',?)", id, actor.id(), key, action, reason, Timestamp.from(Instant.now()));
