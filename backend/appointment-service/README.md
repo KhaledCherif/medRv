@@ -2,6 +2,8 @@
 
 This service implements `POST /api/v1/appointments/eligibility-checks`. It authenticates the patient via Auth, verifies the doctor, free slot and service date using Scheduling gRPC, and calls Insurance SOAP. The date must match the slot's date in its schedule timezone. An eligibility result is a snapshot, not a reservation or guarantee of reimbursement. A dependency failure returns 503 without inventing a result; requests are not retried automatically. This does not create an appointment. Booking, lifecycle, notifications and Gateway routing remain unimplemented; the frontend's appointment flow remains simulated.
 
+The internal booking eligibility verification reads the saved Insurance check, verifies its patient, context, expiry and consent, and rechecks the available slot. It is tested but not yet wired to a booking endpoint or slot reservation. A reservation recovery strategy is still needed to handle timeouts after Scheduling commits.
+
 The service owns its PostgreSQL database. The `appointments` table stores contract fields and references to other services as IDs, without cross-service foreign keys. Times are stored as instants.
 
 Create a separate PostgreSQL database and set `APPOINTMENT_DB_URL` (default `jdbc:postgresql://localhost:5432/medirdv_appointment`), `APPOINTMENT_DB_USER`, and `APPOINTMENT_DB_PASSWORD`. Set `APPOINTMENT_PORT` to override port 8084 and `APPOINTMENT_AUTH_URL` to override the Auth URL (default `http://127.0.0.1:8081`). The server binds to localhost; use appropriate protection before deploying elsewhere. Flyway applies the schema on startup. Run from this directory:
