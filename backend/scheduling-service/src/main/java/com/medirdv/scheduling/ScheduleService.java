@@ -1,0 +1,73 @@
+package com.medirdv.scheduling;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import java.sql.Timestamp;
+import java.time.DateTimeException;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+class ScheduleService {
+    private final JdbcTemplate jdbc;
+    ScheduleService(JdbcTemplate jdbc) { this.jdbc = jdbc; }
+
+    @Transactional
+    Schedule create(UUID doctorId, JsonNode body) {
+        Input input = validate(body);
+        jdbc.update("INSERT INTO schedule_doctor_locks (doctor_id) VALUES (?) ON CONFLICT DO NOTHING", doctorId);
+        jdbc.queryForObject("SELECT doctor_id FROM schedule_doctor_locks WHERE doctor_id = ? FOR UPDATE", UUID.class, doctorId);
+        for (Interval interval : input.slots()) {
+            Integer overlaps = jdbc.queryForObject("SELECT COUNT(*) FROM slots WHERE doctor_id = ? AND start_at < ? AND end_at > ?", Integer.class, doctorId, Timestamp.from(interval.end()), Timestamp.from(interval.start()));
+            if (overlaps != null && overlaps > 0) throw conflict();
+        }
+        UUID scheduleId = UUID.randomUUID();
+        jdbc.update("INSERT INTO schedules (schedule_id, doctor_id, timezone) VALUES (?, ?, ?)", scheduleId, doctorId, input.timezone());
+        List<Slot> slots = new ArrayList<>();
+        for (Interval interval : input.slots()) {
+            UUID slotId = UUID.randomUUID();
+            jdbc.update("INSERT INTO slots (slot_id, schedule_id, doctor_id, start_at, end_at, status) VALUES (?, ?, ?, ?, ?, 'FREE')", slotId, scheduleId, doctorId, Timestamp.from(interval.start()), Timestamp.from(interval.end()));
+            slots.add(new Slot(slotId, doctorId, interval.start(), interval.end(), "FREE"));
+        }
+        return new Schedule(scheduleId, doctorId, input.timezone(), slots);
+    }
+
+    List<Schedule> list(UUID doctorId) {
+        var schedules = jdbc.query("SELECT schedule_id, timezone FROM schedules WHERE doctor_id = ? ORDER BY schedule_id", (rs, row) -> new ScheduleInfo(rs.getObject(1, UUID.class), rs.getString(2)), doctorId);
+        return schedules.stream().map(schedule -> new Schedule(schedule.id(), doctorId, schedule.timezone(), jdbc.query("SELECT slot_id, start_at, end_at, status FROM slots WHERE schedule_id = ? ORDER BY start_at, slot_id", (rs, row) -> new Slot(rs.getObject(1, UUID.class), doctorId, rs.getTimestamp(2).toInstant(), rs.getTimestamp(3).toInstant(), rs.getString(4)), schedule.id()))).toList();
+    }
+
+    private Input validate(JsonNode body) {
+        if (body == null || !body.isObject() || !body.hasNonNull("timezone") || !body.get("timezone").isTextual() || !body.has("slots") || !body.get("slots").isArray() || body.get("slots").isEmpty()) throw invalid();
+        String timezone = body.get("timezone").textValue();
+        if (timezone.length() > 100) throw invalid();
+        try { ZoneId.of(timezone); } catch (DateTimeException ex) { throw invalid(); }
+        List<Interval> intervals = new ArrayList<>();
+        for (JsonNode slot : body.get("slots")) {
+            if (!slot.isObject() || !slot.hasNonNull("startAt") || !slot.get("startAt").isTextual() || !slot.hasNonNull("endAt") || !slot.get("endAt").isTextual()) throw invalid();
+            try {
+                Instant start = Instant.parse(slot.get("startAt").textValue());
+                Instant end = Instant.parse(slot.get("endAt").textValue());
+                if (!start.isBefore(end)) throw invalid();
+                intervals.add(new Interval(start, end));
+            } catch (DateTimeException ex) { throw invalid(); }
+        }
+        intervals.sort(Comparator.comparing(Interval::start));
+        for (int i = 1; i < intervals.size(); i++) if (intervals.get(i).start().isBefore(intervals.get(i - 1).end())) throw conflict();
+        return new Input(timezone, intervals);
+    }
+    private ScheduleException invalid() { return new ScheduleException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Invalid schedule data."); }
+    private ScheduleException conflict() { return new ScheduleException(HttpStatus.CONFLICT, "SCHEDULE_CONFLICT", "One or more slots overlap an existing interval."); }
+    record Interval(Instant start, Instant end) {}
+    record Input(String timezone, List<Interval> slots) {}
+    record ScheduleInfo(UUID id, String timezone) {}
+    record Slot(UUID slotId, UUID doctorId, Instant startAt, Instant endAt, String status) {}
+    record Schedule(UUID scheduleId, UUID doctorId, String timezone, List<Slot> slots) {}
+}

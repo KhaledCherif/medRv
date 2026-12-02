@@ -1,6 +1,12 @@
 spring:
   application:
     name: scheduling-service
+  datasource:
+    url: ${SCHEDULING_DB_URL:jdbc:postgresql://localhost:5432/medirdv_scheduling}
+    username: ${SCHEDULING_DB_USER:}
+    password: ${SCHEDULING_DB_PASSWORD:}
+scheduling:
+  profile-url: ${SCHEDULING_PROFILE_URL:http://localhost:8082}
 server:
   port: ${SCHEDULING_PORT:8083}
 management:
@@ -8,3 +14,7 @@ management:
     web:
       exposure:
         include: health
+logging:
+  level:
+    org.springframework.web: INFO
+    org.springframework.jdbc: INFO

@@ -8,6 +8,6 @@ This directory will contain the API Gateway and the independently buildable Spri
 
 `profile-service/` implements patient and doctor profile management, a specialties catalog and public doctor discovery through Gateway. Insurance verification remains pending; see its README.
 
-`scheduling-service/` contains the independently runnable Scheduling Service foundation; schedules and slot operations are pending. See its README.
+`scheduling-service/` implements doctor schedule creation and own-schedule listing. Availability, editing and gRPC slot operations are pending. See its README.
 
 Do not add a shared business-data module or direct cross-service database access.

@@ -1,6 +1,10 @@
 # Scheduling Service
 
-This independently buildable Spring Boot foundation exposes `GET /actuator/health`. It does not yet implement schedules, slots, persistence, authorization, REST or gRPC operations. Scheduling owns slot state; the reviewed contracts are in `contracts/rest/scheduling.openapi.yaml` and `contracts/grpc/scheduling/v1/scheduling.proto`.
+Scheduling implements authenticated `POST /api/v1/schedules` and `GET /api/v1/schedules/me`. It obtains the signed-in doctor's Profile-owned ID through Profile's authenticated `/api/v1/doctors/me`; Profile checks the session with Auth and enforces the doctor role. A missing doctor profile returns `403 PROFILE_REQUIRED`, and an unavailable Profile/Auth dependency fails closed. Protect this service and service-to-service traffic from untrusted networks.
+
+Schedules and slots are stored in Scheduling's own PostgreSQL database. Each submitted slot starts as `FREE`; intervals use UTC instants and the schedule records its IANA timezone. Overlapping intervals return 409, including intervals submitted concurrently. Per-doctor database row locking serializes creation; future slot-changing operations must use the same lock. Adjacent slots are allowed. No idempotency key exists for creation: after an uncertain response, reload the schedule before retrying.
+
+Public availability, schedule editing/deletion, Gateway/frontend routing and gRPC slot reservation are not implemented yet. Scheduling owns slot state; the reviewed contracts are in `contracts/rest/scheduling.openapi.yaml` and `contracts/grpc/scheduling/v1/scheduling.proto`.
 
 Requires Java 17 and Maven. From this directory:
 
@@ -9,4 +13,4 @@ mvn test
 mvn spring-boot:run
 ```
 
-The default port is 8083; override it with `SCHEDULING_PORT`. No database is required for this foundation. Check `http://localhost:8083/actuator/health` when using the default port.
+Create a separate Scheduling database and configure `SCHEDULING_DB_URL` (default `jdbc:postgresql://localhost:5432/medirdv_scheduling`), `SCHEDULING_DB_USER`, `SCHEDULING_DB_PASSWORD`, and `SCHEDULING_PROFILE_URL` (default `http://localhost:8082`). Flyway applies the schema at startup. The default port is 8083; override it with `SCHEDULING_PORT`. Check `http://localhost:8083/actuator/health`. Default tests use an isolated in-memory database; a PostgreSQL-specific concurrency test is enabled with `-Dscheduling.postgres.test=true` and a disposable PostgreSQL datasource supplied using `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, and `SPRING_DATASOURCE_PASSWORD`.
