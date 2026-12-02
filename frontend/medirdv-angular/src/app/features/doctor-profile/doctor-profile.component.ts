@@ -16,7 +16,7 @@ export class DoctorProfileComponent implements OnInit, OnDestroy {
   isLoading = true;
   hasError = false;
   readonly schedulingUnavailable = !environment.useMockProfile && environment.useMockScheduling;
-  readonly bookingUnavailable = !environment.useMockScheduling;
+  readonly bookingUnavailable = !environment.useMockScheduling && environment.useMockAppointment;
   selectedSlot?: AvailableSlot;
   private slotRequest?: Subscription;
 
@@ -85,9 +85,12 @@ export class DoctorProfileComponent implements OnInit, OnDestroy {
     if (slot.status === 'FREE' && Date.parse(slot.startAt) > Date.now()) this.selectedSlot = slot;
   }
 
+  get slotTimezoneMissing(): boolean { return !environment.useMockAppointment && !!this.selectedSlot && !this.selectedSlot.timezone; }
+
   continueToEligibility(): void {
     if (this.bookingUnavailable) return;
     if (!this.selectedSlot || Date.parse(this.selectedSlot.startAt) <= Date.now()) return;
+    if (!environment.useMockAppointment && !this.selectedSlot.timezone) return;
     if (this.booking.pendingRequest && !this.booking.appointment) { this.router.navigate(['/booking/review']); return; }
     this.booking.selectSlot(this.selectedSlot, this.doctor?.displayName);
     this.router.navigate(['/booking/eligibility']);

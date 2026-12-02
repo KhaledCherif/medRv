@@ -4,6 +4,7 @@ export interface AvailableSlot {
   startAt: string;
   endAt: string;
   status: 'FREE';
+  timezone?: string;
 }
 
 export interface ManagedSlot {

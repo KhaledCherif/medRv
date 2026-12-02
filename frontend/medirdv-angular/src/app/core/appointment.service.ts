@@ -1,12 +1,13 @@
 import { HttpClient, HttpErrorResponse, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
+import { environment } from '../../environments/environment';
 import { Observable, delay, expand, map, of, reduce, switchMap, throwError, EMPTY } from 'rxjs';
 import { Appointment, AppointmentPage, AppointmentStatus, BookingRequest } from './appointment-api.models';
 import { AvailableSlot } from './scheduling-api.models';
 
 @Injectable({ providedIn: 'root' })
 export class AppointmentService {
-  private readonly useMockData = true;
+  private readonly useMockData = environment.useMockAppointment;
   private readonly mockCancelled = new Map<string, Appointment>();
   private readonly mockCancellationKeys = new Map<string, Appointment>();
 

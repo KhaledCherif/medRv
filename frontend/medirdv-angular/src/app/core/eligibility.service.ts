@@ -1,11 +1,12 @@
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable } from '@angular/core';
+import { environment } from '../../environments/environment';
 import { Observable, delay, of } from 'rxjs';
 import { EligibilityCheckRequest, EligibilityCheckResult } from './eligibility-api.models';
 
 @Injectable({ providedIn: 'root' })
 export class EligibilityService {
-  private readonly useMockData = true;
+  private readonly useMockData = environment.useMockAppointment;
   constructor(private readonly http: HttpClient) {}
 
   check(request: EligibilityCheckRequest, accessToken: string): Observable<EligibilityCheckResult> {

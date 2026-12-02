@@ -6,6 +6,7 @@ import { BookingContextService } from '../../core/booking-context.service';
 import { EligibilityCheckResult } from '../../core/eligibility-api.models';
 import { EligibilityService } from '../../core/eligibility.service';
 import { SessionService } from '../../core/session.service';
+import { environment } from '../../../environments/environment';
 
 type State = 'missing' | 'signed-out' | 'forbidden' | 'form' | 'loading' | 'result' | 'error';
 @Component({ selector: 'app-eligibility', templateUrl: './eligibility.component.html' })
@@ -29,7 +30,12 @@ export class EligibilityComponent implements OnInit {
     if (!session) { this.state = 'signed-out'; return; }
     if (!session.roles.includes('PATIENT')) { this.state = 'forbidden'; return; }
     const date = new Date(slot.startAt);
-    this.form.controls.serviceDate.setValue(`${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`);
+    try {
+      if (!slot.timezone && !environment.useMockAppointment) { this.state = 'missing'; return; }
+      const parts = new Intl.DateTimeFormat('en-CA', { timeZone: slot.timezone || undefined, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(date);
+      const part = (type: string) => parts.find(item => item.type === type)?.value;
+      this.form.controls.serviceDate.setValue(`${part('year')}-${part('month')}-${part('day')}`);
+    } catch { this.state = 'missing'; return; }
     this.state = 'form';
   }
 

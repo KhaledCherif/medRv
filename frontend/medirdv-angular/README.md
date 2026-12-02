@@ -26,6 +26,8 @@ To use real patient and doctor profiles and doctor search, start Profile and its
 
 To also use real schedules and public availability, start Scheduling and run `npm run start:scheduling-integration`; see `backend/scheduling-service/README.md`. The real slot display does not permit booking while Appointment Service is unavailable. Other appointment features remain synthetic.
 
+For real eligibility and appointments, use `npm run start:appointment-integration` with the container stack in `docs/decisions/appointment-container-integration.md`. The service date comes from each slot's schedule time zone. Notifications remain synthetic. The container booking check passed with synthetic accounts; the full browser journey and real email remain to be verified.
+
 New and replacement schedule slots must start in the future. The form checks the device time and Scheduling checks the server time; past schedules remain visible and can be deleted when otherwise permitted.
 
 Doctors can generate a preview for one date using one or more work periods and 15, 20 or 30 minute consultations. Periods must divide evenly into the chosen duration; the frontend rejects invalid or ambiguous local times around clock changes. The API receives explicit UTC slots and does not retain the original work periods or duration. Existing schedules remain editable as explicit intervals. Doctor and public profile pages show a seven-day calendar; schedule controls continue to operate on the complete schedule.
@@ -74,7 +76,7 @@ An uncertain completion may be retried with the same key while the app remains o
 
 ## Declaration status
 
-On a completed appointment, both the patient and doctor detail screens show a read-only declaration status. `DeclarationService.useMockData` independently controls this view; synthetic mode displays a labeled `PENDING` fixture for any completed appointment and does not create a declaration. The patient demo contains a completed appointment; the doctor demo can complete its past appointment to see the view. Fixtures for patients and doctors are separate.
+On a completed appointment, both the patient and doctor detail screens show a read-only declaration status. Synthetic mode displays a labeled `PENDING` fixture and does not create a declaration. Appointment integration mode uses the real declaration endpoint. The patient demo contains a completed appointment; the doctor demo can complete its past appointment to see the view. Fixtures for patients and doctors are separate.
 
 Real mode reads `/api/v1/appointments/{appointmentId}/declaration` through the Gateway. Appointment Service must verify that the caller is the patient or assigned doctor, retain the declaration ID, and retrieve the status through Insurance SOAP. The UI distinguishes a missing declaration from a retrieval error and does not promise reimbursement. Backend status lookup and integration are not implemented.
 

@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { environment } from '../../environments/environment';
 import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { Observable, delay, of, switchMap, throwError } from 'rxjs';
 import { Appointment } from './appointment-api.models';
@@ -6,7 +7,7 @@ import { AppointmentService } from './appointment.service';
 
 @Injectable({ providedIn: 'root' })
 export class DoctorDashboardService {
-  private readonly useMockData = true;
+  private readonly useMockData = environment.useMockAppointment;
 
   private mockAppointments?: Appointment[];
   private readonly mockDecisions = new Map<string, { id: string; action: string; result: Appointment }>();

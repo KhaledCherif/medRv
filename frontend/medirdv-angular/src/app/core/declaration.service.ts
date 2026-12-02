@@ -1,5 +1,6 @@
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable } from '@angular/core';
+import { environment } from '../../environments/environment';
 import { Observable, delay, of } from 'rxjs';
 
 export type DeclarationStatus = 'PENDING' | 'SUBMITTED' | 'ACCEPTED' | 'REJECTED' | 'RETRYING' | 'FAILED';
@@ -7,7 +8,7 @@ export interface DeclarationStatusResult { appointmentId: string; status: Declar
 
 @Injectable({ providedIn: 'root' })
 export class DeclarationService {
-  readonly useMockData = true;
+  readonly useMockData = environment.useMockAppointment;
   constructor(private readonly http: HttpClient) {}
 
   getStatus(appointmentId: string, token: string): Observable<DeclarationStatusResult> {

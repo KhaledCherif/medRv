@@ -1,1 +1,1 @@
-export const environment = { useMockAuth: false, useMockProfile: false, useMockScheduling: false };
+export const environment = { useMockAuth: false, useMockProfile: false, useMockScheduling: false, useMockAppointment: true };

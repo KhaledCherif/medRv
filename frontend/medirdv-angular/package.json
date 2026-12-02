@@ -7,6 +7,7 @@
     "start:auth-integration": "ng serve --configuration auth-integration --host 127.0.0.1",
     "start:profile-integration": "ng serve --configuration profile-integration --host 127.0.0.1",
     "start:scheduling-integration": "ng serve --configuration scheduling-integration --host 127.0.0.1",
+    "start:appointment-integration": "ng serve --configuration appointment-integration --host 127.0.0.1",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test"

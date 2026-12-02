@@ -58,4 +58,13 @@ describe('EligibilityComponent', () => {
     expect(component.invalidSubmission).toBeTrue();
     expect(service.check).not.toHaveBeenCalled();
   });
+
+  it('uses the schedule timezone for the service date across midnight', () => {
+    const start = new Date(Date.now() + 4 * 86400000);
+    start.setUTCHours(23, 30, 0, 0);
+    booking.selectSlot({ slotId: 'slot', doctorId: 'doctor', status: 'FREE', startAt: start.toISOString(), endAt: new Date(start.getTime() + 1800000).toISOString(), timezone: 'Europe/Paris' });
+    component.ngOnInit();
+    const next = new Date(start.getTime() + 86400000).toISOString().slice(0, 10);
+    expect(component.form.controls.serviceDate.value).toBe(next);
+  });
 });

@@ -19,6 +19,7 @@ export class AppComponent {
   readonly authIntegration = !environment.useMockAuth;
   readonly profileIntegration = !environment.useMockProfile;
   readonly schedulingIntegration = !environment.useMockScheduling;
+  readonly appointmentIntegration = !environment.useMockAppointment;
 
   constructor(public readonly router: Router, readonly session: SessionService, private readonly auth: AuthService, private readonly booking: BookingContextService) {}
 
