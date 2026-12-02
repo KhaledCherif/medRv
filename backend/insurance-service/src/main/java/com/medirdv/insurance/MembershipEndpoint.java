@@ -121,12 +121,8 @@ class MembershipEndpoint {
         if (submit) {
             if (!"SERVICE".equals(role) || !"appointment-service".equals(actor)) return fault(HttpStatus.FORBIDDEN, "FORBIDDEN");
             String key = field(request, "idempotencyKey"), appointment = field(request, "appointmentId"), patient = field(request, "patientId"), code = field(request, "serviceCode");
-            NodeList members = request.getElementsByTagNameNS(NS, "member");
-            if (!valid(key) || !valid(appointment) || !valid(patient) || !valid(code) || members.getLength() != 1) return fault(HttpStatus.BAD_REQUEST, "INVALID_REQUEST");
-            Element member = (Element) members.item(0);
-            String number = field(member, "memberNumber"), given = field(member, "givenName"), family = field(member, "familyName"), insurer = field(member, "insurerCode"), birth = field(member, "dateOfBirth");
-            if (!valid(number) || !valid(given) || !valid(family) || insurer.length() > 100 || birth.length() > 100) return fault(HttpStatus.BAD_REQUEST, "INVALID_REQUEST");
-            declaration = declarations.submit(new DeclarationService.Input(key, appointment, patient, UUID.fromString(field(request, "eligibilityCheckId")), number, insurer, given, family, birth, code, LocalDate.parse(field(request, "serviceDate"))));
+            if (!valid(key) || !valid(appointment) || !valid(patient) || !valid(code)) return fault(HttpStatus.BAD_REQUEST, "INVALID_REQUEST");
+            declaration = declarations.submit(new DeclarationService.Input(key, appointment, patient, UUID.fromString(field(request, "eligibilityCheckId")), code, LocalDate.parse(field(request, "serviceDate"))));
         } else {
             if (!"PATIENT".equals(role) && !"DOCTOR".equals(role)) return fault(HttpStatus.FORBIDDEN, "FORBIDDEN");
             declaration = declarations.read(UUID.fromString(field(request, "declarationId")), role, actor);

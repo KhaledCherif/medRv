@@ -24,7 +24,7 @@ class DeclarationService {
                        @Value("${insurance.declaration-unavailable-enabled:true}") boolean simulateUnavailable) {
         this.jdbc = jdbc; this.writer = writer; this.secret = secret; this.simulateUnavailable = simulateUnavailable;
     }
-    record Input(String key, String appointment, String patient, UUID eligibilityId, String member, String insurer, String given, String family, String birth, String code, LocalDate date) {}
+    record Input(String key, String appointment, String patient, UUID eligibilityId, String code, LocalDate date) {}
     record Declaration(UUID id, String appointment, String key, String fingerprint, String patient, String doctor, String status, Instant created) {}
     static class Conflict extends RuntimeException {}
     static class InvalidContext extends RuntimeException {}
@@ -34,8 +34,7 @@ class DeclarationService {
         String fingerprint = fingerprint(input);
         Declaration existing = byKey(input.key());
         if (existing != null) return same(existing, fingerprint);
-        if (simulateUnavailable && "DEMO-UNAVAILABLE".equals(input.member())) throw new Unavailable();
-        try { return writer.write(input, fingerprint); }
+        try { return writer.write(input, fingerprint, simulateUnavailable); }
         catch (DataIntegrityViolationException ex) {
             existing = byKey(input.key());
             if (existing != null) return same(existing, fingerprint);
@@ -61,7 +60,7 @@ class DeclarationService {
         try {
             Mac mac = Mac.getInstance("HmacSHA256"); mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
             mac.update("medirdv/insurance/declaration/v1".getBytes(StandardCharsets.UTF_8));
-            for (String value : new String[] {input.appointment(), input.patient(), input.eligibilityId().toString(), input.member(), input.insurer(), input.given(), input.family(), input.birth(), input.code(), input.date().toString()}) {
+            for (String value : new String[] {input.appointment(), input.patient(), input.eligibilityId().toString(), input.code(), input.date().toString()}) {
                 byte[] b = value.getBytes(StandardCharsets.UTF_8);
                 mac.update(java.nio.ByteBuffer.allocate(4).putInt(b.length).array()); mac.update(b);
             }

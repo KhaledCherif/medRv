@@ -28,8 +28,9 @@ class EligibilityService {
         if (contains(notCovered, member)) outcome = "NOT_COVERED";
         Instant now = Instant.now();
         Check check = new Check(UUID.randomUUID(), patient, doctor, slot, outcome, now, now.plusSeconds(900), serviceCode, serviceDate);
-        jdbc.update("INSERT INTO eligibility_checks (check_id, patient_id, doctor_id, slot_id, service_code, service_date, outcome, checked_at, expires_at, member_fingerprint) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                check.id(), patient, doctor, slot, serviceCode, serviceDate, outcome, OffsetDateTime.ofInstant(now, ZoneOffset.UTC), OffsetDateTime.ofInstant(check.expires(), ZoneOffset.UTC), fingerprint.of(member));
+        String declaration = "DEMO-UNAVAILABLE".equals(member) ? "UNAVAILABLE" : "DEMO-ACTIVE".equals(member) ? "ACCEPTED" : "REJECTED";
+        jdbc.update("INSERT INTO eligibility_checks (check_id, patient_id, doctor_id, slot_id, service_code, service_date, outcome, checked_at, expires_at, member_fingerprint, declaration_simulation) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                check.id(), patient, doctor, slot, serviceCode, serviceDate, outcome, OffsetDateTime.ofInstant(now, ZoneOffset.UTC), OffsetDateTime.ofInstant(check.expires(), ZoneOffset.UTC), fingerprint.of(member), declaration);
         return check;
     }
 
