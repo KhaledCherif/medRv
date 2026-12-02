@@ -1,6 +1,8 @@
 server:
   address: 127.0.0.1
   port: ${APPOINTMENT_PORT:8084}
+appointment:
+  auth-url: ${APPOINTMENT_AUTH_URL:http://127.0.0.1:8081}
 spring:
   datasource:
     url: ${APPOINTMENT_DB_URL:jdbc:postgresql://localhost:5432/medirdv_appointment}
