@@ -23,6 +23,14 @@ class PatientIdentity {
     }
 
     UUID requirePatient(String authorization) {
+        return requireRole(authorization, "PATIENT");
+    }
+
+    UUID requireDoctor(String authorization) {
+        return requireRole(authorization, "DOCTOR");
+    }
+
+    private UUID requireRole(String authorization, String role) {
         if (authorization == null || !authorization.startsWith("Bearer ") || authorization.length() <= 7)
             throw new ProfileException(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "Authentication required.");
         try {
@@ -33,7 +41,7 @@ class PatientIdentity {
                         return response.bodyTo(CurrentUser.class);
                     });
             if (result == null || result.userId() == null || result.roles() == null || !result.emailVerified()) throw unavailable();
-            if (!result.roles().contains("PATIENT")) throw new ProfileException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Patient role required.");
+            if (!result.roles().contains(role)) throw new ProfileException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Required role missing.");
             return result.userId();
         } catch (RestClientException ex) {
             throw unavailable();

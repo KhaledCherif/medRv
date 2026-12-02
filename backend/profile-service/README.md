@@ -2,7 +2,9 @@
 
 The patient profile increment implements authenticated GET, PUT and PATCH `/api/v1/patients/me` using Profile-owned PostgreSQL data. It checks the bearer session and patient role through Auth's `/api/v1/auth/me`, so revoked sessions are rejected and Auth failures fail closed. Patient IDs come from Auth, never request data. Omitted fields are preserved; insurance numbers are never returned.
 
-Insurance SOAP is not implemented yet: submitting an insurance number returns 503 and saves none of that request. Doctor profiles and discovery remain pending. The Gateway routes the patient endpoint, and the frontend's profile-integration mode uses it. Do not expose this service directly to untrusted networks; protect service-to-service traffic in deployment.
+Doctor own-profile GET and PUT and the public specialties catalog are implemented in Profile. The service derives ownership and role from Auth, keeps a separate doctor profile ID, preserves omitted optional fields, and validates specialties against a small seeded catalog. These doctor endpoints are not yet routed through Gateway or connected to the frontend; public doctor discovery is also pending.
+
+Insurance SOAP is not implemented yet: submitting an insurance number returns 503 and saves none of that request. The Gateway routes the patient endpoint, and the frontend's profile-integration mode uses it. Do not expose this service directly to untrusted networks; protect service-to-service traffic in deployment.
 
 Requires Java 17 and Maven. From this directory:
 
