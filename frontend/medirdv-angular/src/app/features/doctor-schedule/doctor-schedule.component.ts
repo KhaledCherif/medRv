@@ -88,6 +88,9 @@ export class DoctorScheduleComponent implements OnInit {
     if (intervals.some(item => !Number.isFinite(item.start.getTime()) || !Number.isFinite(item.end.getTime()) || this.localMinute(item.start) !== item.raw.start.slice(0, 16) || this.localMinute(item.end) !== item.raw.end.slice(0, 16) || item.start >= item.end)) {
       this.errorMessage = 'Vérifiez les dates et heures : chaque début doit précéder la fin et correspondre à une heure locale valide.'; return;
     }
+    if (intervals.some(item => item.start.getTime() <= Date.now())) {
+      this.errorMessage = 'Chaque créneau doit commencer dans le futur.'; return;
+    }
     if (intervals.some(item => this.isAmbiguous(item.start) || this.isAmbiguous(item.end))) {
       this.errorMessage = 'Une heure choisie existe deux fois lors du changement d’heure. Choisissez une heure non ambiguë.'; return;
     }
@@ -115,6 +118,7 @@ export class DoctorScheduleComponent implements OnInit {
   private handleMutationError(error: HttpErrorResponse, userId: string): void {
     if (error.status === 401 || error.status === 403) { this.accessError(error, 'ready'); return; }
     if (error.status === 409) { this.errorMessage = 'Conflit : un créneau existe déjà ou une réservation empêche ce changement. Actualisez la liste.'; return; }
+    if (error.status === 400 && error.error?.code === 'SLOT_IN_PAST') { this.errorMessage = 'Chaque créneau doit commencer dans le futur. Vérifiez les horaires et réessayez.'; return; }
     if (error.status === 0 || error.status >= 500) {
       this.schedulesApi.markUncertain(userId); this.needsReview = true; this.reviewed = false; this.dateFilter = '';
       this.errorMessage = 'Nous ne pouvons pas confirmer le résultat. Actualisez et vérifiez la liste avant toute nouvelle modification.'; return;

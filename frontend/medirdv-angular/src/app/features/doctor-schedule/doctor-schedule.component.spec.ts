@@ -48,6 +48,18 @@ describe('DoctorScheduleComponent', () => {
     expect(api.delete).not.toHaveBeenCalled();
   });
 
+  it('rejects past slots and explains server time rejection', () => {
+    component.newSchedule();
+    component.slots.at(0).setValue({ start: '2000-01-02T10:00', end: '2000-01-02T10:30' });
+    component.save();
+    expect(api.create).not.toHaveBeenCalled();
+    expect(component.errorMessage).toContain('futur');
+    api.create.and.returnValue(throwError(() => new HttpErrorResponse({ status: 400, error: { code: 'SLOT_IN_PAST' } })));
+    component.slots.at(0).setValue({ start: '2030-01-02T10:00', end: '2030-01-02T10:30' });
+    component.save();
+    expect(component.errorMessage).toContain('futur');
+  });
+
   it('blocks further attempts after an uncertain create until the list is reloaded and reviewed', () => {
     api.create.and.returnValue(throwError(() => new HttpErrorResponse({ status: 0 })));
     component.newSchedule();

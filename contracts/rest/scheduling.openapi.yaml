@@ -153,6 +153,7 @@ components:
     ScheduleInput:
       type: object
       required: [timezone, slots]
+      description: Every submitted slot must start strictly after the server's current time. Existing past schedules remain readable and may be deleted when otherwise permitted.
       properties:
         timezone: { type: string, description: IANA timezone used to interpret local schedule rules. }
         slots:
