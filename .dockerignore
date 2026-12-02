@@ -1,0 +1,6 @@
+**
+!backend/
+!backend/*/
+!backend/*/target/
+!backend/*/target/*-0.0.1-SNAPSHOT.jar
+!backend/Dockerfile.local

@@ -2,6 +2,8 @@
 .env
 .env.*
 !.env.example
+!.env.containers.example
+.local-tls/
 
 # Java / Maven
 **/target/
