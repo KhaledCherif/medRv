@@ -1,0 +1,10 @@
+spring:
+  application:
+    name: profile-service
+server:
+  port: ${PROFILE_PORT:8082}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
