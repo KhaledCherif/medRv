@@ -1,0 +1,19 @@
+services:
+  scheduling-postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: medirdv_scheduling_integration
+      POSTGRES_USER: medirdv_scheduling_test
+      POSTGRES_PASSWORD: ${SCHEDULING_TEST_DB_PASSWORD:?Set SCHEDULING_TEST_DB_PASSWORD in an ignored env file}
+    ports:
+      - "127.0.0.1:55434:5432"
+    volumes:
+      - scheduling-integration-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  scheduling-integration-db:

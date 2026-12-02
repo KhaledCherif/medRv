@@ -2,10 +2,11 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, delay, of } from 'rxjs';
 import { AvailableSlot } from './scheduling-api.models';
+import { environment } from '../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class AvailabilityService {
-  private readonly useMockData = true;
+  private readonly useMockData = environment.useMockScheduling;
 
   constructor(private readonly http: HttpClient) {}
 

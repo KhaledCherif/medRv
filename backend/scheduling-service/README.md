@@ -4,7 +4,7 @@ Scheduling implements authenticated schedule creation, own-schedule listing, rep
 
 Schedules and slots are stored in Scheduling's own PostgreSQL database. Each submitted slot starts as `FREE`; intervals use UTC instants and the schedule records its IANA timezone. Overlapping intervals return 409, including intervals submitted concurrently. Per-doctor database row locking serializes creation, replacement and deletion; future reservation and other slot-changing operations must use the same lock. Replacement and deletion are restricted to the owner and rejected if any slot is `PENDING` or `BOOKED`. Replacement generates new slot IDs. Adjacent slots are allowed. No idempotency key exists for creation: after an uncertain response, reload the schedule before retrying.
 
-Public `GET /api/v1/doctors/{doctorId}/slots?from=...&to=...` returns future `FREE` slots whose start instant is in the half-open range `[from, to)`, ordered by start time. It returns an empty list when none match, including for an unknown doctor. This is a snapshot, not a reservation. Gateway/frontend routing is pending. Scheduling owns slot state; the reviewed contracts are in `contracts/rest/scheduling.openapi.yaml` and `contracts/grpc/scheduling/v1/scheduling.proto`.
+Public `GET /api/v1/doctors/{doctorId}/slots?from=...&to=...` returns future `FREE` slots whose start instant is in the half-open range `[from, to)`, ordered by start time. It returns an empty list when none match, including for an unknown doctor. This is a snapshot, not a reservation. The Gateway routes schedule management and availability. Scheduling owns slot state; the reviewed contracts are in `contracts/rest/scheduling.openapi.yaml` and `contracts/grpc/scheduling/v1/scheduling.proto`.
 
 ## Internal gRPC
 
@@ -20,3 +20,27 @@ mvn spring-boot:run
 ```
 
 Create a separate Scheduling database and configure `SCHEDULING_DB_URL` (default `jdbc:postgresql://localhost:5432/medirdv_scheduling`), `SCHEDULING_DB_USER`, `SCHEDULING_DB_PASSWORD`, and `SCHEDULING_PROFILE_URL` (default `http://localhost:8082`). Flyway applies the schema at startup. The default port is 8083; override it with `SCHEDULING_PORT`. Check `http://localhost:8083/actuator/health`. Default tests use an isolated in-memory database; a PostgreSQL-specific concurrency test is enabled with `-Dscheduling.postgres.test=true` and a disposable PostgreSQL datasource supplied using `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, and `SPRING_DATASOURCE_PASSWORD`.
+
+## Local browser integration
+
+Start Auth, Profile and their databases as described in `backend/profile-service/README.md`. Create an ignored `.env.scheduling-integration` in the repository root containing `SCHEDULING_TEST_DB_PASSWORD=<a unique local password>`. From the repository root:
+
+```powershell
+docker compose --env-file .env.scheduling-integration -f backend/scheduling-service/compose.integration.yaml up -d --wait
+```
+
+In a separate PowerShell terminal at the repository root:
+
+```powershell
+$line = Get-Content .env.scheduling-integration | Select-Object -First 1
+$env:SCHEDULING_DB_PASSWORD = $line.Substring($line.IndexOf('=') + 1)
+$env:SCHEDULING_DB_USER = 'medirdv_scheduling_test'
+$env:SCHEDULING_DB_URL = 'jdbc:postgresql://127.0.0.1:55434/medirdv_scheduling_integration'
+$env:SCHEDULING_PROFILE_URL = 'http://127.0.0.1:18082'
+$env:SCHEDULING_PORT = '18083'
+$env:SERVER_ADDRESS = '127.0.0.1'
+Set-Location backend/scheduling-service
+mvn spring-boot:run
+```
+
+Start Gateway with `GATEWAY_SCHEDULING_URL=http://127.0.0.1:18083`, along with the Auth and Profile URLs described in their READMEs. From `frontend/medirdv-angular`, run `npm run start:scheduling-integration` and open `http://localhost:4200`. Sign in with a doctor account that has a Profile, create or edit future slots in the doctor schedule, and view the doctor in public search. Real slot booking is disabled because Appointment Service is not yet available. Do not commit local env files; use synthetic test information.

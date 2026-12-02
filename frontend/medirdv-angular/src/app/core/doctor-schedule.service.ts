@@ -3,10 +3,11 @@ import { Injectable } from '@angular/core';
 import { Observable, of, throwError } from 'rxjs';
 import { TokenResponse } from './auth-api.models';
 import { Schedule, ScheduleInput } from './scheduling-api.models';
+import { environment } from '../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class DoctorScheduleService {
-  private readonly useMockData = true;
+  private readonly useMockData = environment.useMockScheduling;
   private readonly schedules = new Map<string, Schedule[]>();
   private readonly uncertainUsers = new Set<string>();
 

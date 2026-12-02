@@ -56,6 +56,19 @@
               "sourceMap": true,
               "namedChunks": true
             },
+            "scheduling-integration": {
+              "buildOptimizer": false,
+              "optimization": false,
+              "vendorChunk": true,
+              "sourceMap": true,
+              "namedChunks": true,
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.scheduling-integration.ts"
+                }
+              ]
+            },
             "profile-integration": {
               "buildOptimizer": false,
               "optimization": false,
@@ -93,6 +106,10 @@
             },
             "development": {
               "browserTarget": "medirdv-angular:build:development"
+            },
+            "scheduling-integration": {
+              "browserTarget": "medirdv-angular:build:scheduling-integration",
+              "proxyConfig": "proxy.scheduling-integration.json"
             },
             "profile-integration": {
               "browserTarget": "medirdv-angular:build:profile-integration",

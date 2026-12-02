@@ -1,6 +1,6 @@
 # API Gateway: Auth integration
 
-This Gateway routes the reviewed Auth REST endpoints, patient own-profile endpoints, doctor own-profile GET/PUT, public doctor search/detail and the specialties catalog. Protected routes check the current session with Auth and fail closed if Auth is unavailable. Profile independently checks the appropriate role and session. Other service routes are not implemented yet.
+This Gateway routes the reviewed Auth REST endpoints, Profile endpoints, Scheduling's own-schedule management and public availability. Protected routes check the current session with Auth and fail closed if Auth is unavailable. Profile and Scheduling independently enforce role and ownership. Other service routes are not implemented yet.
 
 Run `mvn test` and `mvn spring-boot:run`. The default port is 8080; configure `GATEWAY_PORT` and `GATEWAY_AUTH_URL` (default `http://localhost:8081`) as needed. For a local integration, set `SERVER_ADDRESS=127.0.0.1`, `GATEWAY_PORT=18080`, and `GATEWAY_AUTH_URL=http://127.0.0.1:18081`. Never expose Auth directly to untrusted clients in a deployment.
 
@@ -11,6 +11,8 @@ For protected Auth operations the Gateway calls `/api/v1/auth/me` with the beare
 Use the frontend's `npm run start:auth-integration` to proxy Auth calls through this Gateway. This local mode uses real Auth only; all other frontend service data is synthetic. It is not an end-to-end implementation of the other services.
 
 For real patient profiles, set `GATEWAY_PROFILE_URL` (default `http://localhost:8082`) and use the separate `npm run start:profile-integration` frontend mode. See `backend/profile-service/README.md` for the isolated database and startup steps.
+
+For real schedules and availability, set `GATEWAY_SCHEDULING_URL` (default `http://localhost:8083`) and use `npm run start:scheduling-integration`. See `backend/scheduling-service/README.md` for the isolated database and startup steps. Appointment data remains synthetic and booking from real slots is disabled.
 
 For the local test setup described in the Auth README, start the isolated database first. In a PowerShell terminal at the repository root, load the ignored configuration and start Auth:
 

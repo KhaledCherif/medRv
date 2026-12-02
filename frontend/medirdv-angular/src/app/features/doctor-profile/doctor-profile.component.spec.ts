@@ -37,6 +37,14 @@ describe('DoctorProfileComponent slot selection', () => {
     expect(component.isLoading).toBeFalse();
   });
 
+  it('does not start a simulated booking for real availability', () => {
+    Object.defineProperty(component, 'bookingUnavailable', { value: true });
+    component.selectSlot(slot);
+    const router = (component as any).router as jasmine.SpyObj<Router>;
+    component.continueToEligibility();
+    expect(router.navigate).not.toHaveBeenCalled();
+  });
+
   it('does not offer or select past slots', () => {
     const past = { ...slot, startAt: new Date(Date.now() - 86400000).toISOString() };
     availability.listAvailableSlots.and.returnValue(of([past, slot]));

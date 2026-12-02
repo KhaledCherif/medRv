@@ -6,6 +6,7 @@ server:
 gateway:
   auth-url: ${GATEWAY_AUTH_URL:http://localhost:8081}
   profile-url: ${GATEWAY_PROFILE_URL:http://localhost:8082}
+  scheduling-url: ${GATEWAY_SCHEDULING_URL:http://localhost:8083}
 logging:
   level:
     org.springframework.web: INFO

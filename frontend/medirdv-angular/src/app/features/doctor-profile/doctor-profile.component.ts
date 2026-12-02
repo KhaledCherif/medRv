@@ -15,7 +15,8 @@ export class DoctorProfileComponent implements OnInit, OnDestroy {
   selectedDate = new Date();
   isLoading = true;
   hasError = false;
-  readonly schedulingUnavailable = !environment.useMockProfile;
+  readonly schedulingUnavailable = !environment.useMockProfile && environment.useMockScheduling;
+  readonly bookingUnavailable = !environment.useMockScheduling;
   selectedSlot?: AvailableSlot;
   private slotRequest?: Subscription;
 
@@ -75,6 +76,7 @@ export class DoctorProfileComponent implements OnInit, OnDestroy {
   }
 
   continueToEligibility(): void {
+    if (this.bookingUnavailable) return;
     if (!this.selectedSlot || Date.parse(this.selectedSlot.startAt) <= Date.now()) return;
     if (this.booking.pendingRequest && !this.booking.appointment) { this.router.navigate(['/booking/review']); return; }
     this.booking.selectSlot(this.selectedSlot, this.doctor?.displayName);
