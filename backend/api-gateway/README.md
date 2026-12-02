@@ -1,6 +1,8 @@
 # API Gateway: Auth integration
 
-This Gateway routes the reviewed Auth REST endpoints, Profile endpoints, Scheduling's own-schedule management and public availability. Protected routes check the current session with Auth and fail closed if Auth is unavailable. Profile and Scheduling independently enforce role and ownership. Other service routes are not implemented yet.
+This Gateway routes the reviewed Auth REST endpoints, Profile endpoints, Scheduling's own-schedule management and public availability, and Appointment endpoints. Protected routes check the current session with Auth and fail closed if Auth is unavailable. Each service independently enforces role and ownership. Notification routes are not implemented yet.
+
+Set `GATEWAY_APPOINTMENT_URL` (default `http://localhost:8084`) to route Appointment requests. The Gateway forwards the caller's bearer token and idempotency key; Appointment checks authorization and ownership. This route has focused controller tests, but the full Gateway and browser journey is not yet verified. The frontend remains in synthetic appointment mode until its integration is complete.
 
 Run `mvn test` and `mvn spring-boot:run`. The default port is 8080; configure `GATEWAY_PORT` and `GATEWAY_AUTH_URL` (default `http://localhost:8081`) as needed. For a local integration, set `SERVER_ADDRESS=127.0.0.1`, `GATEWAY_PORT=18080`, and `GATEWAY_AUTH_URL=http://127.0.0.1:18081`. Never expose Auth directly to untrusted clients in a deployment.
 
