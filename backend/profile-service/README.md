@@ -1,5 +1,7 @@
 # Profile Service
 
+Appointment can retrieve a patient's name and optional phone through the internal contact endpoint after it has checked appointment participation. Configure the same dedicated `PROFILE_APPOINTMENT_SECRET` (at least 32 UTF-8 bytes) on both services. The endpoint accepts only loopback connections and is not exposed by Gateway. Cross-host use requires encrypted transport and service identity; never commit the secret.
+
 The patient profile increment implements authenticated GET, PUT and PATCH `/api/v1/patients/me` using Profile-owned PostgreSQL data. It checks the bearer session and patient role through Auth's `/api/v1/auth/me`, so revoked sessions are rejected and Auth failures fail closed. Patient IDs come from Auth, never request data. Omitted fields are preserved; the saved insurance number is returned only to the authenticated patient owning the profile, with no-store headers.
 
 Doctor own-profile GET and PUT, the public specialties catalog, and public doctor search and detail are implemented in Profile and routed through Gateway. The service derives ownership and role from Auth, keeps a separate doctor profile ID, preserves omitted optional fields, and validates specialties against a small seeded catalog. Search filters by case-insensitive name and specialty, with stable name/ID ordering and pagination; it lists created doctor profiles without an approval workflow. Search results exclude phone and Auth user IDs; the reviewed detail contract includes the doctor's phone.

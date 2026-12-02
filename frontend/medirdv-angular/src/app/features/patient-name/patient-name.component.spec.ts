@@ -10,6 +10,8 @@ describe('PatientNameComponent', () => {
     const component = new PatientNameComponent(service, session); component.appointmentId = 'a';
     service.getPatientName.and.returnValue(of({ appointmentId: 'other', displayName: 'Wrong' })); component.ngOnChanges(); expect(component.name).toBe('');
     service.getPatientName.and.returnValue(of({ appointmentId: 'a', displayName: 'Patient' })); component.ngOnChanges(); expect(component.name).toBe('Patient');
+    service.getPatientName.and.returnValue(of({ appointmentId: 'a', displayName: 'Patient', phone: '0123456789' })); component.ngOnChanges(); expect(component.phone).toBe('0123456789');
     service.getPatientName.and.returnValue(throwError(() => new Error('unavailable'))); component.ngOnChanges(); expect(component.name).toBe('');
+    expect(component.phone).toBe('');
   });
 });

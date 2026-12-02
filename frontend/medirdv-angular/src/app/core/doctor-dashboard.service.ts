@@ -63,8 +63,8 @@ export class DoctorDashboardService {
     }));
   }
 
-  getPatientName(id: string, accessToken: string): Observable<{ appointmentId: string; displayName: string }> {
-    if (!this.useMockData) return this.http.get<{ appointmentId: string; displayName: string }>(`/api/v1/appointments/${encodeURIComponent(id)}/patient-name`, { headers: new HttpHeaders({ Authorization: `Bearer ${accessToken}` }) });
+  getPatientName(id: string, accessToken: string): Observable<{ appointmentId: string; displayName: string; phone?: string }> {
+    if (!this.useMockData) return this.http.get<{ appointmentId: string; displayName: string; phone?: string }>(`/api/v1/appointments/${encodeURIComponent(id)}/patient-name`, { headers: new HttpHeaders({ Authorization: `Bearer ${accessToken}` }) });
     return this.getAppointment(id, accessToken).pipe(switchMap(appointment => of({ appointmentId: appointment.appointmentId, displayName: 'Patient démo' })));
   }
 

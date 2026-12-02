@@ -12,7 +12,8 @@ class AppointmentReadController {
     private final AppointmentActor actors;
     private final AppointmentQueries appointments;
     private final DeclarationWorkflow declarations;
-    AppointmentReadController(AppointmentActor actors, AppointmentQueries appointments, DeclarationWorkflow declarations) { this.actors = actors; this.appointments = appointments; this.declarations = declarations; }
+    private final PatientContactClient contacts;
+    AppointmentReadController(AppointmentActor actors, AppointmentQueries appointments, DeclarationWorkflow declarations, PatientContactClient contacts) { this.actors = actors; this.appointments = appointments; this.declarations = declarations; this.contacts = contacts; }
 
     @GetMapping("/api/v1/appointments/me")
     ResponseEntity<AppointmentQueries.Page> list(@RequestHeader(value = "Authorization", required = false) String authorization,
@@ -37,6 +38,15 @@ class AppointmentReadController {
         try { id = UUID.fromString(appointmentId); if (!id.toString().equalsIgnoreCase(appointmentId)) throw new IllegalArgumentException(); }
         catch (IllegalArgumentException ex) { throw invalid(); }
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(declarations.status(actor, id));
+    }
+    @GetMapping("/api/v1/appointments/{appointmentId}/patient-name")
+    ResponseEntity<PatientContactClient.Contact> contact(@RequestHeader(value = "Authorization", required = false) String authorization, @PathVariable String appointmentId) {
+        var actor = actors.require(authorization);
+        UUID id;
+        try { id = UUID.fromString(appointmentId); if (!id.toString().equalsIgnoreCase(appointmentId)) throw new IllegalArgumentException(); }
+        catch (IllegalArgumentException ex) { throw invalid(); }
+        var appointment = appointments.get(actor, id);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(contacts.get(id, appointment.patientId()));
     }
     @ExceptionHandler(AppointmentException.class)
     ResponseEntity<Map<String, String>> error(AppointmentException ex) {

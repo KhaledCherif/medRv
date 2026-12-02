@@ -14,7 +14,7 @@
       <div class="flex flex-wrap items-start justify-between gap-4"><div><p class="text-sm font-bold uppercase tracking-widest text-teal-dark">Rendez-vous</p><h2 class="mt-2 text-2xl font-bold text-navy">{{ item.startAt | date:'dd/MM/yyyy à HH:mm' }}</h2><p class="mt-1 text-sm text-slate-500">Heure locale de votre appareil</p></div><span class="rounded-full bg-teal/10 px-3 py-1 text-sm font-bold text-teal-dark">{{ labels[item.status] || item.status }}</span></div>
       <dl class="mt-8 grid gap-6 border-t border-slate-100 pt-6 sm:grid-cols-2">
         <div><dt class="text-sm text-slate-500">Demande reçue le</dt><dd class="mt-1 font-semibold text-navy">{{ item.requestedAt | date:'dd/MM/yyyy à HH:mm' }}</dd></div>
-        <div><dt class="text-sm text-slate-500">Patient</dt><dd class="mt-1 font-semibold text-navy"><app-patient-name [appointmentId]="item.appointmentId"></app-patient-name></dd></div>
+        <div><dt class="text-sm text-slate-500">Patient</dt><dd class="mt-1 font-semibold text-navy"><app-patient-name [appointmentId]="item.appointmentId" [showPhone]="true"></app-patient-name></dd></div>
         <div><dt class="text-sm text-slate-500">Référence du rendez-vous</dt><dd class="mt-1 break-all font-semibold text-navy">{{ item.appointmentId }}</dd></div>
         <div *ngIf="item.confirmedAt"><dt class="text-sm text-slate-500">Confirmé le</dt><dd class="mt-1 font-semibold text-navy">{{ item.confirmedAt | date:'dd/MM/yyyy à HH:mm' }}</dd></div>
         <div *ngIf="item.completedAt"><dt class="text-sm text-slate-500">Terminé le</dt><dd class="mt-1 font-semibold text-navy">{{ item.completedAt | date:'dd/MM/yyyy à HH:mm' }}</dd></div>

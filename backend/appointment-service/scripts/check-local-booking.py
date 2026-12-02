@@ -20,6 +20,7 @@ PASSWORD = "disposable-local-test-only"
 JWT_SECRET = "disposable-auth-secret-for-local-test-only-123"
 INSURANCE_SECRET = "disposable-insurance-secret-local-only-123456"
 SCHEDULING_SECRET = "disposable-scheduling-secret-local-only-12345"
+PROFILE_CONTACT_SECRET = "disposable-profile-contact-secret-local-only-123"
 PORTS = (55437, 19081, 19082, 19083, 19084, 19088, 19093)
 processes = []
 container_created = False
@@ -98,7 +99,7 @@ def main():
                 if attempt == 29:
                     raise
                 time.sleep(1)
-    shared = {"SERVER_ADDRESS": "127.0.0.1"}
+    shared = {"SERVER_ADDRESS": "127.0.0.1", "PROFILE_APPOINTMENT_SECRET": PROFILE_CONTACT_SECRET}
     db = lambda name: f"jdbc:postgresql://127.0.0.1:55437/{name}_test"
     start("auth-service", {**shared, "AUTH_PORT": "19081", "AUTH_DB_URL": db("auth"), "AUTH_DB_USER": "booking_test", "AUTH_DB_PASSWORD": PASSWORD, "AUTH_JWT_SECRET": JWT_SECRET})
     start("profile-service", {**shared, "PROFILE_PORT": "19082", "PROFILE_DB_URL": db("profile"), "PROFILE_DB_USER": "booking_test", "PROFILE_DB_PASSWORD": PASSWORD, "PROFILE_AUTH_URL": "http://127.0.0.1:19081", "PROFILE_INSURANCE_ENCRYPTION_KEY": base64.b64encode(b"disposable-32-byte-key-material!").decode()})
@@ -109,6 +110,7 @@ def main():
         wait_port(port)
     patient, session, doctor, schedule, slot = [uuid.uuid4() for _ in range(5)]
     sql("auth_test", f"INSERT INTO auth_users VALUES ('{patient}','synthetic@example.test','PATIENT',true,now()); INSERT INTO access_sessions VALUES ('{session}','{patient}',now()+interval '15 minutes',NULL)")
+    sql("profile_test", f"INSERT INTO patient_profiles (patient_id,first_name,last_name,phone) VALUES ('{patient}','Synthetic','Patient','0123456789')")
     start_at = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=2)).replace(hour=10, minute=0, second=0, microsecond=0)
     end_at = start_at + dt.timedelta(minutes=30)
     sql("scheduling_test", f"INSERT INTO schedules VALUES ('{schedule}','{doctor}','UTC'); INSERT INTO slots (slot_id,schedule_id,doctor_id,start_at,end_at,status) VALUES ('{slot}','{schedule}','{doctor}','{start_at.isoformat()}','{end_at.isoformat()}','FREE')")
@@ -146,6 +148,26 @@ def main():
     status, _ = request(19084, "/api/v1/appointments/" + first["appointmentId"], headers={"Authorization": "Bearer " + jwt(other, other_session)})
     if status != 403:
         raise RuntimeError(f"Patient ownership check failed: HTTP {status}")
+    contact_path = "/api/v1/appointments/" + first["appointmentId"] + "/patient-name"
+    status, _ = request(19084, contact_path, headers={"Authorization": "Bearer " + jwt(other, other_session)})
+    if status != 403:
+        raise RuntimeError(f"Patient contact ownership check failed: HTTP {status}")
+    status, _ = request(19082, f"/api/v1/internal/patients/{patient}/display-name", headers=auth)
+    if status != 401:
+        raise RuntimeError(f"Internal contact authentication failed: HTTP {status}")
+    status, contact = request(19084, contact_path, headers=auth)
+    if status != 200 or contact != {"appointmentId": first["appointmentId"], "displayName": "Synthetic Patient", "phone": "0123456789"}:
+        raise RuntimeError(f"Patient contact lookup failed: HTTP {status}")
+    sql("profile_test", f"UPDATE patient_profiles SET phone = NULL WHERE patient_id = '{patient}'")
+    status, contact = request(19084, contact_path, headers=auth)
+    if status != 200 or "phone" in contact:
+        raise RuntimeError(f"Optional phone lookup failed: HTTP {status}")
+    sql("profile_test", f"DELETE FROM patient_profiles WHERE patient_id = '{patient}'")
+    status, _ = request(19084, contact_path, headers=auth)
+    detail_status, _ = request(19084, "/api/v1/appointments/" + first["appointmentId"], headers=auth)
+    if status != 503 or detail_status != 200:
+        raise RuntimeError(f"Missing profile isolation failed: contact HTTP {status}, detail HTTP {detail_status}")
+    sql("profile_test", f"INSERT INTO patient_profiles (patient_id,first_name,last_name) VALUES ('{patient}','Synthetic','Patient')")
     recovery_slot = uuid.uuid4()
     recovery_start = start_at + dt.timedelta(hours=1)
     recovery_end = recovery_start + dt.timedelta(minutes=30)
@@ -173,6 +195,9 @@ def main():
     sql("auth_test", f"INSERT INTO auth_users VALUES ('{doctor_user}','doctor-synthetic@example.test','DOCTOR',true,now()); INSERT INTO access_sessions VALUES ('{doctor_session}','{doctor_user}',now()+interval '15 minutes',NULL)")
     sql("profile_test", f"INSERT INTO doctor_profiles (doctor_id,user_id,display_name,timezone) VALUES ('{doctor}','{doctor_user}','Synthetic Doctor','UTC')")
     doctor_auth = {"Authorization": "Bearer " + jwt(doctor_user, doctor_session, "DOCTOR")}
+    status, contact = request(19084, contact_path, headers=doctor_auth)
+    if status != 200 or contact.get("displayName") != "Synthetic Patient":
+        raise RuntimeError(f"Doctor contact lookup failed: HTTP {status}")
     status, doctor_list = request(19084, "/api/v1/appointments/me", headers=doctor_auth)
     if status != 200 or doctor_list.get("totalItems") != 2:
         raise RuntimeError(f"Doctor list failed: HTTP {status}")

@@ -4,6 +4,7 @@ server:
 appointment:
   auth-url: ${APPOINTMENT_AUTH_URL:http://127.0.0.1:8081}
   profile-url: ${APPOINTMENT_PROFILE_URL:http://127.0.0.1:8082}
+  profile-secret: ${PROFILE_APPOINTMENT_SECRET:}
   scheduling-host: ${APPOINTMENT_SCHEDULING_HOST:127.0.0.1}
   scheduling-port: ${APPOINTMENT_SCHEDULING_PORT:9093}
   scheduling-secret: ${SCHEDULING_GRPC_SECRET:}

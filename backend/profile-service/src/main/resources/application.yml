@@ -9,6 +9,7 @@ profile:
   auth-url: ${PROFILE_AUTH_URL:http://localhost:8081}
   insurance-url: ${PROFILE_INSURANCE_URL:http://127.0.0.1:8088/soap/insurance/v1}
   insurance-secret: ${INSURANCE_SHARED_SECRET:}
+  appointment-secret: ${PROFILE_APPOINTMENT_SECRET:}
   insurance-encryption-key: ${PROFILE_INSURANCE_ENCRYPTION_KEY:}
 server:
   port: ${PROFILE_PORT:8082}
