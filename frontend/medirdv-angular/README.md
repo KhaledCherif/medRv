@@ -26,6 +26,8 @@ To use real patient and doctor profiles and doctor search, start Profile and its
 
 To also use real schedules and public availability, start Scheduling and run `npm run start:scheduling-integration`; see `backend/scheduling-service/README.md`. The real slot display does not permit booking while Appointment Service is unavailable. Other appointment features remain synthetic.
 
+Signed-in doctors can open **Mes disponibilités** from the main navigation or from **Accès rapides** in the doctor dashboard. On smaller screens, the main navigation is inside the **Menu** button.
+
 Auth uses synthetic responses by default (`AuthService.useMockData`). Login accepts a synthetic email except `unknown@example.test`, which demonstrates the account-not-found state. Open `/auth/verify-email?token=demo-verification` to demonstrate successful email verification; other nonempty tokens demonstrate the invalid-link state. These fixtures do not send email, create accounts, enforce token expiry or single use, or verify an actual account. The real verification flow posts the token to `/api/v1/auth/verify-email` through the Gateway. The verification email must link to this frontend route with the token query parameter.
 
 The verification page offers a resend form, also linked from registration. Real mode posts the email to `/api/v1/auth/verify-email/resend`; synthetic mode displays a generic success and sends no email. Auth applies a one-minute per-account cooldown and does not disclose account status in its accepted response. Actual delivery and token validity are determined by Auth Service.
