@@ -1,0 +1,64 @@
+package com.medirdv.profile;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.util.Iterator;
+import java.util.Set;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+class PatientProfileService {
+    private static final Set<String> FIELDS = Set.of("firstName", "lastName", "phone", "dateOfBirth", "address", "insuranceNumber");
+    private final JdbcTemplate jdbc;
+    PatientProfileService(JdbcTemplate jdbc) { this.jdbc = jdbc; }
+
+    PatientProfile get(UUID id) {
+        return jdbc.query("SELECT first_name, last_name, phone FROM patient_profiles WHERE patient_id = ?",
+                (rs, row) -> new PatientProfile(id, rs.getString(1), rs.getString(2), rs.getString(3)), id)
+                .stream().findFirst().orElseThrow(() -> new ProfileException(HttpStatus.NOT_FOUND, "PROFILE_NOT_FOUND", "Patient profile not found."));
+    }
+
+    @Transactional
+    PatientProfile save(UUID id, JsonNode body, boolean replace) {
+        validate(body, replace);
+        if (body.has("insuranceNumber")) throw new ProfileException(HttpStatus.SERVICE_UNAVAILABLE, "MEMBERSHIP_VERIFICATION_UNAVAILABLE", "Membership verification is temporarily unavailable.");
+        var rows = jdbc.query("SELECT first_name, last_name, phone, date_of_birth, address FROM patient_profiles WHERE patient_id = ? FOR UPDATE",
+                (rs, row) -> new Stored(rs.getString(1), rs.getString(2), rs.getString(3), rs.getObject(4, LocalDate.class), rs.getString(5)), id);
+        if (rows.isEmpty() && !replace) throw new ProfileException(HttpStatus.NOT_FOUND, "PROFILE_NOT_FOUND", "Patient profile not found.");
+        Stored old = rows.isEmpty() ? new Stored(null, null, null, null, null) : rows.get(0);
+        String first = value(body, "firstName", old.first());
+        String last = value(body, "lastName", old.last());
+        String phone = value(body, "phone", old.phone());
+        LocalDate birth = body.has("dateOfBirth") ? LocalDate.parse(body.get("dateOfBirth").textValue()) : old.birth();
+        String address = value(body, "address", old.address());
+        if (rows.isEmpty()) jdbc.update("INSERT INTO patient_profiles (patient_id, first_name, last_name, phone, date_of_birth, address) VALUES (?, ?, ?, ?, ?, ?)", id, first, last, phone, birth, address);
+        else jdbc.update("UPDATE patient_profiles SET first_name = ?, last_name = ?, phone = ?, date_of_birth = ?, address = ? WHERE patient_id = ?", first, last, phone, birth, address, id);
+        return new PatientProfile(id, first, last, phone);
+    }
+
+    private void validate(JsonNode body, boolean replace) {
+        if (body == null || !body.isObject() || body.isEmpty()) throw invalid();
+        if (replace && (!body.has("firstName") || !body.has("lastName"))) throw invalid();
+        Iterator<String> names = body.fieldNames();
+        while (names.hasNext()) {
+            String name = names.next();
+            JsonNode node = body.get(name);
+            if (!FIELDS.contains(name) || !node.isTextual()) throw invalid();
+            String value = node.textValue();
+            int max = switch (name) { case "phone" -> 40; case "address" -> 500; case "dateOfBirth" -> 10; default -> 100; };
+            if (value.length() > max || ((name.equals("firstName") || name.equals("lastName") || name.equals("insuranceNumber")) && value.isBlank())) throw invalid();
+            if (name.equals("dateOfBirth")) try { LocalDate.parse(value); } catch (DateTimeParseException ex) { throw invalid(); }
+        }
+    }
+    private String value(JsonNode body, String key, String old) { return body.has(key) ? body.get(key).textValue() : old; }
+    private ProfileException invalid() { return new ProfileException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Invalid profile data."); }
+    record Stored(String first, String last, String phone, LocalDate birth, String address) {}
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    record PatientProfile(UUID patientId, String firstName, String lastName, String phone) {}
+}

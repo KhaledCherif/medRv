@@ -6,6 +6,6 @@ This directory will contain the API Gateway and the independently buildable Spri
 
 `api-gateway/` contains the initial Auth routing and session checks. See its README for setup and current limitations.
 
-`profile-service/` contains the independently runnable Profile Service foundation. Profile APIs and persistence are not implemented yet; see its README.
+`profile-service/` implements authenticated patient profile reads and updates, with insurance verification and other Profile features pending; see its README.
 
 Do not add a shared business-data module or direct cross-service database access.

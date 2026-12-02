@@ -1,6 +1,12 @@
 spring:
   application:
     name: profile-service
+  datasource:
+    url: ${PROFILE_DB_URL:jdbc:postgresql://localhost:5432/medirdv_profile}
+    username: ${PROFILE_DB_USER:}
+    password: ${PROFILE_DB_PASSWORD:}
+profile:
+  auth-url: ${PROFILE_AUTH_URL:http://localhost:8081}
 server:
   port: ${PROFILE_PORT:8082}
 management:
@@ -8,3 +14,7 @@ management:
     web:
       exposure:
         include: health
+logging:
+  level:
+    org.springframework.web: INFO
+    org.springframework.jdbc: INFO
