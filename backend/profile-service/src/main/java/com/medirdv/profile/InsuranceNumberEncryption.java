@@ -1,0 +1,28 @@
+package com.medirdv.profile;
+
+import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
+import java.util.Base64;
+import javax.crypto.Cipher;
+import javax.crypto.spec.GCMParameterSpec;
+import javax.crypto.spec.SecretKeySpec;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Component;
+
+@Component
+class InsuranceNumberEncryption {
+    private final String key;
+    private final SecureRandom random = new SecureRandom();
+    InsuranceNumberEncryption(@Value("${profile.insurance-encryption-key:}") String key) { this.key = key; }
+    String encrypt(String value) {
+        try {
+            byte[] bytes = Base64.getDecoder().decode(key);
+            if (bytes.length != 32) throw new IllegalArgumentException();
+            byte[] nonce = new byte[12]; random.nextBytes(nonce);
+            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(bytes, "AES"), new GCMParameterSpec(128, nonce));
+            return Base64.getEncoder().encodeToString(nonce) + ":" + Base64.getEncoder().encodeToString(cipher.doFinal(value.getBytes(StandardCharsets.UTF_8)));
+        } catch (Exception ex) { throw new ProfileException(HttpStatus.SERVICE_UNAVAILABLE, "MEMBERSHIP_VERIFICATION_UNAVAILABLE", "Insurance storage is temporarily unavailable."); }
+    }
+}

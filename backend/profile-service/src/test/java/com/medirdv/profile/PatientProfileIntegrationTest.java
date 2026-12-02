@@ -11,6 +11,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -22,6 +25,7 @@ class PatientProfileIntegrationTest {
     @Autowired MockMvc mvc;
     @Autowired JdbcTemplate jdbc;
     @MockBean PatientIdentity identity;
+    @MockBean MembershipClient membership;
 
     @BeforeEach
     void setup() {
@@ -47,6 +51,7 @@ class PatientProfileIntegrationTest {
 
     @Test
     void rejectsInvalidAndInsuranceUpdatesWithoutSavingAnyFields() throws Exception {
+        doThrow(new ProfileException(HttpStatus.SERVICE_UNAVAILABLE, "MEMBERSHIP_VERIFICATION_UNAVAILABLE", "Unavailable")).when(membership).verify(any(), anyString());
         mvc.perform(put("/api/v1/patients/me").header("Authorization", "Bearer patient").contentType("application/json").content("{\"firstName\":\"Sam\",\"lastName\":\"Test\"}")).andExpect(status().isOk());
         mvc.perform(patch("/api/v1/patients/me").header("Authorization", "Bearer patient").contentType("application/json").content("{\"phone\":null}")).andExpect(status().isBadRequest());
         mvc.perform(patch("/api/v1/patients/me").header("Authorization", "Bearer patient").contentType("application/json").content("{\"firstName\":\"Changed\",\"insuranceNumber\":\"synthetic\"}"))
@@ -54,5 +59,19 @@ class PatientProfileIntegrationTest {
         mvc.perform(get("/api/v1/patients/me").header("Authorization", "Bearer patient"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.firstName").value("Sam")).andExpect(jsonPath("$.insuranceNumber").doesNotExist());
         mvc.perform(patch("/api/v1/patients/me").header("Authorization", "Bearer other").contentType("application/json").content("{\"phone\":\"1\"}")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void savesVerifiedInsuranceEncryptedAndPreservesIt() throws Exception {
+        mvc.perform(put("/api/v1/patients/me").header("Authorization", "Bearer patient").contentType("application/json").content("{\"firstName\":\"Sam\",\"lastName\":\"Test\",\"insuranceNumber\":\"DEMO-ACTIVE\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.insuranceNumber").doesNotExist());
+        String stored = jdbc.queryForObject("SELECT insurance_number_encrypted FROM patient_profiles WHERE patient_id = ?", String.class, PATIENT);
+        org.junit.jupiter.api.Assertions.assertNotNull(stored);
+        org.junit.jupiter.api.Assertions.assertFalse(stored.contains("DEMO-ACTIVE"));
+        mvc.perform(patch("/api/v1/patients/me").header("Authorization", "Bearer patient").contentType("application/json").content("{\"firstName\":\"Alex\"}")).andExpect(status().isOk());
+        org.junit.jupiter.api.Assertions.assertEquals(stored, jdbc.queryForObject("SELECT insurance_number_encrypted FROM patient_profiles WHERE patient_id = ?", String.class, PATIENT));
+        doThrow(new ProfileException(HttpStatus.UNPROCESSABLE_ENTITY, "MEMBERSHIP_INACTIVE", "Inactive")).when(membership).verify(any(), anyString());
+        mvc.perform(patch("/api/v1/patients/me").header("Authorization", "Bearer patient").contentType("application/json").content("{\"firstName\":\"Changed\",\"insuranceNumber\":\"DEMO-INACTIVE\"}")).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("MEMBERSHIP_INACTIVE"));
+        mvc.perform(get("/api/v1/patients/me").header("Authorization", "Bearer patient")).andExpect(jsonPath("$.firstName").value("Alex"));
     }
 }

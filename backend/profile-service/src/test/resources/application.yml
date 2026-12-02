@@ -5,3 +5,4 @@ spring:
     password: ''
 profile:
   auth-url: http://localhost:8081
+  insurance-encryption-key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=

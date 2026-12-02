@@ -6,8 +6,10 @@ This directory will contain the API Gateway and the independently buildable Spri
 
 `api-gateway/` contains the initial Auth routing and session checks. See its README for setup and current limitations.
 
-`profile-service/` implements patient and doctor profile management, a specialties catalog and public doctor discovery through Gateway. Insurance verification remains pending; see its README.
+`profile-service/` implements patient and doctor profile management, a specialties catalog and public doctor discovery through Gateway. It verifies new insurance numbers through the local Insurance SOAP service; see its README for setup.
 
 `scheduling-service/` implements doctor schedule management, public availability and a locally authenticated gRPC slot lifecycle. The REST endpoints are routed through Gateway; cross-host gRPC transport is pending. See its README.
+
+`insurance-service/` implements local SOAP membership verification with synthetic members. Appointment coverage checks and declarations are not implemented yet; see its README.
 
 Do not add a shared business-data module or direct cross-service database access.
