@@ -1,0 +1,10 @@
+spring:
+  application:
+    name: scheduling-service
+server:
+  port: ${SCHEDULING_PORT:8083}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
