@@ -3,8 +3,17 @@ server:
   port: ${INSURANCE_PORT:8088}
 insurance:
   shared-secret: ${INSURANCE_SHARED_SECRET:}
+  appointment-secret: ${INSURANCE_APPOINTMENT_SECRET:}
   active-members: ${INSURANCE_ACTIVE_MEMBERS:DEMO-ACTIVE,DEMO-SECOND}
   inactive-members: ${INSURANCE_INACTIVE_MEMBERS:DEMO-INACTIVE}
+  covered-members: ${INSURANCE_COVERED_MEMBERS:DEMO-ACTIVE}
+  not-covered-members: ${INSURANCE_NOT_COVERED_MEMBERS:DEMO-SECOND}
+  unavailable-members: ${INSURANCE_UNAVAILABLE_MEMBERS:DEMO-UNAVAILABLE}
+spring:
+  datasource:
+    url: ${INSURANCE_DB_URL:jdbc:postgresql://localhost:5432/medirdv_insurance}
+    username: ${INSURANCE_DB_USER:}
+    password: ${INSURANCE_DB_PASSWORD:}
 logging:
   level:
     org.springframework.web: INFO

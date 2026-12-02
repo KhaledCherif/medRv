@@ -1,0 +1,18 @@
+services:
+  insurance-postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: medirdv_insurance_integration
+      POSTGRES_USER: medirdv_insurance_test
+      POSTGRES_PASSWORD: ${INSURANCE_TEST_DB_PASSWORD:?Set INSURANCE_TEST_DB_PASSWORD in an ignored env file}
+    ports:
+      - "127.0.0.1:55435:5432"
+    volumes:
+      - insurance-integration-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+volumes:
+  insurance-integration-db:
