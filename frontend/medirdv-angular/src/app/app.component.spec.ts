@@ -30,6 +30,25 @@ describe('AppComponent', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('h1')?.textContent).toContain('Prenez soin de');
   });
+
+  for (const [role, path] of [['PATIENT', '/patient/profile'], ['DOCTOR', '/doctor/profile']] as const) {
+    it(`opens account settings with the ${role.toLowerCase()} profile and MFA links`, () => {
+      const session = TestBed.inject(SessionService);
+      session.start({ accessToken: 'token', tokenType: 'Bearer', expiresIn: 900, userId: 'u', roles: [role] });
+      const fixture = TestBed.createComponent(AppComponent);
+      fixture.detectChanges();
+      const root = fixture.nativeElement as HTMLElement;
+      const button = root.querySelector<HTMLButtonElement>('button[aria-label="Mon compte"]')!;
+      expect(button.getAttribute('aria-expanded')).toBe('false');
+      button.click(); fixture.detectChanges();
+      expect(button.getAttribute('aria-expanded')).toBe('true');
+      expect(root.querySelector(`a[href="${path}"]`)).toBeTruthy();
+      expect(root.querySelector('a[href="/account/security"]')).toBeTruthy();
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); fixture.detectChanges();
+      expect(button.getAttribute('aria-expanded')).toBe('false');
+      session.clear();
+    });
+  }
   it('clears the local session when server logout fails', () => {
     const app = TestBed.createComponent(AppComponent).componentInstance, auth = TestBed.inject(AuthService), session = TestBed.inject(SessionService);
     spyOn(app.router, 'navigateByUrl').and.resolveTo(true);

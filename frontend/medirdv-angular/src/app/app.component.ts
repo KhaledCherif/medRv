@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, HostListener } from '@angular/core';
 import { Router } from '@angular/router';
 import { timeout } from 'rxjs';
 import { AuthService } from './core/auth.service';
@@ -13,6 +13,7 @@ import { environment } from '../environments/environment';
 })
 export class AppComponent {
   isMenuOpen = false;
+  isAccountMenuOpen = false;
   loggingOut = false;
   logoutWarning = '';
   readonly authIntegration = !environment.useMockAuth;
@@ -41,5 +42,17 @@ export class AppComponent {
 
   closeMenu(): void {
     this.isMenuOpen = false;
+    this.isAccountMenuOpen = false;
+  }
+
+  @HostListener('document:click')
+  closeAccountMenu(): void { this.isAccountMenuOpen = false; }
+
+  @HostListener('document:keydown.escape', ['$event'])
+  onEscape(event: KeyboardEvent): void {
+    if (!this.isAccountMenuOpen) return;
+    const container = event.target instanceof Element ? event.target.closest('.account-menu') : null;
+    this.isAccountMenuOpen = false;
+    container?.querySelector<HTMLButtonElement>('button')?.focus();
   }
 }

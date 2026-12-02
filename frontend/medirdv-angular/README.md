@@ -22,7 +22,7 @@ Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.
 
 For local Auth integration, start Auth on `127.0.0.1:18081` and the Gateway on `127.0.0.1:18080`, then run `npm run start:auth-integration`. Angular proxies Auth calls to the Gateway and displays a banner: profiles, appointments, notifications, and other services remain synthetic. The normal `npm start` continues to use synthetic Auth. Do not use this mixed mode as a production configuration. See `backend/api-gateway/README.md` and `backend/auth-service/README.md` for server setup.
 
-To use real patient and doctor profiles and doctor search, start Profile and its separate database, configure the Gateway's Profile URL, and run `npm run start:profile-integration`. See `backend/profile-service/README.md` for complete local steps. Scheduling is unavailable on real doctor profiles; appointments and other features remain synthetic. Insurance membership verification remains unavailable.
+To use real patient and doctor profiles and doctor search, start Profile and its separate database, configure the Gateway's Profile URL, and run `npm run start:profile-integration`. See `backend/profile-service/README.md` for complete local steps. Scheduling is unavailable on real doctor profiles; appointments and other features remain synthetic. Profile can verify insurance membership using the local Insurance SOAP service when configured.
 
 To also use real schedules and public availability, start Scheduling and run `npm run start:scheduling-integration`; see `backend/scheduling-service/README.md`. The real slot display does not permit booking while Appointment Service is unavailable. Other appointment features remain synthetic.
 
@@ -46,7 +46,7 @@ After synthetic patient or doctor sign-in, visit `/account/security` or select *
 
 ## Patient profile demo
 
-After sign-in, a missing patient profile prompts setup at `/patient/profile`. In synthetic mode profiles live only in Angular memory; use `DEMO-ACTIVE`, `DEMO-INACTIVE`, `DEMO-UNKNOWN`, or `DEMO-UNAVAILABLE` to demonstrate insurance outcomes. In profile-integration mode, Profile stores patient data in its own database through the Gateway, but insurance verification is not yet implemented. A submitted insurance number returns unavailable and saves none of the request; remove it to save other changes. The number is write-only and must be entered again for the separate booking eligibility request under the current Appointment contract.
+After sign-in, a missing patient profile prompts setup at `/patient/profile`. In synthetic mode profiles live only in Angular memory; use `DEMO-ACTIVE`, `DEMO-INACTIVE`, `DEMO-UNKNOWN`, or `DEMO-UNAVAILABLE` to demonstrate insurance outcomes. In profile-integration mode, Profile stores patient data through Gateway and verifies a submitted insurance number through the configured local Insurance SOAP service. Insurance uses `DEMO-ACTIVE`, `DEMO-INACTIVE`, and any unknown number such as `DEMO-MISSING`; an unavailable service returns an error and saves none of the request. The number is write-only and must be entered again for the separate booking eligibility request under the current Appointment contract.
 
 ## Doctor dashboard demo
 
@@ -64,7 +64,7 @@ Open an appointment from the doctor dashboard, request list or `/doctor/appointm
 
 ## Notifications and navigation
 
-The signed-in header includes a notification bell and role-specific navigation. `/notifications` lists paginated notification fixtures and marks them read; `NotificationService.useMockData` controls demo mode. Fixtures are per account in browser memory, reset on reload, and are not produced by appointment events. Real mode uses Notification REST through Gateway; the Notification Service, event processing and authorization must still be implemented. Logout calls Auth's logout endpoint and clears the local session; if server revocation cannot be confirmed, the UI says so.
+The signed-in header includes a notification bell, role-specific navigation, and a **Mon compte** dropdown linking to the patient or doctor profile editor and two-factor authentication settings. On small screens it is inside **Menu**. `/notifications` lists paginated notification fixtures and marks them read; `NotificationService.useMockData` controls demo mode. Fixtures are per account in browser memory, reset on reload, and are not produced by appointment events. Real mode uses Notification REST through Gateway; the Notification Service, event processing and authorization must still be implemented. Logout calls Auth's logout endpoint and clears the local session; if server revocation cannot be confirmed, the UI says so.
 
 ## Completing an appointment
 
