@@ -23,10 +23,16 @@ export class DoctorScheduleComponent implements OnInit {
   readonly timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   readonly labels = { FREE: 'Libre', PENDING: 'En attente', BOOKED: 'Réservé' };
   readonly form = this.fb.group({ slots: this.fb.array([this.newSlot()]) });
+  readonly periodForm = this.fb.group({ date: this.fb.nonNullable.control('', Validators.required), duration: this.fb.nonNullable.control(30, [Validators.required, Validators.min(1), Validators.max(480)]), periods: this.fb.array([this.newPeriod()]) });
+  previewReady = false;
+  weekStart = this.startOfDay(new Date());
 
-  constructor(private readonly fb: FormBuilder, private readonly schedulesApi: DoctorScheduleService, private readonly session: SessionService) {}
+  constructor(private readonly fb: FormBuilder, private readonly schedulesApi: DoctorScheduleService, private readonly session: SessionService) {
+    this.periodForm.valueChanges.subscribe(() => { this.previewReady = false; });
+  }
 
   get slots() { return this.form.controls.slots; }
+  get periods() { return this.periodForm.controls.periods; }
   ngOnInit(): void { this.load(); }
 
   load(): void {
@@ -61,6 +67,9 @@ export class DoctorScheduleComponent implements OnInit {
     if (this.needsReview || this.saving) return;
     this.editing = undefined;
     this.slots.clear(); this.slots.push(this.newSlot());
+    this.periodForm.reset({ date: '', duration: 30 });
+    this.periods.clear(); this.periods.push(this.newPeriod());
+    this.previewReady = false;
     this.errorMessage = undefined; this.successMessage = undefined; this.showForm = true;
   }
 
@@ -74,13 +83,43 @@ export class DoctorScheduleComponent implements OnInit {
 
   addSlot(): void { this.slots.push(this.newSlot()); }
   removeSlot(index: number): void { if (this.slots.length > 1) this.slots.removeAt(index); }
+  addPeriod(): void { this.periods.push(this.newPeriod()); this.previewReady = false; }
+  removePeriod(index: number): void { if (this.periods.length > 1) this.periods.removeAt(index); this.previewReady = false; }
+  generatePreview(): void {
+    this.errorMessage = undefined;
+    this.previewReady = false;
+    if (this.periodForm.invalid) { this.periodForm.markAllAsTouched(); this.errorMessage = 'Renseignez la date, la durée et les horaires de chaque période.'; return; }
+    const { date, duration } = this.periodForm.getRawValue();
+    if (!Number.isInteger(Number(duration)) || Number(duration) < 1 || Number(duration) > 480) { this.errorMessage = 'La durée doit être comprise entre 1 et 480 minutes.'; return; }
+    const generated: Array<{ start: Date; end: Date }> = [];
+    for (const period of this.periods.getRawValue()) {
+      const start = new Date(`${date}T${period.start}`), end = new Date(`${date}T${period.end}`);
+      if (!/^\d{2}:\d{2}$/.test(period.start) || !/^\d{2}:\d{2}$/.test(period.end) || !Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || this.localMinute(start) !== `${date}T${period.start}` || this.localMinute(end) !== `${date}T${period.end}` || start >= end) {
+        this.errorMessage = 'Vérifiez les horaires : chaque début doit précéder la fin sur la même journée.'; return;
+      }
+      if (this.isAmbiguous(start) || this.isAmbiguous(end) || start.getTimezoneOffset() !== end.getTimezoneOffset()) { this.errorMessage = 'Cette période traverse un changement d’heure. Choisissez des horaires non ambigus.'; return; }
+      const durationMs = Number(duration) * 60000, length = end.getTime() - start.getTime();
+      if (length % durationMs !== 0) { this.errorMessage = `La période ${period.start}–${period.end} laisse ${length / 60000 % Number(duration)} minute(s) inutilisée(s). Ajustez les horaires ou la durée.`; return; }
+      for (let time = start.getTime(); time < end.getTime(); time += durationMs) generated.push({ start: new Date(time), end: new Date(time + durationMs) });
+    }
+    generated.sort((a, b) => a.start.getTime() - b.start.getTime());
+    if (generated.some((slot, index) => index > 0 && slot.start < generated[index - 1].end)) { this.errorMessage = 'Les périodes ne doivent pas se chevaucher.'; return; }
+    if (generated.some(slot => slot.start.getTime() <= Date.now())) { this.errorMessage = 'Chaque créneau doit commencer dans le futur.'; return; }
+    this.slots.clear(); generated.forEach(slot => this.slots.push(this.newSlot(this.localMinute(slot.start), this.localMinute(slot.end))));
+    this.previewReady = true;
+  }
+  get weekDays(): Date[] { return Array.from({ length: 7 }, (_, i) => { const day = new Date(this.weekStart); day.setDate(day.getDate() + i); return day; }); }
+  dayLabel(day: Date): string { return day.toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: '2-digit' }); }
+  changeWeek(amount: number): void { const date = new Date(this.weekStart); date.setDate(date.getDate() + amount * 7); this.weekStart = date; }
+  slotsForDay(day: Date) { const key = this.localMinute(day).slice(0, 10); return this.schedules.flatMap(schedule => schedule.slots).filter(slot => this.localValue(slot.startAt).slice(0, 10) === key).sort((a, b) => Date.parse(a.startAt) - Date.parse(b.startAt)); }
+  showDay(day: Date): void { this.dateFilter = this.localMinute(day).slice(0, 10); }
   canChange(schedule: Schedule): boolean { return schedule.slots.length > 0 && schedule.slots.every(slot => slot.status === 'FREE'); }
   visibleSlots(schedule: Schedule) { return schedule.slots.filter(slot => !this.dateFilter || this.localValue(slot.startAt).slice(0, 10) === this.dateFilter); }
   get hasVisibleSlots(): boolean { return this.schedules.some(schedule => this.visibleSlots(schedule).length > 0); }
 
   save(): void {
     const session = this.session.current;
-    if (!session || this.saving || this.needsReview || !this.showForm) return;
+    if (!session || this.saving || this.needsReview || !this.showForm || (!this.editing && !this.previewReady)) return;
     this.errorMessage = undefined;
     const values = this.slots.getRawValue();
     if (this.form.invalid) { this.form.markAllAsTouched(); this.errorMessage = 'Renseignez le début et la fin de chaque créneau.'; return; }
@@ -100,7 +139,7 @@ export class DoctorScheduleComponent implements OnInit {
     this.saving = true;
     const request = this.editing ? this.schedulesApi.update(session, this.editing.scheduleId, input) : this.schedulesApi.create(session, input);
     request.subscribe({
-      next: () => { this.saving = false; this.showForm = false; this.successMessage = 'Disponibilités enregistrées.'; this.load(); },
+      next: () => { this.saving = false; this.showForm = false; this.weekStart = this.startOfDay(ordered[0].start); this.dateFilter = ''; this.successMessage = 'Disponibilités enregistrées.'; this.load(); },
       error: (error: HttpErrorResponse) => { this.saving = false; this.handleMutationError(error, session.userId); }
     });
   }
@@ -133,6 +172,8 @@ export class DoctorScheduleComponent implements OnInit {
   }
 
   private newSlot(start = '', end = '') { return this.fb.nonNullable.group({ start: [start, Validators.required], end: [end, Validators.required] }); }
+  private newPeriod() { return this.fb.nonNullable.group({ start: ['', Validators.required], end: ['', Validators.required] }); }
+  private startOfDay(date: Date): Date { const result = new Date(date); result.setHours(0, 0, 0, 0); return result; }
   private localValue(instant: string): string {
     const date = new Date(instant);
     const pad = (value: number, width = 2) => String(value).padStart(width, '0');

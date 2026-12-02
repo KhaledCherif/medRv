@@ -26,6 +26,7 @@ describe('DoctorScheduleComponent', () => {
 
   it('rejects invalid and overlapping intervals before making a request', () => {
     component.newSchedule();
+    component.previewReady = true;
     component.slots.at(0).setValue({ start: '2030-01-02T10:00', end: '2030-01-02T09:00' });
     component.save();
     expect(api.create).not.toHaveBeenCalled();
@@ -50,6 +51,7 @@ describe('DoctorScheduleComponent', () => {
 
   it('rejects past slots and explains server time rejection', () => {
     component.newSchedule();
+    component.previewReady = true;
     component.slots.at(0).setValue({ start: '2000-01-02T10:00', end: '2000-01-02T10:30' });
     component.save();
     expect(api.create).not.toHaveBeenCalled();
@@ -63,6 +65,7 @@ describe('DoctorScheduleComponent', () => {
   it('blocks further attempts after an uncertain create until the list is reloaded and reviewed', () => {
     api.create.and.returnValue(throwError(() => new HttpErrorResponse({ status: 0 })));
     component.newSchedule();
+    component.previewReady = true;
     component.slots.at(0).setValue({ start: '2030-01-02T10:00', end: '2030-01-02T10:30' });
     component.save();
     expect(component.needsReview).toBeTrue();
@@ -84,5 +87,49 @@ describe('DoctorScheduleComponent', () => {
     component.save();
     expect(api.update.calls.mostRecent().args[2].timezone).toBe('Africa/Tunis');
     expect(api.update.calls.mostRecent().args[2].slots[0].startAt).toBe(existing.slots[0].startAt);
+  });
+
+  it('generates a preview from multiple work periods and sends explicit slots', () => {
+    api.create.and.returnValue(of(schedule('FREE')));
+    component.newSchedule();
+    component.periodForm.patchValue({ date: '2030-01-02', duration: 30 });
+    component.periods.at(0).setValue({ start: '09:00', end: '10:00' });
+    component.addPeriod();
+    component.periods.at(1).setValue({ start: '11:00', end: '12:00' });
+    component.generatePreview();
+    expect(component.previewReady).toBeTrue();
+    expect(component.slots.length).toBe(4);
+    component.save();
+    expect(api.create.calls.mostRecent().args[1].slots.length).toBe(4);
+    expect(api.create.calls.mostRecent().args[1].slots[0].endAt).toBe(new Date('2030-01-02T09:30').toISOString());
+  });
+
+  it('rejects leftover time and invalidates the preview when the period changes', () => {
+    component.newSchedule();
+    component.periodForm.patchValue({ date: '2030-01-02', duration: 30 });
+    component.periods.at(0).setValue({ start: '09:00', end: '10:10' });
+    component.generatePreview();
+    expect(component.previewReady).toBeFalse();
+    expect(component.errorMessage).toContain('10 minute');
+    component.periods.at(0).setValue({ start: '09:00', end: '10:00' });
+    component.generatePreview();
+    expect(component.previewReady).toBeTrue();
+    component.periods.at(0).patchValue({ end: '10:30' });
+    expect(component.previewReady).toBeFalse();
+  });
+
+  it('rejects overlapping work periods and past generated slots', () => {
+    component.newSchedule();
+    component.periodForm.patchValue({ date: '2030-01-02', duration: 30 });
+    component.periods.at(0).setValue({ start: '09:00', end: '10:00' });
+    component.addPeriod();
+    component.periods.at(1).setValue({ start: '09:30', end: '10:30' });
+    component.generatePreview();
+    expect(component.previewReady).toBeFalse();
+    expect(component.errorMessage).toContain('chevaucher');
+    component.removePeriod(1);
+    component.periodForm.patchValue({ date: '2000-01-02' });
+    component.generatePreview();
+    expect(component.errorMessage).toContain('futur');
   });
 });

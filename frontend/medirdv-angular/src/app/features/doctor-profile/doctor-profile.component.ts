@@ -60,6 +60,16 @@ export class DoctorProfileComponent implements OnInit, OnDestroy {
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
   }
 
+  get weekDays(): Date[] {
+    return Array.from({ length: 7 }, (_, index) => { const day = new Date(this.selectedDate); day.setHours(0, 0, 0, 0); day.setDate(day.getDate() + index); return day; });
+  }
+
+  dayLabel(day: Date): string { return day.toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: '2-digit' }); }
+
+  slotsForDay(day: Date): AvailableSlot[] {
+    return this.slots.filter(slot => { const start = new Date(slot.startAt); return start.getFullYear() === day.getFullYear() && start.getMonth() === day.getMonth() && start.getDate() === day.getDate(); });
+  }
+
   selectDate(value: string): void {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return;
     const [year, month, day] = value.split('-').map(Number);

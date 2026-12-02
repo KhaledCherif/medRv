@@ -28,6 +28,8 @@ To also use real schedules and public availability, start Scheduling and run `np
 
 New and replacement schedule slots must start in the future. The form checks the device time and Scheduling checks the server time; past schedules remain visible and can be deleted when otherwise permitted.
 
+Doctors can generate a preview for one date using one or more work periods and 15, 20 or 30 minute consultations. Periods must divide evenly into the chosen duration; the frontend rejects invalid or ambiguous local times around clock changes. The API receives explicit UTC slots and does not retain the original work periods or duration. Existing schedules remain editable as explicit intervals. Doctor and public profile pages show a seven-day calendar; schedule controls continue to operate on the complete schedule.
+
 Signed-in doctors can open **Mes disponibilités** from the main navigation or from **Accès rapides** in the doctor dashboard. On smaller screens, the main navigation is inside the **Menu** button.
 
 Auth uses synthetic responses by default (`AuthService.useMockData`). Login accepts a synthetic email except `unknown@example.test`, which demonstrates the account-not-found state. Open `/auth/verify-email?token=demo-verification` to demonstrate successful email verification; other nonempty tokens demonstrate the invalid-link state. These fixtures do not send email, create accounts, enforce token expiry or single use, or verify an actual account. The real verification flow posts the token to `/api/v1/auth/verify-email` through the Gateway. The verification email must link to this frontend route with the token query parameter.
