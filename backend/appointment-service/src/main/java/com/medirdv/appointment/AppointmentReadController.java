@@ -11,7 +11,8 @@ import org.springframework.web.bind.annotation.*;
 class AppointmentReadController {
     private final AppointmentActor actors;
     private final AppointmentQueries appointments;
-    AppointmentReadController(AppointmentActor actors, AppointmentQueries appointments) { this.actors = actors; this.appointments = appointments; }
+    private final DeclarationWorkflow declarations;
+    AppointmentReadController(AppointmentActor actors, AppointmentQueries appointments, DeclarationWorkflow declarations) { this.actors = actors; this.appointments = appointments; this.declarations = declarations; }
 
     @GetMapping("/api/v1/appointments/me")
     ResponseEntity<AppointmentQueries.Page> list(@RequestHeader(value = "Authorization", required = false) String authorization,
@@ -28,6 +29,14 @@ class AppointmentReadController {
         try { id = UUID.fromString(appointmentId); if (!id.toString().equalsIgnoreCase(appointmentId)) throw new IllegalArgumentException(); }
         catch (IllegalArgumentException ex) { throw invalid(); }
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(appointments.get(actor, id));
+    }
+    @GetMapping("/api/v1/appointments/{appointmentId}/declaration")
+    ResponseEntity<DeclarationClient.Status> declaration(@RequestHeader(value = "Authorization", required = false) String authorization, @PathVariable String appointmentId) {
+        var actor = actors.require(authorization);
+        UUID id;
+        try { id = UUID.fromString(appointmentId); if (!id.toString().equalsIgnoreCase(appointmentId)) throw new IllegalArgumentException(); }
+        catch (IllegalArgumentException ex) { throw invalid(); }
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(declarations.status(actor, id));
     }
     @ExceptionHandler(AppointmentException.class)
     ResponseEntity<Map<String, String>> error(AppointmentException ex) {

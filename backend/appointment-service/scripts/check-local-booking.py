@@ -104,7 +104,7 @@ def main():
     start("profile-service", {**shared, "PROFILE_PORT": "19082", "PROFILE_DB_URL": db("profile"), "PROFILE_DB_USER": "booking_test", "PROFILE_DB_PASSWORD": PASSWORD, "PROFILE_AUTH_URL": "http://127.0.0.1:19081", "PROFILE_INSURANCE_ENCRYPTION_KEY": base64.b64encode(b"disposable-32-byte-key-material!").decode()})
     start("insurance-service", {**shared, "INSURANCE_PORT": "19088", "INSURANCE_DB_URL": db("insurance"), "INSURANCE_DB_USER": "booking_test", "INSURANCE_DB_PASSWORD": PASSWORD, "INSURANCE_APPOINTMENT_SECRET": INSURANCE_SECRET})
     start("scheduling-service", {**shared, "SCHEDULING_PORT": "19083", "SCHEDULING_DB_URL": db("scheduling"), "SCHEDULING_DB_USER": "booking_test", "SCHEDULING_DB_PASSWORD": PASSWORD, "SCHEDULING_GRPC_ENABLED": "true", "SCHEDULING_GRPC_PORT": "19093", "SCHEDULING_GRPC_SECRET": SCHEDULING_SECRET})
-    start("appointment-service", {**shared, "APPOINTMENT_PORT": "19084", "APPOINTMENT_DB_URL": db("appointment"), "APPOINTMENT_DB_USER": "booking_test", "APPOINTMENT_DB_PASSWORD": PASSWORD, "APPOINTMENT_AUTH_URL": "http://127.0.0.1:19081", "APPOINTMENT_PROFILE_URL": "http://127.0.0.1:19082", "APPOINTMENT_INSURANCE_URL": "http://127.0.0.1:19088/soap/insurance/v1", "INSURANCE_APPOINTMENT_SECRET": INSURANCE_SECRET, "APPOINTMENT_SCHEDULING_PORT": "19093", "SCHEDULING_GRPC_SECRET": SCHEDULING_SECRET})
+    start("appointment-service", {**shared, "APPOINTMENT_PORT": "19084", "APPOINTMENT_DB_URL": db("appointment"), "APPOINTMENT_DB_USER": "booking_test", "APPOINTMENT_DB_PASSWORD": PASSWORD, "APPOINTMENT_AUTH_URL": "http://127.0.0.1:19081", "APPOINTMENT_PROFILE_URL": "http://127.0.0.1:19082", "APPOINTMENT_INSURANCE_URL": "http://127.0.0.1:19088/soap/insurance/v1", "INSURANCE_APPOINTMENT_SECRET": INSURANCE_SECRET, "APPOINTMENT_SCHEDULING_PORT": "19093", "SCHEDULING_GRPC_SECRET": SCHEDULING_SECRET, "APPOINTMENT_BOOKING_RECOVERY_DELAY_MS": "2000"})
     for port in (19081, 19082, 19083, 19084, 19088, 19093):
         wait_port(port)
     patient, session, doctor, schedule, slot = [uuid.uuid4() for _ in range(5)]
@@ -219,7 +219,74 @@ def main():
     status, doctor_cancel = request(19084, near_path, {}, {**doctor_auth, "Idempotency-Key": "near-doctor-cancel"})
     if status != 200 or doctor_cancel.get("status") != "CANCELLED_BY_DOCTOR" or sql("scheduling_test", f"SELECT status FROM slots WHERE slot_id='{near_slot}'") != "FREE":
         raise RuntimeError(f"Doctor cancellation failed: HTTP {status}")
-    print("PASS: real Auth, Profile, Insurance SOAP, Scheduling gRPC, and Appointment REST: booking, reads, doctor decisions, cancellation and recovery")
+    completion_slot = uuid.uuid4()
+    completion_start = start_at + dt.timedelta(hours=3)
+    sql("scheduling_test", f"INSERT INTO slots (slot_id,schedule_id,doctor_id,start_at,end_at,status) VALUES ('{completion_slot}','{schedule}','{doctor}','{completion_start.isoformat()}','{(completion_start + dt.timedelta(minutes=30)).isoformat()}','FREE')")
+    status, completion_check = request(19084, "/api/v1/appointments/eligibility-checks", {**data, "slotId": str(completion_slot)}, auth)
+    if status != 200:
+        raise RuntimeError(f"Completion eligibility failed: HTTP {status}")
+    status, completion_booking = request(19084, "/api/v1/appointments", {"doctorId": str(doctor), "slotId": str(completion_slot), "eligibilityCheckId": completion_check["eligibilityCheckId"]}, {**auth, "Idempotency-Key": "completion-booking"})
+    if status != 201:
+        raise RuntimeError(f"Completion booking failed: HTTP {status}")
+    complete_id = completion_booking["appointmentId"]
+    status, _ = request(19084, "/api/v1/appointments/" + complete_id + "/confirm", {}, {**doctor_auth, "Idempotency-Key": "completion-confirm"})
+    if status != 200:
+        raise RuntimeError(f"Completion confirmation failed: HTTP {status}")
+    sql("appointment_test", f"UPDATE appointments SET start_at = now() - interval '1 minute' WHERE appointment_id = '{complete_id}'")
+    complete_path = "/api/v1/appointments/" + complete_id + "/complete"
+    complete_headers = {**doctor_auth, "Idempotency-Key": "completion-key"}
+    status, complete = request(19084, complete_path, {}, complete_headers)
+    if status != 200 or complete.get("status") != "COMPLETED":
+        raise RuntimeError(f"Completion failed: HTTP {status}, code {complete.get('code')}")
+    for _ in range(25):
+        status, declaration = request(19084, "/api/v1/appointments/" + complete_id + "/declaration", headers=auth)
+        if status == 200:
+            break
+        time.sleep(1)
+    if status != 200 or declaration.get("status") != "ACCEPTED":
+        raise RuntimeError(f"Declaration failed: HTTP {status}, code {declaration.get('code')}")
+    status, doctor_declaration = request(19084, "/api/v1/appointments/" + complete_id + "/declaration", headers=doctor_auth)
+    if status != 200 or doctor_declaration.get("status") != "ACCEPTED":
+        raise RuntimeError(f"Doctor declaration status failed: HTTP {status}")
+    status, _ = request(19084, "/api/v1/appointments/" + complete_id + "/declaration", headers={"Authorization": "Bearer " + jwt(other, other_session)})
+    if status != 403:
+        raise RuntimeError(f"Declaration ownership check failed: HTTP {status}")
+    status, repeat = request(19084, complete_path, {}, complete_headers)
+    if status != 200 or repeat.get("status") != "COMPLETED" or sql("insurance_test", f"SELECT count(*) FROM declarations WHERE appointment_id = '{complete_id}'") != "1":
+        raise RuntimeError(f"Completion retry failed: HTTP {status}")
+    unavailable_slot = uuid.uuid4()
+    unavailable_start = start_at + dt.timedelta(hours=4)
+    sql("scheduling_test", f"INSERT INTO slots (slot_id,schedule_id,doctor_id,start_at,end_at,status) VALUES ('{unavailable_slot}','{schedule}','{doctor}','{unavailable_start.isoformat()}','{(unavailable_start + dt.timedelta(minutes=30)).isoformat()}','FREE')")
+    status, unavailable_check = request(19084, "/api/v1/appointments/eligibility-checks", {**data, "slotId": str(unavailable_slot), "member": {**data["member"], "memberNumber": "DEMO-UNAVAILABLE"}}, auth)
+    if status != 200 or unavailable_check.get("outcome") != "SERVICE_UNAVAILABLE":
+        raise RuntimeError(f"Unavailable eligibility fixture failed: HTTP {status}")
+    status, unavailable_booking = request(19084, "/api/v1/appointments", {"doctorId": str(doctor), "slotId": str(unavailable_slot), "eligibilityCheckId": unavailable_check["eligibilityCheckId"], "proceedDespiteOutcome": True}, {**auth, "Idempotency-Key": "unavailable-booking"})
+    if status != 201:
+        raise RuntimeError(f"Unavailable booking failed: HTTP {status}")
+    unavailable_id = unavailable_booking["appointmentId"]
+    status, _ = request(19084, "/api/v1/appointments/" + unavailable_id + "/confirm", {}, {**doctor_auth, "Idempotency-Key": "unavailable-confirm"})
+    if status != 200:
+        raise RuntimeError(f"Unavailable confirmation failed: HTTP {status}")
+    sql("appointment_test", f"UPDATE appointments SET start_at = now() - interval '1 minute' WHERE appointment_id = '{unavailable_id}'")
+    status, completed_unavailable = request(19084, "/api/v1/appointments/" + unavailable_id + "/complete", {}, {**doctor_auth, "Idempotency-Key": "unavailable-complete"})
+    if status != 200 or completed_unavailable.get("status") != "COMPLETED":
+        raise RuntimeError(f"Unavailable completion failed: HTTP {status}")
+    time.sleep(5)
+    status, _ = request(19084, "/api/v1/appointments/" + unavailable_id + "/declaration", headers=auth)
+    if status != 404 or sql("insurance_test", f"SELECT count(*) FROM declarations WHERE appointment_id = '{unavailable_id}'") != "0":
+        raise RuntimeError(f"Unavailable declaration should remain pending: HTTP {status}")
+    processes[2].terminate()
+    processes[2].wait(timeout=10)
+    start("insurance-service", {**shared, "INSURANCE_PORT": "19088", "INSURANCE_DB_URL": db("insurance"), "INSURANCE_DB_USER": "booking_test", "INSURANCE_DB_PASSWORD": PASSWORD, "INSURANCE_APPOINTMENT_SECRET": INSURANCE_SECRET, "INSURANCE_DECLARATION_UNAVAILABLE_ENABLED": "false"})
+    wait_port(19088)
+    for _ in range(25):
+        status, restored = request(19084, "/api/v1/appointments/" + unavailable_id + "/declaration", headers=auth)
+        if status == 200:
+            break
+        time.sleep(1)
+    if status != 200 or restored.get("status") != "REJECTED" or sql("insurance_test", f"SELECT count(*) FROM declarations WHERE appointment_id = '{unavailable_id}'") != "1":
+        raise RuntimeError(f"Declaration retry after insurer recovery failed: HTTP {status}")
+    print("PASS: real Auth, Profile, Insurance SOAP, Scheduling gRPC, and Appointment REST: booking, reads, decisions, cancellation, completion, declaration and recovery")
     print("NOT TESTED: Gateway, notifications, browser")
 
 

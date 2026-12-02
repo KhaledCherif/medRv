@@ -233,7 +233,7 @@ paths:
     post:
       tags: [Appointments]
       operationId: completeAppointment
-      description: Only the assigned doctor may complete a CONFIRMED appointment at or after its scheduled startAt. Appointment Service enforces authorization, state and time using server time. A repeated request with the same idempotency key must not repeat the transition or declaration request.
+      description: Only the assigned doctor may complete a CONFIRMED appointment at or after its scheduled startAt. Appointment Service enforces authorization, state and time using server time. Completion and a declaration task are saved atomically; declaration submission is retried in the background. A repeated request with the same idempotency key must not repeat the transition or declaration request.
       security: [{ bearerAuth: [] }]
       parameters:
       - { $ref: '#/components/parameters/AppointmentId' }
@@ -244,13 +244,16 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Appointment' }
+        '400': { $ref: '#/components/responses/ErrorResponse' }
         '401': { $ref: '#/components/responses/ErrorResponse' }
         '403': { $ref: '#/components/responses/ErrorResponse' }
+        '404': { $ref: '#/components/responses/ErrorResponse' }
         '409':
           description: Appointment is not eligible for completion, or the idempotency key conflicts with another request.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
+        '503': { $ref: '#/components/responses/ErrorResponse' }
 components:
   securitySchemes:
     bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }

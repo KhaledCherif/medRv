@@ -13,7 +13,8 @@ class DoctorDecisionController {
     private final AppointmentActor actors;
     private final DoctorDecisionService decisions;
     private final CancellationService cancellations;
-    DoctorDecisionController(AppointmentActor actors, DoctorDecisionService decisions, CancellationService cancellations) { this.actors = actors; this.decisions = decisions; this.cancellations = cancellations; }
+    private final CompletionService completions;
+    DoctorDecisionController(AppointmentActor actors, DoctorDecisionService decisions, CancellationService cancellations, CompletionService completions) { this.actors = actors; this.decisions = decisions; this.cancellations = cancellations; this.completions = completions; }
 
     @PostMapping("/api/v1/appointments/{appointmentId}/confirm")
     ResponseEntity<AppointmentQueries.Appointment> confirm(@RequestHeader(value = "Authorization", required = false) String auth, @RequestHeader(value = "Idempotency-Key", required = false) String key, @PathVariable String appointmentId) {
@@ -31,6 +32,11 @@ class DoctorDecisionController {
         String reason = body != null && body.has("reason") ? body.get("reason").asText() : null;
         var actor = actors.require(auth);
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(cancellations.cancel(actor, parseId(appointmentId), validateKey(key), reason));
+    }
+    @PostMapping("/api/v1/appointments/{appointmentId}/complete")
+    ResponseEntity<AppointmentQueries.Appointment> complete(@RequestHeader(value = "Authorization", required = false) String auth, @RequestHeader(value = "Idempotency-Key", required = false) String key, @PathVariable String appointmentId) {
+        var actor = actors.require(auth);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(completions.complete(actor, parseId(appointmentId), validateKey(key)));
     }
     private ResponseEntity<AppointmentQueries.Appointment> perform(String auth, String key, String value, String action, String reason) {
         var actor = actors.require(auth);
