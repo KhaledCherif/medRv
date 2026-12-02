@@ -40,4 +40,4 @@ Set-Location backend/api-gateway
 mvn spring-boot:run
 ```
 
-In a third terminal run `npm run start:auth-integration` from `frontend/medirdv-angular` and open `http://localhost:4200`. Keep credentials and email links private. The previously recorded real Gmail test called Auth directly; an end-to-end test through Gateway and the browser is still needed.
+In a third terminal run `npm run start:auth-integration` from `frontend/medirdv-angular` and open `http://localhost:4200`. Keep credentials and email links private. On 2 December 2026 local HTTP checks through the Angular dev proxy, Gateway and real Auth verified unknown-account handling, sign-in with a Gmail link, current-user, MFA status, logout, session revocation and one-time link reuse. These HTTP checks did not exercise the browser UI or real MFA enrollment.
