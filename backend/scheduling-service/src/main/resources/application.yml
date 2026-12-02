@@ -7,6 +7,10 @@ spring:
     password: ${SCHEDULING_DB_PASSWORD:}
 scheduling:
   profile-url: ${SCHEDULING_PROFILE_URL:http://localhost:8082}
+  grpc:
+    enabled: ${SCHEDULING_GRPC_ENABLED:false}
+    port: ${SCHEDULING_GRPC_PORT:9093}
+    secret: ${SCHEDULING_GRPC_SECRET:}
 server:
   port: ${SCHEDULING_PORT:8083}
 management:
