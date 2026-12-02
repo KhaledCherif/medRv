@@ -11,6 +11,8 @@ scheduling:
     enabled: ${SCHEDULING_GRPC_ENABLED:false}
     port: ${SCHEDULING_GRPC_PORT:9093}
     secret: ${SCHEDULING_GRPC_SECRET:}
+    tls-keystore: ${SCHEDULING_GRPC_TLS_KEYSTORE:}
+    tls-password: ${SCHEDULING_GRPC_TLS_PASSWORD:}
 server:
   port: ${SCHEDULING_PORT:8083}
 management:

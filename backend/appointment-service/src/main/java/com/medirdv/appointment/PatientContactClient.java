@@ -25,7 +25,7 @@ class PatientContactClient {
     Contact get(UUID appointmentId, UUID patientId) {
         try {
             URI base = URI.create(url);
-            if (!"http".equals(base.getScheme()) || !("localhost".equals(base.getHost()) || "127.0.0.1".equals(base.getHost()) || "[::1]".equals(base.getHost())) || secret.getBytes(StandardCharsets.UTF_8).length < 32) throw new IllegalStateException();
+            if (!("https".equals(base.getScheme()) || ("http".equals(base.getScheme()) && ("localhost".equals(base.getHost()) || "127.0.0.1".equals(base.getHost()) || "[::1]".equals(base.getHost())))) || secret.getBytes(StandardCharsets.UTF_8).length < 32) throw new IllegalStateException();
             var result = client.get().uri(url + "/api/v1/internal/patients/" + patientId + "/display-name").header("Authorization", "Bearer " + secret).retrieve().body(ProfileContact.class);
             if (result == null || result.displayName() == null || result.displayName().isBlank()) throw new IllegalStateException();
             return new Contact(appointmentId, result.displayName(), result.phone());

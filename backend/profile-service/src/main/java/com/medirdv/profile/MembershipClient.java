@@ -26,7 +26,7 @@ class MembershipClient {
     void verify(UUID patientId, String number) {
         try {
             URI uri = URI.create(endpoint);
-            if (!"http".equals(uri.getScheme()) || !("localhost".equals(uri.getHost()) || "127.0.0.1".equals(uri.getHost()) || "[::1]".equals(uri.getHost())) || secret.length() < 32) throw new IllegalStateException();
+            if (!("https".equals(uri.getScheme()) || ("http".equals(uri.getScheme()) && ("localhost".equals(uri.getHost()) || "127.0.0.1".equals(uri.getHost()) || "[::1]".equals(uri.getHost())))) || secret.length() < 32) throw new IllegalStateException();
             String body = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:i=\"urn:medirdv:insurance-service:v1\"><s:Body><i:CheckMembershipRequest><i:requestId>" + UUID.randomUUID() + "</i:requestId><i:caller><i:callerId>profile-service</i:callerId><i:callerRole>PROFILE</i:callerRole></i:caller><i:patientId>" + patientId + "</i:patientId><i:memberNumber>" + escape(number) + "</i:memberNumber></i:CheckMembershipRequest></s:Body></s:Envelope>";
             var req = HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(3)).header("Content-Type", "text/xml; charset=utf-8").header("SOAPAction", "urn:medirdv:insurance-service:v1/CheckMembership").header("X-Service-Secret", secret).POST(HttpRequest.BodyPublishers.ofString(body)).build();
             var response = client.send(req, HttpResponse.BodyHandlers.ofString());

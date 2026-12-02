@@ -22,7 +22,7 @@ class PatientContactController {
     @GetMapping("/api/v1/internal/patients/{patientId}/display-name")
     ResponseEntity<?> contact(@PathVariable UUID patientId, @RequestHeader(value = "Authorization", required = false) String authorization, HttpServletRequest request) {
         try {
-            if (!InetAddress.getByName(request.getRemoteAddr()).isLoopbackAddress() || secret.getBytes(StandardCharsets.UTF_8).length < 32 || authorization == null ||
+            if ((!request.isSecure() && !InetAddress.getByName(request.getRemoteAddr()).isLoopbackAddress()) || secret.getBytes(StandardCharsets.UTF_8).length < 32 || authorization == null ||
                     !MessageDigest.isEqual(("Bearer " + secret).getBytes(StandardCharsets.UTF_8), authorization.getBytes(StandardCharsets.UTF_8)))
                 return error(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED");
         } catch (Exception ex) { return error(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED"); }
