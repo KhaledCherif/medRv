@@ -19,17 +19,15 @@ class AvailabilityController {
     AvailabilityController(JdbcTemplate jdbc) { this.jdbc = jdbc; }
 
     @GetMapping("/api/v1/doctors/{doctorId}/slots")
-    List<ScheduleService.Slot> available(@PathVariable String doctorId, @RequestParam(required = false) String from, @RequestParam(required = false) String to) {
+    List<AvailableSlot> available(@PathVariable String doctorId, @RequestParam(required = false) String from, @RequestParam(required = false) String to) {
         UUID id = doctorId(doctorId);
         Instant start = instant(from), end = instant(to);
         if (!start.isBefore(end)) throw invalid();
-        return jdbc.query("SELECT slot_id, start_at, end_at, status FROM slots WHERE doctor_id = ? AND status = 'FREE' AND start_at >= ? AND start_at < ? AND start_at > ? ORDER BY start_at, slot_id",
-                (rs, row) -> new ScheduleService.Slot(rs.getObject(1, UUID.class), id, rs.getTimestamp(2).toInstant(), rs.getTimestamp(3).toInstant(), rs.getString(4)),
+        return jdbc.query("SELECT s.slot_id, s.start_at, s.end_at, s.status, sc.timezone FROM slots s JOIN schedules sc ON sc.schedule_id = s.schedule_id WHERE s.doctor_id = ? AND s.status = 'FREE' AND s.start_at >= ? AND s.start_at < ? AND s.start_at > ? ORDER BY s.start_at, s.slot_id",
+                (rs, row) -> new AvailableSlot(rs.getObject(1, UUID.class), id, rs.getTimestamp(2).toInstant(), rs.getTimestamp(3).toInstant(), rs.getString(4), rs.getString(5)),
                 id, Timestamp.from(start), Timestamp.from(end), Timestamp.from(clock.instant()));
     }
-    String timezone(UUID slotId) {
-        return jdbc.queryForObject("SELECT schedules.timezone FROM slots JOIN schedules ON schedules.schedule_id = slots.schedule_id WHERE slots.slot_id = ?", String.class, slotId);
-    }
+    record AvailableSlot(UUID slotId, UUID doctorId, Instant startAt, Instant endAt, String status, String timezone) {}
     private UUID doctorId(String value) {
         try { UUID id = UUID.fromString(value); if (!id.toString().equalsIgnoreCase(value)) throw new IllegalArgumentException(); return id; }
         catch (IllegalArgumentException ex) { throw invalid(); }

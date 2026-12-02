@@ -43,7 +43,8 @@ class AvailabilityIntegrationTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].startAt").value("2035-01-01T09:00:00Z"))
                 .andExpect(jsonPath("$[1].startAt").value("2035-01-01T09:30:00Z"))
-                .andExpect(jsonPath("$[0].status").value("FREE"));
+                .andExpect(jsonPath("$[0].status").value("FREE"))
+                .andExpect(jsonPath("$[0].timezone").value("UTC"));
         mvc.perform(get(path()).param("from", "2000-01-01T00:00:00Z").param("to", "2000-01-02T00:00:00Z"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
         mvc.perform(get("/api/v1/doctors/00000000-0000-0000-0000-000000000099/slots").param("from", "2035-01-01T09:00:00Z").param("to", "2035-01-01T10:00:00Z"))

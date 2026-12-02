@@ -141,6 +141,7 @@ components:
         startAt: { type: string, format: date-time }
         endAt: { type: string, format: date-time }
         status: { type: string, enum: [FREE] }
+        timezone: { type: string, description: IANA time zone of the schedule containing this slot; required by integrated booking clients to derive the service date. }
     ManagedSlot:
       type: object
       required: [slotId, doctorId, startAt, endAt, status]

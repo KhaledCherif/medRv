@@ -18,7 +18,7 @@ class SchedulingGrpcService extends SchedulingServiceGrpc.SchedulingServiceImplB
             var slots = availability.available(request.getDoctorId(), request.getFrom(), request.getTo());
             var response = GetAvailableSlotsResponse.newBuilder();
             for (var slot : slots) response.addSlots(Slot.newBuilder().setSlotId(slot.slotId().toString()).setDoctorId(slot.doctorId().toString())
-                    .setStartAt(slot.startAt().toString()).setEndAt(slot.endAt().toString()).setStatus(SlotStatus.SLOT_STATUS_FREE).setTimezone(availability.timezone(slot.slotId())));
+                    .setStartAt(slot.startAt().toString()).setEndAt(slot.endAt().toString()).setStatus(SlotStatus.SLOT_STATUS_FREE).setTimezone(slot.timezone()));
             return response.build();
         });
     }
