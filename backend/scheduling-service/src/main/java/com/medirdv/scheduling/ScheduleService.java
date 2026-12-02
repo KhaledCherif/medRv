@@ -22,21 +22,58 @@ class ScheduleService {
     @Transactional
     Schedule create(UUID doctorId, JsonNode body) {
         Input input = validate(body);
-        jdbc.update("INSERT INTO schedule_doctor_locks (doctor_id) VALUES (?) ON CONFLICT DO NOTHING", doctorId);
-        jdbc.queryForObject("SELECT doctor_id FROM schedule_doctor_locks WHERE doctor_id = ? FOR UPDATE", UUID.class, doctorId);
-        for (Interval interval : input.slots()) {
-            Integer overlaps = jdbc.queryForObject("SELECT COUNT(*) FROM slots WHERE doctor_id = ? AND start_at < ? AND end_at > ?", Integer.class, doctorId, Timestamp.from(interval.end()), Timestamp.from(interval.start()));
-            if (overlaps != null && overlaps > 0) throw conflict();
-        }
+        lockDoctor(doctorId);
+        checkOverlaps(doctorId, null, input.slots());
         UUID scheduleId = UUID.randomUUID();
         jdbc.update("INSERT INTO schedules (schedule_id, doctor_id, timezone) VALUES (?, ?, ?)", scheduleId, doctorId, input.timezone());
+        return new Schedule(scheduleId, doctorId, input.timezone(), insertSlots(scheduleId, doctorId, input.slots()));
+    }
+
+    @Transactional
+    Schedule update(UUID doctorId, UUID scheduleId, JsonNode body) {
+        Input input = validate(body);
+        lockDoctor(doctorId);
+        requireEditable(doctorId, scheduleId);
+        checkOverlaps(doctorId, scheduleId, input.slots());
+        jdbc.update("UPDATE schedules SET timezone = ? WHERE schedule_id = ? AND doctor_id = ?", input.timezone(), scheduleId, doctorId);
+        jdbc.update("DELETE FROM slots WHERE schedule_id = ?", scheduleId);
+        return new Schedule(scheduleId, doctorId, input.timezone(), insertSlots(scheduleId, doctorId, input.slots()));
+    }
+
+    @Transactional
+    void delete(UUID doctorId, UUID scheduleId) {
+        lockDoctor(doctorId);
+        requireEditable(doctorId, scheduleId);
+        jdbc.update("DELETE FROM slots WHERE schedule_id = ?", scheduleId);
+        jdbc.update("DELETE FROM schedules WHERE schedule_id = ? AND doctor_id = ?", scheduleId, doctorId);
+    }
+
+    private void lockDoctor(UUID doctorId) {
+        jdbc.update("INSERT INTO schedule_doctor_locks (doctor_id) VALUES (?) ON CONFLICT DO NOTHING", doctorId);
+        jdbc.queryForObject("SELECT doctor_id FROM schedule_doctor_locks WHERE doctor_id = ? FOR UPDATE", UUID.class, doctorId);
+    }
+    private void requireEditable(UUID doctorId, UUID scheduleId) {
+        Integer exists = jdbc.queryForObject("SELECT COUNT(*) FROM schedules WHERE schedule_id = ? AND doctor_id = ?", Integer.class, scheduleId, doctorId);
+        if (exists == null || exists == 0) throw new ScheduleException(HttpStatus.NOT_FOUND, "SCHEDULE_NOT_FOUND", "Schedule not found.");
+        Integer committed = jdbc.queryForObject("SELECT COUNT(*) FROM slots WHERE schedule_id = ? AND status <> 'FREE'", Integer.class, scheduleId);
+        if (committed != null && committed > 0) throw new ScheduleException(HttpStatus.CONFLICT, "SCHEDULE_COMMITTED", "Schedule contains pending or booked slots.");
+    }
+    private void checkOverlaps(UUID doctorId, UUID excludedSchedule, List<Interval> intervals) {
+        for (Interval interval : intervals) {
+            Integer overlaps = excludedSchedule == null
+                    ? jdbc.queryForObject("SELECT COUNT(*) FROM slots WHERE doctor_id = ? AND start_at < ? AND end_at > ?", Integer.class, doctorId, Timestamp.from(interval.end()), Timestamp.from(interval.start()))
+                    : jdbc.queryForObject("SELECT COUNT(*) FROM slots WHERE doctor_id = ? AND schedule_id <> ? AND start_at < ? AND end_at > ?", Integer.class, doctorId, excludedSchedule, Timestamp.from(interval.end()), Timestamp.from(interval.start()));
+            if (overlaps != null && overlaps > 0) throw conflict();
+        }
+    }
+    private List<Slot> insertSlots(UUID scheduleId, UUID doctorId, List<Interval> intervals) {
         List<Slot> slots = new ArrayList<>();
-        for (Interval interval : input.slots()) {
+        for (Interval interval : intervals) {
             UUID slotId = UUID.randomUUID();
             jdbc.update("INSERT INTO slots (slot_id, schedule_id, doctor_id, start_at, end_at, status) VALUES (?, ?, ?, ?, ?, 'FREE')", slotId, scheduleId, doctorId, Timestamp.from(interval.start()), Timestamp.from(interval.end()));
             slots.add(new Slot(slotId, doctorId, interval.start(), interval.end(), "FREE"));
         }
-        return new Schedule(scheduleId, doctorId, input.timezone(), slots);
+        return slots;
     }
 
     List<Schedule> list(UUID doctorId) {
