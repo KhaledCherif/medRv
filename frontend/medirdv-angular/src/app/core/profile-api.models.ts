@@ -42,6 +42,7 @@ export interface PatientProfile {
   firstName: string;
   lastName: string;
   phone?: string;
+  insuranceNumber?: string;
 }
 
 export interface PatientProfileInput {

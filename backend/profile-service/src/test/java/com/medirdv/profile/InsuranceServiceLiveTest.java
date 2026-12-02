@@ -33,7 +33,7 @@ class InsuranceServiceLiveTest {
         UUID patient = UUID.randomUUID();
         when(identity.requirePatient("Bearer live-test")).thenReturn(patient);
         mvc.perform(put("/api/v1/patients/me").header("Authorization", "Bearer live-test").contentType("application/json").content("{\"firstName\":\"Test\",\"lastName\":\"Patient\",\"insuranceNumber\":\"DEMO-ACTIVE\"}"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.insuranceNumber").doesNotExist());
+                .andExpect(status().isOk()).andExpect(jsonPath("$.insuranceNumber").value("DEMO-ACTIVE"));
         String ciphertext = jdbc.queryForObject("SELECT insurance_number_encrypted FROM patient_profiles WHERE patient_id = ?", String.class, patient);
         assertNotNull(ciphertext); assertFalse(ciphertext.contains("DEMO-ACTIVE"));
         mvc.perform(patch("/api/v1/patients/me").header("Authorization", "Bearer live-test").contentType("application/json").content("{\"firstName\":\"Changed\",\"insuranceNumber\":\"DEMO-INACTIVE\"}"))

@@ -2,7 +2,7 @@
 
 This service simulates the insurer itself; there is no downstream mock. The implemented SOAP operation is `CheckMembership` in `contracts/soap/insurance`. Eligibility checks and declaration operations remain future work. Profile authenticates patients and sends the patient ID and supplied member number; the shared secret authenticates Profile. Insurance does not expose a REST business API or access Profile's database.
 
-Requires Java 17 and Maven. Configure a unique `INSURANCE_SHARED_SECRET` of at least 32 characters in an ignored local environment file and supply the same value to Profile. Optionally configure comma-separated `INSURANCE_ACTIVE_MEMBERS` and `INSURANCE_INACTIVE_MEMBERS`; defaults are the synthetic examples `DEMO-ACTIVE` and `DEMO-INACTIVE`. Other values produce `NOT_FOUND`. Use synthetic data only. Set `INSURANCE_PORT` to change the default 8088.
+Requires Java 17 and Maven. Configure a unique `INSURANCE_SHARED_SECRET` of at least 32 characters in an ignored local environment file and supply the same value to Profile. Optionally configure comma-separated `INSURANCE_ACTIVE_MEMBERS` and `INSURANCE_INACTIVE_MEMBERS`; defaults are the synthetic active examples `DEMO-ACTIVE` and `DEMO-SECOND`, and inactive example `DEMO-INACTIVE`. Other values produce `NOT_FOUND`. Use synthetic data only. Set `INSURANCE_PORT` to change the default 8088.
 
 Run `mvn test` and `mvn spring-boot:run` from this directory. The SOAP endpoint binds to `127.0.0.1`, and the Profile client allows loopback HTTP only. The secret and patient data travel over unencrypted HTTP: this setup is strictly for local development. Cross-host/container use requires an agreed encrypted service-to-service transport and must not reuse this localhost setup.
 

@@ -34,13 +34,14 @@ export class PatientProfileService {
     if (input.insuranceNumber === 'DEMO-INACTIVE') return this.failure(422, 'MEMBERSHIP_INACTIVE');
     if (input.insuranceNumber === 'DEMO-UNKNOWN') return this.failure(422, 'MEMBERSHIP_NOT_FOUND');
     if (input.insuranceNumber === 'DEMO-UNAVAILABLE') return this.failure(503, 'SERVICE_UNAVAILABLE');
-    if (input.insuranceNumber && input.insuranceNumber !== 'DEMO-ACTIVE') return this.failure(422, 'MEMBERSHIP_NOT_FOUND');
+    if (input.insuranceNumber && !['DEMO-ACTIVE', 'DEMO-SECOND'].includes(input.insuranceNumber)) return this.failure(422, 'MEMBERSHIP_NOT_FOUND');
     const previous = this.profiles.get(session.userId);
     const profile: PatientProfile = {
       patientId: session.userId,
       firstName: input.firstName ?? previous?.firstName ?? '',
       lastName: input.lastName ?? previous?.lastName ?? '',
-      phone: input.phone ?? previous?.phone
+      phone: input.phone ?? previous?.phone,
+      insuranceNumber: input.insuranceNumber ?? previous?.insuranceNumber
     };
     this.profiles.set(session.userId, profile);
     return of({ ...profile });

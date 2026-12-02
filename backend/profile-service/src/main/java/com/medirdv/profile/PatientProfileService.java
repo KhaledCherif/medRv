@@ -21,8 +21,8 @@ class PatientProfileService {
     PatientProfileService(JdbcTemplate jdbc, MembershipClient membership, InsuranceNumberEncryption encryption) { this.jdbc = jdbc; this.membership = membership; this.encryption = encryption; }
 
     PatientProfile get(UUID id) {
-        return jdbc.query("SELECT first_name, last_name, phone FROM patient_profiles WHERE patient_id = ?",
-                (rs, row) -> new PatientProfile(id, rs.getString(1), rs.getString(2), rs.getString(3)), id)
+        return jdbc.query("SELECT first_name, last_name, phone, insurance_number_encrypted FROM patient_profiles WHERE patient_id = ?",
+                (rs, row) -> new PatientProfile(id, rs.getString(1), rs.getString(2), rs.getString(3), encryption.decrypt(rs.getString(4))), id)
                 .stream().findFirst().orElseThrow(() -> new ProfileException(HttpStatus.NOT_FOUND, "PROFILE_NOT_FOUND", "Patient profile not found."));
     }
 
@@ -46,7 +46,7 @@ class PatientProfileService {
         if (rows.isEmpty()) jdbc.update("INSERT INTO patient_profiles (patient_id, first_name, last_name, phone, date_of_birth, address, insurance_number_encrypted) VALUES (?, ?, ?, ?, ?, ?, ?)", id, first, last, phone, birth, address, encryptedInsurance);
         else if (encryptedInsurance != null) jdbc.update("UPDATE patient_profiles SET first_name = ?, last_name = ?, phone = ?, date_of_birth = ?, address = ?, insurance_number_encrypted = ? WHERE patient_id = ?", first, last, phone, birth, address, encryptedInsurance, id);
         else jdbc.update("UPDATE patient_profiles SET first_name = ?, last_name = ?, phone = ?, date_of_birth = ?, address = ? WHERE patient_id = ?", first, last, phone, birth, address, id);
-        return new PatientProfile(id, first, last, phone);
+        return get(id);
     }
 
     private void validate(JsonNode body, boolean replace) {
@@ -67,5 +67,5 @@ class PatientProfileService {
     private ProfileException invalid() { return new ProfileException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Invalid profile data."); }
     record Stored(String first, String last, String phone, LocalDate birth, String address) {}
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    record PatientProfile(UUID patientId, String firstName, String lastName, String phone) {}
+    record PatientProfile(UUID patientId, String firstName, String lastName, String phone, String insuranceNumber) {}
 }

@@ -32,14 +32,23 @@ describe('PatientProfileComponent', () => {
     expect(component.isNew).toBeFalse();
   });
 
-  it('only sends changed fields and does not resend the write-only insurance number', () => {
-    service.get.and.returnValue(of(profile));
-    service.update.and.returnValue(of({ ...profile, phone: '456' }));
+  it('shows the saved number and does not resend it when unchanged', () => {
+    service.get.and.returnValue(of({ ...profile, insuranceNumber: 'DEMO-ACTIVE' }));
+    service.update.and.returnValue(of({ ...profile, phone: '456', insuranceNumber: 'DEMO-ACTIVE' }));
     component.load();
+    expect(component.form.controls.insuranceNumber.value).toBe('DEMO-ACTIVE');
     component.form.patchValue({ phone: '456' });
     component.save();
     expect(service.update.calls.mostRecent().args[1]).toEqual({ phone: '456' });
-    expect(component.form.controls.insuranceNumber.value).toBe('');
+    expect(component.form.controls.insuranceNumber.value).toBe('DEMO-ACTIVE');
+  });
+
+  it('sends a replacement number for verification', () => {
+    service.get.and.returnValue(of({ ...profile, insuranceNumber: 'DEMO-ACTIVE' }));
+    service.update.and.returnValue(of({ ...profile, insuranceNumber: 'NEW-ACTIVE' }));
+    component.load(); component.form.patchValue({ insuranceNumber: 'NEW-ACTIVE' }); component.save();
+    expect(service.update.calls.mostRecent().args[1]).toEqual({ insuranceNumber: 'NEW-ACTIVE' });
+    expect(component.form.controls.insuranceNumber.value).toBe('NEW-ACTIVE');
   });
 
   it('explains failed insurance checks and lets the patient save other fields separately', () => {

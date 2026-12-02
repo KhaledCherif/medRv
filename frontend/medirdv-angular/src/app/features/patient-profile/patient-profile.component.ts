@@ -56,14 +56,14 @@ export class PatientProfileComponent implements OnInit {
     const phone = values.phone.trim();
     if (phone || (!this.isNew && this.profile?.phone)) input.phone = phone;
     const insurance = values.insuranceNumber.trim();
-    if (insurance) input.insuranceNumber = insurance;
+    if (insurance && (this.isNew || insurance !== this.profile?.insuranceNumber)) input.insuranceNumber = insurance;
     const patch: PatientProfilePatch = {};
     if (!this.isNew && this.profile) {
       if (input.firstName !== this.profile.firstName) patch.firstName = input.firstName;
       if (input.lastName !== this.profile.lastName) patch.lastName = input.lastName;
       if (input.phone !== undefined && input.phone !== (this.profile.phone ?? '')) patch.phone = input.phone;
-      if (insurance) patch.insuranceNumber = insurance;
-      if (!Object.keys(patch).length) { this.success = true; return; }
+      if (input.insuranceNumber) patch.insuranceNumber = input.insuranceNumber;
+      if (!Object.keys(patch).length) { this.setForm(this.profile); this.success = true; return; }
     }
     this.saving = true;
     const request = this.isNew ? this.profiles.create(session, input) : this.profiles.update(session, patch);
@@ -82,7 +82,7 @@ export class PatientProfileComponent implements OnInit {
   }
 
   private setForm(profile: PatientProfile): void {
-    this.form.setValue({ firstName: profile.firstName, lastName: profile.lastName, phone: profile.phone ?? '', insuranceNumber: '' });
+    this.form.setValue({ firstName: profile.firstName, lastName: profile.lastName, phone: profile.phone ?? '', insuranceNumber: profile.insuranceNumber ?? '' });
     this.form.markAsPristine();
   }
 

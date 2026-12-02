@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: mediRdv Profile Service API
   version: 1.0.0
-  description: Patient and doctor profiles, doctor discovery, and specialties. Insurance numbers are write-only and never returned in profile responses.
+  description: Patient and doctor profiles, doctor discovery, and specialties. A patient's insurance number is returned only in their authenticated own-profile response.
 servers:
   - url: /
 tags:
@@ -113,7 +113,7 @@ paths:
       security: [{ bearerAuth: [] }]
       responses:
         '200':
-          description: Authenticated patient's profile. Insurance fields are omitted.
+          description: Authenticated patient's own profile, including the saved insurance number when present. Sensitive response; do not cache.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/PatientProfile' }
@@ -124,6 +124,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
+        '503': { $ref: '#/components/responses/ErrorResponse' }
     put:
       tags: [Patients]
       operationId: upsertOwnPatientProfile
@@ -165,7 +166,7 @@ paths:
             schema: { $ref: '#/components/schemas/PatientProfilePatch' }
       responses:
         '200':
-          description: Updated patient profile, without insurance number.
+          description: Updated authenticated patient's profile, including the saved insurance number when present.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/PatientProfile' }
@@ -241,6 +242,7 @@ components:
         firstName: { type: string }
         lastName: { type: string }
         phone: { type: string }
+        insuranceNumber: { type: string, description: Sensitive number visible only to the authenticated patient who owns this profile. }
     PatientProfileInput:
       type: object
       required: [firstName, lastName]
@@ -250,7 +252,7 @@ components:
         phone: { type: string, maxLength: 40 }
         dateOfBirth: { type: string, format: date, description: Collect only if approved as necessary. }
         address: { type: string, maxLength: 500, description: Collect only fields required by approved workflows. }
-        insuranceNumber: { type: string, minLength: 1, maxLength: 100, writeOnly: true, description: Sensitive; verify membership before saving and never return this value. }
+        insuranceNumber: { type: string, minLength: 1, maxLength: 100, description: Sensitive; verify membership before saving. }
     PatientProfilePatch:
       type: object
       minProperties: 1
@@ -261,7 +263,7 @@ components:
         phone: { type: string, maxLength: 40 }
         dateOfBirth: { type: string, format: date, description: Collect only if approved as necessary. }
         address: { type: string, maxLength: 500, description: Collect only fields required by approved workflows. }
-        insuranceNumber: { type: string, minLength: 1, maxLength: 100, writeOnly: true, description: Sensitive; verify membership before saving and never return this value. }
+        insuranceNumber: { type: string, minLength: 1, maxLength: 100, description: Sensitive; verify membership before saving. }
     SpecialtyRef:
       type: object
       required: [specialtyId, name]

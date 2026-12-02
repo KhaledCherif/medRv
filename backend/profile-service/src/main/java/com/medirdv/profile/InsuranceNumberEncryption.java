@@ -25,4 +25,17 @@ class InsuranceNumberEncryption {
             return Base64.getEncoder().encodeToString(nonce) + ":" + Base64.getEncoder().encodeToString(cipher.doFinal(value.getBytes(StandardCharsets.UTF_8)));
         } catch (Exception ex) { throw new ProfileException(HttpStatus.SERVICE_UNAVAILABLE, "MEMBERSHIP_VERIFICATION_UNAVAILABLE", "Insurance storage is temporarily unavailable."); }
     }
+    String decrypt(String stored) {
+        if (stored == null) return null;
+        try {
+            byte[] bytes = Base64.getDecoder().decode(key);
+            String[] parts = stored.split(":", -1);
+            if (bytes.length != 32 || parts.length != 2) throw new IllegalArgumentException();
+            byte[] nonce = Base64.getDecoder().decode(parts[0]);
+            if (nonce.length != 12) throw new IllegalArgumentException();
+            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(Cipher.DECRYPT_MODE, new SecretKeySpec(bytes, "AES"), new GCMParameterSpec(128, nonce));
+            return new String(cipher.doFinal(Base64.getDecoder().decode(parts[1])), StandardCharsets.UTF_8);
+        } catch (Exception ex) { throw new ProfileException(HttpStatus.SERVICE_UNAVAILABLE, "PROFILE_DATA_UNAVAILABLE", "Profile data is temporarily unavailable."); }
+    }
 }

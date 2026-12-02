@@ -3,7 +3,7 @@ server:
   port: ${INSURANCE_PORT:8088}
 insurance:
   shared-secret: ${INSURANCE_SHARED_SECRET:}
-  active-members: ${INSURANCE_ACTIVE_MEMBERS:DEMO-ACTIVE}
+  active-members: ${INSURANCE_ACTIVE_MEMBERS:DEMO-ACTIVE,DEMO-SECOND}
   inactive-members: ${INSURANCE_INACTIVE_MEMBERS:DEMO-INACTIVE}
 logging:
   level:

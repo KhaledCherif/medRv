@@ -46,7 +46,7 @@ After synthetic patient or doctor sign-in, visit `/account/security` or select *
 
 ## Patient profile demo
 
-After sign-in, a missing patient profile prompts setup at `/patient/profile`. In synthetic mode profiles live only in Angular memory; use `DEMO-ACTIVE`, `DEMO-INACTIVE`, `DEMO-UNKNOWN`, or `DEMO-UNAVAILABLE` to demonstrate insurance outcomes. In profile-integration mode, Profile stores patient data through Gateway and verifies a submitted insurance number through the configured local Insurance SOAP service. Insurance uses `DEMO-ACTIVE`, `DEMO-INACTIVE`, and any unknown number such as `DEMO-MISSING`; an unavailable service returns an error and saves none of the request. The number is write-only and must be entered again for the separate booking eligibility request under the current Appointment contract.
+After sign-in, a missing patient profile prompts setup at `/patient/profile`. In synthetic mode profiles live only in Angular memory; use `DEMO-ACTIVE`, `DEMO-INACTIVE`, `DEMO-UNKNOWN`, or `DEMO-UNAVAILABLE` to demonstrate insurance outcomes. In profile-integration mode, Profile stores patient data through Gateway and verifies a submitted insurance number through the configured local Insurance SOAP service. Insurance uses `DEMO-ACTIVE`, `DEMO-INACTIVE`, and any unknown number such as `DEMO-MISSING`; an unavailable service returns an error and saves none of the request. The saved number is visible and editable in the patient's own profile. Booking eligibility remains a separate workflow under the Appointment contract.
 
 ## Doctor dashboard demo
 

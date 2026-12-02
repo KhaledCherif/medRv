@@ -64,12 +64,14 @@ class PatientProfileIntegrationTest {
     @Test
     void savesVerifiedInsuranceEncryptedAndPreservesIt() throws Exception {
         mvc.perform(put("/api/v1/patients/me").header("Authorization", "Bearer patient").contentType("application/json").content("{\"firstName\":\"Sam\",\"lastName\":\"Test\",\"insuranceNumber\":\"DEMO-ACTIVE\"}"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.insuranceNumber").doesNotExist());
+                .andExpect(status().isOk()).andExpect(jsonPath("$.insuranceNumber").value("DEMO-ACTIVE"));
         String stored = jdbc.queryForObject("SELECT insurance_number_encrypted FROM patient_profiles WHERE patient_id = ?", String.class, PATIENT);
         org.junit.jupiter.api.Assertions.assertNotNull(stored);
         org.junit.jupiter.api.Assertions.assertFalse(stored.contains("DEMO-ACTIVE"));
         mvc.perform(patch("/api/v1/patients/me").header("Authorization", "Bearer patient").contentType("application/json").content("{\"firstName\":\"Alex\"}")).andExpect(status().isOk());
         org.junit.jupiter.api.Assertions.assertEquals(stored, jdbc.queryForObject("SELECT insurance_number_encrypted FROM patient_profiles WHERE patient_id = ?", String.class, PATIENT));
+        mvc.perform(get("/api/v1/patients/me").header("Authorization", "Bearer patient")).andExpect(header().string("Cache-Control", "no-store")).andExpect(jsonPath("$.insuranceNumber").value("DEMO-ACTIVE"));
+        mvc.perform(get("/api/v1/patients/me").header("Authorization", "Bearer other")).andExpect(status().isNotFound());
         doThrow(new ProfileException(HttpStatus.UNPROCESSABLE_ENTITY, "MEMBERSHIP_INACTIVE", "Inactive")).when(membership).verify(any(), anyString());
         mvc.perform(patch("/api/v1/patients/me").header("Authorization", "Bearer patient").contentType("application/json").content("{\"firstName\":\"Changed\",\"insuranceNumber\":\"DEMO-INACTIVE\"}")).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("MEMBERSHIP_INACTIVE"));
         mvc.perform(get("/api/v1/patients/me").header("Authorization", "Bearer patient")).andExpect(jsonPath("$.firstName").value("Alex"));
