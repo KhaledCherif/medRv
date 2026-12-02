@@ -3,10 +3,11 @@ import { Injectable } from '@angular/core';
 import { Observable, of, throwError } from 'rxjs';
 import { TokenResponse } from './auth-api.models';
 import { PatientProfile, PatientProfileInput, PatientProfilePatch } from './profile-api.models';
+import { environment } from '../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class PatientProfileService {
-  private readonly useMockData = true;
+  private readonly useMockData = environment.useMockProfile;
   private readonly profiles = new Map<string, PatientProfile>();
   private readonly url = '/api/v1/patients/me';
 

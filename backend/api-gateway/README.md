@@ -1,6 +1,6 @@
 # API Gateway: Auth integration
 
-This initial Gateway routes the reviewed Auth REST endpoints. Protected Auth routes check the current session with Auth and fail closed if Auth is unavailable. No other service routes are implemented yet.
+This Gateway routes the reviewed Auth REST endpoints and GET, PUT and PATCH `/api/v1/patients/me` to Profile. Protected routes check the current session with Auth and fail closed if Auth is unavailable. Profile independently checks the patient role and session. Other service routes are not implemented yet.
 
 Run `mvn test` and `mvn spring-boot:run`. The default port is 8080; configure `GATEWAY_PORT` and `GATEWAY_AUTH_URL` (default `http://localhost:8081`) as needed. For a local integration, set `SERVER_ADDRESS=127.0.0.1`, `GATEWAY_PORT=18080`, and `GATEWAY_AUTH_URL=http://127.0.0.1:18081`. Never expose Auth directly to untrusted clients in a deployment.
 
@@ -9,6 +9,8 @@ The gateway applies an in-memory limit of 60 requests per minute per immediate p
 For protected Auth operations the Gateway calls `/api/v1/auth/me` with the bearer token before forwarding. A revoked or invalid session is rejected, and an Auth failure returns 503. `/me` itself is forwarded directly to Auth for validation. Logout does not interrupt requests already in flight. Additional service routes must enforce the same revocation-aware check and role/ownership requirements when implemented; a JWT signature alone is insufficient.
 
 Use the frontend's `npm run start:auth-integration` to proxy Auth calls through this Gateway. This local mode uses real Auth only; all other frontend service data is synthetic. It is not an end-to-end implementation of the other services.
+
+For real patient profiles, set `GATEWAY_PROFILE_URL` (default `http://localhost:8082`) and use the separate `npm run start:profile-integration` frontend mode. See `backend/profile-service/README.md` for the isolated database and startup steps.
 
 For the local test setup described in the Auth README, start the isolated database first. In a PowerShell terminal at the repository root, load the ignored configuration and start Auth:
 

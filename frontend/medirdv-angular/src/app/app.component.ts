@@ -16,6 +16,7 @@ export class AppComponent {
   loggingOut = false;
   logoutWarning = '';
   readonly authIntegration = !environment.useMockAuth;
+  readonly profileIntegration = !environment.useMockProfile;
 
   constructor(public readonly router: Router, readonly session: SessionService, private readonly auth: AuthService, private readonly booking: BookingContextService) {}
 

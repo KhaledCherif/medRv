@@ -44,7 +44,7 @@ describe('PatientProfileComponent', () => {
 
   it('explains failed insurance checks and lets the patient save other fields separately', () => {
     service.get.and.returnValue(of(profile));
-    service.update.and.returnValues(throwError(() => new HttpErrorResponse({ status: 503 })), of({ ...profile, phone: '456' }));
+    service.update.and.returnValues(throwError(() => new HttpErrorResponse({ status: 503, error: { code: 'MEMBERSHIP_VERIFICATION_UNAVAILABLE' } })), of({ ...profile, phone: '456' }));
     component.load();
     component.form.patchValue({ phone: '456', insuranceNumber: 'DEMO-UNAVAILABLE' });
     component.save();

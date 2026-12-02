@@ -2,7 +2,7 @@
 
 The patient profile increment implements authenticated GET, PUT and PATCH `/api/v1/patients/me` using Profile-owned PostgreSQL data. It checks the bearer session and patient role through Auth's `/api/v1/auth/me`, so revoked sessions are rejected and Auth failures fail closed. Patient IDs come from Auth, never request data. Omitted fields are preserved; insurance numbers are never returned.
 
-Insurance SOAP is not implemented yet: submitting an insurance number returns 503 and saves none of that request. Doctor profiles, discovery and Gateway routing are also pending. The frontend continues to use synthetic Profile data until routing and integration are implemented. Do not expose this service directly to untrusted networks; protect service-to-service traffic in deployment.
+Insurance SOAP is not implemented yet: submitting an insurance number returns 503 and saves none of that request. Doctor profiles and discovery remain pending. The Gateway routes the patient endpoint, and the frontend's profile-integration mode uses it. Do not expose this service directly to untrusted networks; protect service-to-service traffic in deployment.
 
 Requires Java 17 and Maven. From this directory:
 
@@ -12,3 +12,29 @@ mvn spring-boot:run
 ```
 
 Configure `PROFILE_DB_URL` (default `jdbc:postgresql://localhost:5432/medirdv_profile`), `PROFILE_DB_USER`, `PROFILE_DB_PASSWORD`, and `PROFILE_AUTH_URL` (default `http://localhost:8081`). Create a separate Profile database before starting; Flyway applies its schema on startup. The default port is 8082; set `PROFILE_PORT` to override it. Check `http://localhost:8082/actuator/health`. Tests use an isolated in-memory database and do not require Auth or PostgreSQL.
+
+## Local Auth and patient Profile integration
+
+Use synthetic profile details. Prepare the ignored `.env.auth-integration` and start Auth and its database as described in the Auth and Gateway READMEs. Create an ignored `.env.profile-integration` in the repository root containing `PROFILE_TEST_DB_PASSWORD=<a unique local password>`; never commit it. From the repository root:
+
+```powershell
+docker compose --env-file .env.profile-integration -f backend/profile-service/compose.integration.yaml up -d --wait
+```
+
+In a separate PowerShell terminal at the repository root, start Profile:
+
+```powershell
+$line = Get-Content .env.profile-integration | Select-Object -First 1
+$env:PROFILE_DB_PASSWORD = $line.Substring($line.IndexOf('=') + 1)
+$env:PROFILE_DB_USER = 'medirdv_profile_test'
+$env:PROFILE_DB_URL = 'jdbc:postgresql://127.0.0.1:55433/medirdv_profile_integration'
+$env:PROFILE_AUTH_URL = 'http://127.0.0.1:18081'
+$env:PROFILE_PORT = '18082'
+$env:SERVER_ADDRESS = '127.0.0.1'
+Set-Location backend/profile-service
+mvn spring-boot:run
+```
+
+Start Gateway as in its README, also setting `$env:GATEWAY_PROFILE_URL = 'http://127.0.0.1:18082'`. In another terminal, from `frontend/medirdv-angular`, run `npm run start:profile-integration` and open `http://localhost:4200` in Firefox. Sign in as a patient, create or edit the profile without an insurance number, and refresh the page to verify persistence. Other frontend data remains synthetic. Changing the Profile database password after initialization does not change the existing volume's password.
+
+The local HTTP path Gateway → Profile → PostgreSQL was checked using synthetic Auth and profile data; real Auth and browser integration still require a separate end-to-end check.

@@ -75,7 +75,7 @@ export class PatientProfileComponent implements OnInit {
         const code = error.error?.code;
         if (error.status === 422 && code === 'MEMBERSHIP_NOT_FOUND') this.errorMessage = 'Numéro d’assurance introuvable. Aucune modification enregistrée ; vérifiez le numéro puis réessayez.';
         else if (error.status === 422 && code === 'MEMBERSHIP_INACTIVE') this.errorMessage = 'Cette assurance est inactive. Aucune modification enregistrée ; vérifiez votre situation puis réessayez.';
-        else if (error.status === 503 && insurance) this.errorMessage = 'La vérification de l’assurance est indisponible. Aucune modification enregistrée ; réessayez ou retirez le numéro pour enregistrer les autres informations.';
+        else if (error.status === 503 && insurance && (code === 'MEMBERSHIP_VERIFICATION_UNAVAILABLE' || code === 'SERVICE_UNAVAILABLE')) this.errorMessage = 'La vérification de l’assurance est indisponible. Aucune modification enregistrée ; réessayez ou retirez le numéro pour enregistrer les autres informations.';
         else this.errorMessage = 'Nous ne pouvons pas confirmer l’enregistrement. Rechargez votre profil pour vérifier vos informations.';
       }
     });

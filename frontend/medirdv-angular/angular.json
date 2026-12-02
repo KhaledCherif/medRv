@@ -56,6 +56,19 @@
               "sourceMap": true,
               "namedChunks": true
             },
+            "profile-integration": {
+              "buildOptimizer": false,
+              "optimization": false,
+              "vendorChunk": true,
+              "sourceMap": true,
+              "namedChunks": true,
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.profile-integration.ts"
+                }
+              ]
+            },
             "auth-integration": {
               "buildOptimizer": false,
               "optimization": false,
@@ -80,6 +93,10 @@
             },
             "development": {
               "browserTarget": "medirdv-angular:build:development"
+            },
+            "profile-integration": {
+              "browserTarget": "medirdv-angular:build:profile-integration",
+              "proxyConfig": "proxy.profile-integration.json"
             },
             "auth-integration": {
               "browserTarget": "medirdv-angular:build:auth-integration",

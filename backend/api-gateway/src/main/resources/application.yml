@@ -5,6 +5,7 @@ server:
   port: ${GATEWAY_PORT:8080}
 gateway:
   auth-url: ${GATEWAY_AUTH_URL:http://localhost:8081}
+  profile-url: ${GATEWAY_PROFILE_URL:http://localhost:8082}
 logging:
   level:
     org.springframework.web: INFO

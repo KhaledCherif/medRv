@@ -22,6 +22,8 @@ Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.
 
 For local Auth integration, start Auth on `127.0.0.1:18081` and the Gateway on `127.0.0.1:18080`, then run `npm run start:auth-integration`. Angular proxies Auth calls to the Gateway and displays a banner: profiles, appointments, notifications, and other services remain synthetic. The normal `npm start` continues to use synthetic Auth. Do not use this mixed mode as a production configuration. See `backend/api-gateway/README.md` and `backend/auth-service/README.md` for server setup.
 
+To also use real patient profiles, start Profile and its separate database, configure the Gateway's Profile URL, and run `npm run start:profile-integration`. See `backend/profile-service/README.md` for complete local steps. Doctor profiles, appointments and other features remain synthetic in this mode. Insurance membership verification remains unavailable.
+
 Auth uses synthetic responses by default (`AuthService.useMockData`). Login accepts a synthetic email except `unknown@example.test`, which demonstrates the account-not-found state. Open `/auth/verify-email?token=demo-verification` to demonstrate successful email verification; other nonempty tokens demonstrate the invalid-link state. These fixtures do not send email, create accounts, enforce token expiry or single use, or verify an actual account. The real verification flow posts the token to `/api/v1/auth/verify-email` through the Gateway. The verification email must link to this frontend route with the token query parameter.
 
 The verification page offers a resend form, also linked from registration. Real mode posts the email to `/api/v1/auth/verify-email/resend`; synthetic mode displays a generic success and sends no email. Auth applies a one-minute per-account cooldown and does not disclose account status in its accepted response. Actual delivery and token validity are determined by Auth Service.
@@ -36,7 +38,7 @@ After synthetic patient or doctor sign-in, visit `/account/security` or select *
 
 ## Patient profile demo
 
-After synthetic patient sign-in, a missing profile prompts setup at `/patient/profile`. Profiles are kept only in the running Angular service's memory. For the optional insurance field, use `DEMO-ACTIVE`, `DEMO-INACTIVE`, `DEMO-UNKNOWN`, or `DEMO-UNAVAILABLE` to demonstrate the synthetic outcomes. The synthetic service never stores the number. Real requests use Profile REST through Gateway; backend verification and persistence are not implemented. An unavailable check saves none of the submitted fields, and the patient may remove the number to save other changes. The number remains write-only and must be entered again for the separate booking eligibility request under the current Appointment contract.
+After sign-in, a missing patient profile prompts setup at `/patient/profile`. In synthetic mode profiles live only in Angular memory; use `DEMO-ACTIVE`, `DEMO-INACTIVE`, `DEMO-UNKNOWN`, or `DEMO-UNAVAILABLE` to demonstrate insurance outcomes. In profile-integration mode, Profile stores patient data in its own database through the Gateway, but insurance verification is not yet implemented. A submitted insurance number returns unavailable and saves none of the request; remove it to save other changes. The number is write-only and must be entered again for the separate booking eligibility request under the current Appointment contract.
 
 ## Doctor dashboard demo
 
