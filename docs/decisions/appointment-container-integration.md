@@ -1,6 +1,6 @@
 ﻿# Local application containers
 
-The root `compose.yaml` starts Auth, Profile, Scheduling, Insurance, Appointment, Gateway, Angular frontend and one PostgreSQL database per business service. RabbitMQ uses authenticated plaintext AMQP only on the local Docker network; production transport would require TLS. Notification and RabbitMQ handle appointment request, confirmation, decline, cancellation and completion events; appointment emails use Gmail SMTP; Gateway integration remains pending. The existing Compose project name and database volumes are retained when upgrading from the earlier Appointment integration stack.
+The root `compose.yaml` starts Auth, Profile, Scheduling, Insurance, Appointment, Gateway, Angular frontend and one PostgreSQL database per business service. RabbitMQ uses authenticated plaintext AMQP only on the local Docker network; production transport would require TLS. Notification and RabbitMQ handle appointment request, confirmation, decline, cancellation and completion events; appointment emails use Gmail SMTP; The Gateway exposes authenticated notification reads and mark-read operations. The existing Compose project name and database volumes are retained when upgrading from the earlier Appointment integration stack.
 
 Follow the root README for setup and build commands. The frontend is at `http://localhost:14200`; the Gateway is at `http://localhost:18080`. Set `FRONTEND_HOST_PORT` in `.env` if needed. Swagger is exposed on the four localhost-only HTTPS service ports listed in the README.
 

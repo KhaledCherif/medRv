@@ -1,6 +1,6 @@
 ﻿# mediRdv
 
-A university-scale appointment platform built with Angular, Spring Boot, PostgreSQL, gRPC and SOAP. Notification stores in-app appointment lifecycle events and sends appointment emails; its Gateway and frontend integration is not implemented yet.
+A university-scale appointment platform built with Angular, Spring Boot, PostgreSQL, gRPC and SOAP. Notification stores in-app appointment lifecycle events and sends appointment emails; users can view and mark notifications as read through the Gateway.
 
 ## Local application
 

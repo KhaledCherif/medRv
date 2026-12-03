@@ -193,6 +193,7 @@ services:
       GATEWAY_PROFILE_URL: https://profile:8082
       GATEWAY_SCHEDULING_URL: https://scheduling:8083
       GATEWAY_APPOINTMENT_URL: https://appointment:8084
+      GATEWAY_NOTIFICATION_URL: https://notification:8085
   frontend:
     build: { context: ., dockerfile: frontend/medirdv-angular/Dockerfile }
     restart: on-failure
