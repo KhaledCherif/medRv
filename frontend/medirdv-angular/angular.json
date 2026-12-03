@@ -62,7 +62,12 @@
               "vendorChunk": true,
               "sourceMap": true,
               "namedChunks": true,
-              "fileReplacements": [{ "replace": "src/environments/environment.ts", "with": "src/environments/environment.appointment-integration.ts" }]
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.appointment-integration.ts"
+                }
+              ]
             },
             "scheduling-integration": {
               "buildOptimizer": false,
@@ -113,7 +118,8 @@
               "browserTarget": "medirdv-angular:build:production"
             },
             "development": {
-              "browserTarget": "medirdv-angular:build:development"
+              "browserTarget": "medirdv-angular:build:development",
+              "proxyConfig": "proxy.appointment-integration.json"
             },
             "appointment-integration": {
               "browserTarget": "medirdv-angular:build:appointment-integration",
@@ -121,15 +127,15 @@
             },
             "scheduling-integration": {
               "browserTarget": "medirdv-angular:build:scheduling-integration",
-              "proxyConfig": "proxy.scheduling-integration.json"
+              "proxyConfig": "proxy.appointment-integration.json"
             },
             "profile-integration": {
               "browserTarget": "medirdv-angular:build:profile-integration",
-              "proxyConfig": "proxy.profile-integration.json"
+              "proxyConfig": "proxy.appointment-integration.json"
             },
             "auth-integration": {
               "browserTarget": "medirdv-angular:build:auth-integration",
-              "proxyConfig": "proxy.auth-integration.json"
+              "proxyConfig": "proxy.appointment-integration.json"
             }
           },
           "defaultConfiguration": "development"
@@ -156,7 +162,13 @@
             "styles": [
               "src/styles.css"
             ],
-            "scripts": []
+            "scripts": [],
+            "fileReplacements": [
+              {
+                "replace": "src/environments/environment.ts",
+                "with": "src/environments/environment.test.ts"
+              }
+            ]
           }
         }
       }

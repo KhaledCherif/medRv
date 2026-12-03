@@ -4,7 +4,6 @@ import { timeout } from 'rxjs';
 import { AuthService } from './core/auth/auth.service';
 import { SessionService } from './core/auth/session.service';
 import { BookingContextService } from './core/appointments/booking-context.service';
-import { environment } from '../environments/environment';
 
 @Component({
   selector: 'app-root',
@@ -16,10 +15,6 @@ export class AppComponent {
   isAccountMenuOpen = false;
   loggingOut = false;
   logoutWarning = '';
-  readonly authIntegration = !environment.useMockAuth;
-  readonly profileIntegration = !environment.useMockProfile;
-  readonly schedulingIntegration = !environment.useMockScheduling;
-  readonly appointmentIntegration = !environment.useMockAppointment;
 
   constructor(public readonly router: Router, readonly session: SessionService, private readonly auth: AuthService, private readonly booking: BookingContextService) {}
 

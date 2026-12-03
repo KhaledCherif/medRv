@@ -6,10 +6,11 @@ import { SessionService } from '../../../core/auth/session.service';
 
 @Component({ selector: 'app-notifications', templateUrl: './notifications.component.html' })
 export class NotificationsComponent implements OnInit, OnDestroy {
-  state: 'signed-out' | 'loading' | 'ready' | 'error' = 'loading';
+  state: 'signed-out' | 'unavailable' | 'loading' | 'ready' | 'error' = 'loading';
   result?: NotificationPage;
   page = 0;
   readonly size = 10;
+  readonly notificationsAvailable = false;
   busyId = '';
   error = '';
   private request?: Subscription;
@@ -19,6 +20,8 @@ export class NotificationsComponent implements OnInit, OnDestroy {
   load(): void {
     this.request?.unsubscribe(); const session = this.session.current;
     if (!session) { this.state = 'signed-out'; return; }
+    // Enable this once Notification Service and its Gateway route are implemented.
+    if (!this.notificationsAvailable) { this.state = 'unavailable'; return; }
     this.state = 'loading';
     this.request = this.notifications.list(session, this.page, this.size).subscribe({
       next: result => { this.result = result; this.state = 'ready'; },
