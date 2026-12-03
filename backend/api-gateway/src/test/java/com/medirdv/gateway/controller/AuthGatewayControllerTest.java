@@ -1,4 +1,7 @@
-package com.medirdv.gateway;
+package com.medirdv.gateway.controller;
+
+import com.medirdv.gateway.client.AuthProxyClient;
+import com.medirdv.gateway.security.ClientRateLimiter;
 
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;

@@ -1,4 +1,4 @@
-package com.medirdv.gateway;
+package com.medirdv.gateway.security;
 
 import java.time.Instant;
 import java.util.HashMap;
@@ -6,11 +6,11 @@ import java.util.Map;
 import org.springframework.stereotype.Component;
 
 @Component
-class ClientRateLimiter {
+public class ClientRateLimiter {
     private static final int LIMIT = 60;
     private static final int MAX_CLIENTS = 10000;
     private final Map<String, Window> clients = new HashMap<>();
-    synchronized boolean allow(String client, Instant now) {
+    public synchronized boolean allow(String client, Instant now) {
         clients.entrySet().removeIf(entry -> !now.isBefore(entry.getValue().start().plusSeconds(60)));
         Window window = clients.get(client);
         if (window == null) {

@@ -1,37 +1,35 @@
-package com.medirdv.gateway;
+package com.medirdv.gateway.client;
 
-import java.net.http.HttpClient;
-import java.net.URI;
 import java.time.Duration;
+import java.net.http.HttpClient;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.*;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
 @Component
-class ProfileProxyClient {
+public class AuthProxyClient {
     private final RestClient client;
-    private final URI baseUri;
-    ProfileProxyClient(@Value("${gateway.profile-url}") String baseUrl) {
-        this.baseUri = URI.create(baseUrl);
+    AuthProxyClient(@Value("${gateway.auth-url}") String baseUrl) {
         var http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).followRedirects(HttpClient.Redirect.NEVER).build();
         var factory = new JdkClientHttpRequestFactory(http);
-        factory.setReadTimeout(Duration.ofSeconds(10));
-        client = RestClient.builder().baseUrl(baseUrl).requestFactory(factory).build();
+        factory.setReadTimeout(Duration.ofSeconds(20));
+        this.client = RestClient.builder().baseUrl(baseUrl).requestFactory(factory).build();
     }
-    ResponseEntity<byte[]> forward(HttpMethod method, String authorization, byte[] body, String contentType) {
-        return forward(method, "/api/v1/patients/me", null, authorization, body, contentType);
-    }
-    ResponseEntity<byte[]> forward(HttpMethod method, String path, String query, String authorization, byte[] body, String contentType) {
-        var request = client.method(method).uri(baseUri.resolve(path + (query == null ? "" : "?" + query)));
+
+    public ResponseEntity<byte[]> forward(HttpMethod method, String path, String authorization, byte[] body, String contentType) {
+        var request = client.method(method).uri(path);
         if (authorization != null) request.header(HttpHeaders.AUTHORIZATION, authorization);
         if (contentType != null) request.contentType(MediaType.parseMediaType(contentType));
         if (body != null && body.length > 0) request.body(body);
         return request.exchange((sent, response) -> {
             HttpHeaders headers = new HttpHeaders();
             if (response.getHeaders().getContentType() != null) headers.setContentType(response.getHeaders().getContentType());
-            headers.setCacheControl(CacheControl.noStore());
+            if (response.getHeaders().getCacheControl() != null) headers.setCacheControl(response.getHeaders().getCacheControl());
             return new ResponseEntity<>(response.getBody().readAllBytes(), headers, response.getStatusCode());
         });
     }

@@ -1,4 +1,4 @@
-package com.medirdv.gateway;
+package com.medirdv.gateway.client;
 
 import com.sun.net.httpserver.HttpServer;
 import java.net.InetSocketAddress;

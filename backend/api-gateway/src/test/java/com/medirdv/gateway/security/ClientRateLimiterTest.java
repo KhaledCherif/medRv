@@ -1,4 +1,4 @@
-package com.medirdv.gateway;
+package com.medirdv.gateway.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import java.time.Instant;

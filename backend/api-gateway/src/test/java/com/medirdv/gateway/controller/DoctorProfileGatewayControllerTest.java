@@ -1,4 +1,8 @@
-package com.medirdv.gateway;
+package com.medirdv.gateway.controller;
+
+import com.medirdv.gateway.client.AuthProxyClient;
+import com.medirdv.gateway.client.ProfileProxyClient;
+import com.medirdv.gateway.security.ClientRateLimiter;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

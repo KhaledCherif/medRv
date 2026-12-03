@@ -1,4 +1,4 @@
-package com.medirdv.gateway;
+package com.medirdv.gateway.client;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import com.sun.net.httpserver.HttpServer;
