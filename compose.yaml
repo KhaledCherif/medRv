@@ -27,12 +27,16 @@ services:
   rabbitmq:
     image: rabbitmq:3.13-alpine
     restart: on-failure
+    depends_on: { tls-init: { condition: service_completed_successfully } }
     environment:
       RABBITMQ_DEFAULT_USER: medirdv
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD}
-    volumes: [rabbitmq-data:/var/lib/rabbitmq]
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+      - tls-data:/run/medirdv-tls:ro
+      - ./backend/local-tls/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
     healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
       interval: 10s
       timeout: 10s
       retries: 12
@@ -152,6 +156,13 @@ services:
       APPOINTMENT_SCHEDULING_TLS_CA: /run/medirdv-tls/scheduling.pem
       APPOINTMENT_EVENTS_ENABLED: 'true'
       RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5671
+      SPRING_RABBITMQ_SSL_ENABLED: 'true'
+      SPRING_RABBITMQ_SSL_TRUST_STORE: file:/run/medirdv-tls/truststore.p12
+      SPRING_RABBITMQ_SSL_TRUST_STORE_TYPE: PKCS12
+      SPRING_RABBITMQ_SSL_TRUST_STORE_PASSWORD: ${LOCAL_TLS_PASSWORD}
+      SPRING_RABBITMQ_SSL_VERIFY_HOSTNAME: 'true'
+      SPRING_RABBITMQ_SSL_VALIDATE_SERVER_CERTIFICATE: 'true'
       RABBITMQ_USER: medirdv
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD}
       APPOINTMENT_INSURANCE_URL: https://insurance:8088/soap/insurance/v1
@@ -180,6 +191,13 @@ services:
       NOTIFICATION_EMAIL_ENABLED: 'true'
       NOTIFICATION_EVENTS_ENABLED: 'true'
       RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5671
+      SPRING_RABBITMQ_SSL_ENABLED: 'true'
+      SPRING_RABBITMQ_SSL_TRUST_STORE: file:/run/medirdv-tls/truststore.p12
+      SPRING_RABBITMQ_SSL_TRUST_STORE_TYPE: PKCS12
+      SPRING_RABBITMQ_SSL_TRUST_STORE_PASSWORD: ${LOCAL_TLS_PASSWORD}
+      SPRING_RABBITMQ_SSL_VERIFY_HOSTNAME: 'true'
+      SPRING_RABBITMQ_SSL_VALIDATE_SERVER_CERTIFICATE: 'true'
       RABBITMQ_USER: medirdv
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD}
   gateway:

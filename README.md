@@ -19,7 +19,7 @@ Install Docker Desktop with the Compose plugin and Git. No host Java, Maven, Nod
 
 For an existing setup, the new TLS volume is created independently of any older `.local-tls` folder. Existing application database volumes and `.env` encryption keys are retained. Certificates in the TLS volume must keep the same `LOCAL_TLS_PASSWORD`; an incomplete volume or incorrect password stops startup rather than overwriting certificates.
 
-`docker compose down` stops the stack while retaining its named database and TLS volumes. Do not use `--volumes` if you need the accounts or appointments. The stack keeps one database per service and uses local HTTPS and authenticated gRPC between services. RabbitMQ is internal to Compose and authenticated; its local AMQP connection is not encrypted. See `docs/decisions/appointment-container-integration.md`.
+`docker compose down` stops the stack while retaining its named database and TLS volumes. Do not use `--volumes` if you need the accounts or appointments. The stack keeps one database per service and uses local HTTPS and authenticated gRPC between services. RabbitMQ is internal to Compose and uses authenticated AMQP over TLS; Appointment and Notification verify its certificate and hostname. The local certificate helper adds the RabbitMQ certificate to an existing TLS volume without replacing the other certificates. See `docs/decisions/appointment-container-integration.md`.
 
 ## API documentation
 
