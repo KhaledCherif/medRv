@@ -4,7 +4,7 @@ The Angular application groups screens under `src/app/features` and Gateway clie
 
 ## Run locally
 
-Start the services using the root `compose.yaml` and `.env`. Run `npm ci` once, then `npm start` to serve Angular at `http://localhost:4200`. The development server proxies `/api/v1` requests to the Gateway at `http://127.0.0.1:18080`. The container setup serves the build on port 14200; use `npx ng build --configuration=appointment-integration` before starting it.
+Start the complete application with the root `compose.yaml` and `.env`; Docker builds and serves Angular at `http://localhost:14200`. For optional host-based frontend development, install Node.js, run `npm ci` once, then `npm start` to serve Angular at `http://localhost:4200`. The development server proxies `/api/v1` requests to the Gateway at `http://127.0.0.1:18080`.
 
 Normal builds use the Auth, Profile, Scheduling and Appointment services through the Gateway. The historical integration configuration names are retained for compatibility and now all use the same real-service settings. The app does not fall back to demonstration data when a service fails. The unit test configuration still uses synthetic fixtures, isolated from normal builds.
 

@@ -4,10 +4,10 @@ The root `compose.yaml` starts Auth, Profile, Scheduling, Insurance, Appointment
 
 Follow the root README for setup and build commands. The frontend is at `http://localhost:14200`; the Gateway is at `http://localhost:18080`. Set `FRONTEND_HOST_PORT` in `.env` if needed. Swagger is exposed on the four localhost-only HTTPS service ports listed in the README.
 
-Internal HTTPS verifies service DNS names. Scheduling gRPC verifies its server certificate and uses a dedicated secret; SOAP and internal Profile calls also require service secrets. `.local-tls` contains development-only certificates. Keep it and `.env` private. Do not change encryption keys or database passwords without a data migration plan.
+Internal HTTPS verifies service DNS names. Scheduling gRPC verifies its server certificate and uses a dedicated secret; SOAP and internal Profile calls also require service secrets. The `tls-data` Docker volume contains development-only certificates and is initialized by the TLS setup container. Keep the volume and `.env` private. Do not change encryption keys or database passwords without a data migration plan.
 
 `docker compose down` retains the data volumes. Service startup can take time; check `docker compose ps` and use `docker compose logs <service>` if requests initially fail. The optional `integration-tests` Compose profile creates separate disposable databases and is not necessary for running the application.
 
 The synthetic booking script in `backend/appointment-service/scripts` is designed for an isolated test project, not the running application database. Browser journeys and Gmail delivery still require manual verification.
 
-For existing `.local-tls` directories without the Notification certificate, run `backend/prepare-notification-tls.ps1` once. Set `RABBITMQ_PASSWORD`, `PROFILE_NOTIFICATION_SECRET` and `AUTH_NOTIFICATION_SECRET` in `.env` before starting the stack. Never change existing database or encryption keys when keeping data.
+The TLS initialization container creates certificates on first startup and validates existing files on later runs. Existing host `.local-tls` directories are not modified. Set `RABBITMQ_PASSWORD`, `PROFILE_NOTIFICATION_SECRET` and `AUTH_NOTIFICATION_SECRET` in `.env` before starting the stack. Never change existing database or encryption keys when keeping data.

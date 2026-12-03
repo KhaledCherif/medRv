@@ -4,15 +4,22 @@ A university-scale appointment platform built with Angular, Spring Boot, Postgre
 
 ## Local application
 
-Install Java 17, Maven, Node.js, and Docker Desktop. From the repository root:
+Install Docker Desktop with the Compose plugin and Git. No host Java, Maven, Node.js or PowerShell is needed to build or run the stack. From the repository root:
 
-1. Copy `.env.example` to `.env` and fill the placeholders with local-only values. Keep this file private and preserve the encryption keys and database password when restarting existing data.
-2. Run `powershell -NoProfile -ExecutionPolicy Bypass -File backend/prepare-local-tls.ps1` once to create the local development certificates. Do not overwrite an existing `.local-tls` directory. If upgrading an existing setup without `notification.p12`, run `powershell -NoProfile -ExecutionPolicy Bypass -File backend/prepare-notification-tls.ps1` once.
-3. Run `mvn -DskipTests package` in each of `backend/auth-service`, `backend/profile-service`, `backend/scheduling-service`, `backend/insurance-service`, `backend/appointment-service`, `backend/notification-service`, and `backend/api-gateway`.
-4. Run `npm ci` once in `frontend/medirdv-angular`, then `npx ng build --configuration=appointment-integration` from the same directory.
-5. From the repository root run `docker compose up -d --build`. Open `http://localhost:14200` in Firefox. Set `FRONTEND_HOST_PORT` in `.env` to use another port; Auth email links use that port too.
+1. Copy `.env.example` to `.env` (`copy .env.example .env` in Windows PowerShell, or `cp .env.example .env` on macOS/Linux). Replace every placeholder. Use a Gmail address and Google app password belonging to the person running the stack; keep `.env` private.
+2. Generate a different random value for each password or secret. This Docker-only command prints one random 32-byte base64 value; run it again for every value you need:
 
-`docker compose down` stops the stack while retaining its named database volumes. Do not use `--volumes` if you need the accounts or appointments. The stack keeps one database per service and uses local HTTPS and authenticated gRPC between services. RabbitMQ is internal to Compose and authenticated; its local AMQP connection is not encrypted. See `docs/decisions/appointment-container-integration.md`.
+   ```sh
+   docker run --rm --entrypoint sh eclipse-temurin:17-jre -c "head -c 32 /dev/urandom | base64"
+   ```
+
+   Both `AUTH_MFA_ENCRYPTION_KEY` and `PROFILE_INSURANCE_ENCRYPTION_KEY` must each be a separate base64-encoded 32-byte value. `LOCAL_TLS_PASSWORD` must contain at least 12 characters. All other secrets must meet the lengths indicated in `.env.example`. Preserve the database password and encryption keys for the lifetime of the corresponding data volumes.
+3. Run `docker compose up -d --build`. On the first run Docker downloads build images and dependencies, builds each service and Angular from source, and creates local development certificates in a private named volume. This may take several minutes. Check `docker compose ps` and wait for startup.
+4. Open `http://localhost:14200` in Firefox. Set `FRONTEND_HOST_PORT` in `.env` to use another port; Auth email links use that port too.
+
+For an existing setup, the new TLS volume is created independently of any older `.local-tls` folder. Existing application database volumes and `.env` encryption keys are retained. Certificates in the TLS volume must keep the same `LOCAL_TLS_PASSWORD`; an incomplete volume or incorrect password stops startup rather than overwriting certificates.
+
+`docker compose down` stops the stack while retaining its named database and TLS volumes. Do not use `--volumes` if you need the accounts or appointments. The stack keeps one database per service and uses local HTTPS and authenticated gRPC between services. RabbitMQ is internal to Compose and authenticated; its local AMQP connection is not encrypted. See `docs/decisions/appointment-container-integration.md`.
 
 ## API documentation
 
