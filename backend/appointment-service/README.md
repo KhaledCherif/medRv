@@ -1,5 +1,9 @@
 # Appointment Service
 
+## Code layout
+
+Under `src/main/java/com/medirdv/appointment`, `AppointmentApplication` starts the service, `api/` contains REST controllers, `core/` contains appointment workflows and persistence queries, `integration/` contains the Auth, Profile, Scheduling and Insurance clients, and `config/` contains API documentation configuration. Tests follow the same packages, with application-level tests in the root package. Run `mvn test` to check the service.
+
 This service implements eligibility checks, booking requests, own-appointment listing, participant-authorized appointment details, doctor confirm/decline actions, cancellation, completion and declaration status. It authenticates the patient via Auth, verifies the doctor, free slot and service date using Scheduling gRPC, and calls Insurance SOAP. The date must match the slot's date in its schedule timezone. An eligibility result is a snapshot, not a reservation or guarantee of reimbursement. A dependency failure returns 503 without inventing an eligibility result. Creating a check does not create an appointment. Gateway and frontend integration is available in the separate local integration mode; notifications remain unimplemented.
 
 The assigned doctor can complete a confirmed appointment at or after its start. Completion and a pending declaration task are recorded atomically; the worker submits to Insurance and retries failures with a stable key. A completed appointment does not mean that its declaration was accepted. Patients and assigned doctors can read the declaration status; the endpoint returns 404 until a declaration ID exists. Existing Insurance checks created before migration V4 cannot be declared. See `docs/decisions/insurance-declarations.md` for the SOAP compatibility and recovery limitations.
