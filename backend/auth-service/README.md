@@ -1,5 +1,9 @@
 # Auth Service
 
+## Code layout
+
+Under `src/main/java/com/medirdv/auth`, `AuthServiceApplication` starts the service; `api/` contains REST controllers and their error handlers; `workflow/` contains account, session, magic-link and MFA workflows; `security/` contains TOTP, encryption and rate-limiting helpers; `mail/` handles email delivery; `error/` contains shared exceptions; and `config/` contains API documentation configuration. Tests follow the same package structure, with application-level tests at the root. Run `mvn clean test` to check the service.
+
 The Auth Service implements registration, email verification and resend, magic-link sign-in, optional authenticator-app MFA, current-user and logout, and exposes `GET /actuator/health`. Accounts start unverified.
 
 Run `mvn test` or `mvn spring-boot:run` from this directory. The default port is 8081 and can be changed with `AUTH_PORT`. Create a separate PostgreSQL database for Auth (default URL `jdbc:postgresql://localhost:5432/medirdv_auth`). Flyway creates the Auth-owned tables on startup.
