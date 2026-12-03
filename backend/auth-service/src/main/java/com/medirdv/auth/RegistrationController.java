@@ -1,5 +1,7 @@
 package com.medirdv.auth;
 
+import io.swagger.v3.oas.annotations.Operation;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -19,6 +21,7 @@ class RegistrationController {
 
     RegistrationController(RegistrationService service) { this.service = service; }
 
+    @Operation(summary = "Register a patient or doctor account")
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.ACCEPTED)
     AcceptedMessage register(@Valid @RequestBody RegisterRequest request) {

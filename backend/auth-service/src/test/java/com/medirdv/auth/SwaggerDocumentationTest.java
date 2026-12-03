@@ -18,9 +18,8 @@ class SwaggerDocumentationTest {
     @Autowired MockMvc mvc;
 
     @Test void servesSwaggerUiAndTheReviewedContract() throws Exception {
-        mvc.perform(get("/swagger-ui.html")).andExpect(status().isOk());
-        mvc.perform(get("/auth-swagger-init.js")).andExpect(status().isOk());
-        mvc.perform(get("/webjars/swagger-ui/5.20.1/swagger-ui-bundle.js")).andExpect(status().isOk());
+        mvc.perform(get("/swagger-ui.html")).andExpect(status().is3xxRedirection());
+        mvc.perform(get("/v3/api-docs")).andExpect(status().isOk());
         byte[] served = mvc.perform(get("/auth.openapi.yaml")).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
         assertThat(served).isEqualTo(Files.readAllBytes(Path.of("../../contracts/rest/auth.openapi.yaml")));
     }

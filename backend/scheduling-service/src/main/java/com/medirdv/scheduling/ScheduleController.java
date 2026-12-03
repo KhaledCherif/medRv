@@ -1,5 +1,7 @@
 package com.medirdv.scheduling;
 
+import io.swagger.v3.oas.annotations.Operation;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.List;
 import java.util.Map;
@@ -15,19 +17,23 @@ class ScheduleController {
     private final ScheduleService schedules;
     ScheduleController(DoctorIdentity identity, ScheduleService schedules) { this.identity = identity; this.schedules = schedules; }
 
+    @Operation(summary = "Create a schedule for the signed-in doctor")
     @PostMapping
     ResponseEntity<ScheduleService.Schedule> create(@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization, @RequestBody JsonNode body) {
         return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControl.noStore()).body(schedules.create(identity.requireDoctor(authorization), body));
     }
+    @Operation(summary = "List the signed-in doctor's schedules")
     @GetMapping("/me")
     ResponseEntity<List<ScheduleService.Schedule>> list(@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(schedules.list(identity.requireDoctor(authorization)));
     }
+    @Operation(summary = "Update a doctor's schedule")
     @PutMapping("/{scheduleId}")
     ResponseEntity<ScheduleService.Schedule> update(@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization, @PathVariable String scheduleId, @RequestBody JsonNode body) {
         UUID doctorId = identity.requireDoctor(authorization);
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(schedules.update(doctorId, parseId(scheduleId), body));
     }
+    @Operation(summary = "Delete a doctor's schedule")
     @DeleteMapping("/{scheduleId}")
     ResponseEntity<Void> delete(@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization, @PathVariable String scheduleId) {
         UUID doctorId = identity.requireDoctor(authorization);

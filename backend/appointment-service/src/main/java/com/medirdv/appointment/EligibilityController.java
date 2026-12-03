@@ -1,6 +1,7 @@
 package com.medirdv.appointment;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import io.swagger.v3.oas.annotations.Operation;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -23,6 +24,7 @@ class EligibilityController {
         this.identity = identity; this.slots = slots; this.insurance = insurance; this.booking = booking;
     }
 
+    @Operation(summary = "Request an appointment", description = "Supply an Idempotency-Key and either an eligibility check or an uninsured slot start.")
     @PostMapping("/api/v1/appointments")
     ResponseEntity<BookingService.Appointment> book(@RequestHeader(value = "Authorization", required = false) String authorization,
             @RequestHeader(value = "Idempotency-Key", required = false) String key, @RequestBody JsonNode body) {
@@ -50,6 +52,7 @@ class EligibilityController {
     }
     private AppointmentException invalid() { return new AppointmentException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Invalid booking request."); }
 
+    @Operation(summary = "Check insurance eligibility for an appointment")
     @PostMapping("/api/v1/appointments/eligibility-checks")
     ResponseEntity<InsuranceEligibilityClient.Result> check(@RequestHeader(value = "Authorization", required = false) String authorization, @RequestBody JsonNode body) {
         var patient = identity.requirePatient(authorization);
