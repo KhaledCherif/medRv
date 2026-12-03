@@ -1,6 +1,6 @@
 ﻿# Local application containers
 
-The root `compose.yaml` starts Auth, Profile, Scheduling, Insurance, Appointment, Gateway, Angular frontend and one PostgreSQL database per business service. RabbitMQ uses authenticated plaintext AMQP only on the local Docker network; production transport would require TLS. Notification and RabbitMQ handle appointment request, confirmation, decline, cancellation and completion events; email and Gateway integration remain pending. The existing Compose project name and database volumes are retained when upgrading from the earlier Appointment integration stack.
+The root `compose.yaml` starts Auth, Profile, Scheduling, Insurance, Appointment, Gateway, Angular frontend and one PostgreSQL database per business service. RabbitMQ uses authenticated plaintext AMQP only on the local Docker network; production transport would require TLS. Notification and RabbitMQ handle appointment request, confirmation, decline, cancellation and completion events; appointment emails use Gmail SMTP; Gateway integration remains pending. The existing Compose project name and database volumes are retained when upgrading from the earlier Appointment integration stack.
 
 Follow the root README for setup and build commands. The frontend is at `http://localhost:14200`; the Gateway is at `http://localhost:18080`. Set `FRONTEND_HOST_PORT` in `.env` if needed. Swagger is exposed on the four localhost-only HTTPS service ports listed in the README.
 
@@ -10,4 +10,4 @@ Internal HTTPS verifies service DNS names. Scheduling gRPC verifies its server c
 
 The synthetic booking script in `backend/appointment-service/scripts` is designed for an isolated test project, not the running application database. Browser journeys and Gmail delivery still require manual verification.
 
-For existing `.local-tls` directories without the Notification certificate, run `backend/prepare-notification-tls.ps1` once. Set `RABBITMQ_PASSWORD` and `PROFILE_NOTIFICATION_SECRET` in `.env` before starting the stack. Never change existing database or encryption keys when keeping data.
+For existing `.local-tls` directories without the Notification certificate, run `backend/prepare-notification-tls.ps1` once. Set `RABBITMQ_PASSWORD`, `PROFILE_NOTIFICATION_SECRET` and `AUTH_NOTIFICATION_SECRET` in `.env` before starting the stack. Never change existing database or encryption keys when keeping data.

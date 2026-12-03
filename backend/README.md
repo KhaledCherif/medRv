@@ -18,4 +18,4 @@ The REST services Auth, Profile, Scheduling and Appointment expose Springdoc Swa
 
 Do not add a shared business-data module or direct cross-service database access.
 
-`notification-service/` owns notifications and consumes appointment lifecycle events through RabbitMQ. Email delivery and Gateway routing are pending; see its README.
+`notification-service/` owns notifications and consumes appointment lifecycle events through RabbitMQ. It also sends appointment emails; Gateway routing is pending; see its README.

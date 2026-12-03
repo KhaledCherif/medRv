@@ -25,6 +25,8 @@ public class AppointmentEventProcessor {
   if (!doctor.equals(patient)) create(doctor, appointment, text);
  }
  private void create(UUID recipient, UUID appointment, String[] text) {
-  jdbc.update("INSERT INTO notifications(notification_id, recipient_id, type, title, message, related_appointment_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)", UUID.randomUUID(), recipient, text[0], text[1], text[2], appointment, Timestamp.from(Instant.now()));
+  UUID id = UUID.randomUUID(); Timestamp now = Timestamp.from(Instant.now());
+  jdbc.update("INSERT INTO notifications(notification_id, recipient_id, type, title, message, related_appointment_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)", id, recipient, text[0], text[1], text[2], appointment, now);
+  jdbc.update("INSERT INTO email_deliveries(notification_id, recipient_id, state, attempts, next_attempt_at) VALUES (?, ?, 'PENDING', 0, ?)", id, recipient, now);
  }
 }

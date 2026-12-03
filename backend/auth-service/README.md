@@ -47,3 +47,5 @@ Authenticated users can obtain a TOTP setup secret and provisioning URI, confirm
 For MFA-enabled accounts, consuming a magic link returns a hashed, single-use challenge valid for five minutes. Five failed codes invalidate the challenge; the user then needs a new magic link. No access token is issued before a valid code. Sensitive setup and challenge responses use `Cache-Control: no-store`. Never log secrets, codes, challenge tokens or access tokens.
 
 The agreed recovery direction is a controlled administrator reset after identity verification. **There is no recovery endpoint, admin workflow, or identity-verification procedure implemented yet**. A user who loses their authenticator therefore cannot currently recover access through the app. Agree and implement the controlled reset before depending on MFA for real accounts.
+
+Notification Service may look up a verified account email through the private `/api/v1/internal/users/{userId}/verified-email` endpoint using the dedicated `AUTH_NOTIFICATION_SECRET`. It is not exposed by the Gateway and requires HTTPS except on loopback.

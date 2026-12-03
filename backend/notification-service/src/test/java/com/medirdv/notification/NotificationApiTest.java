@@ -27,6 +27,7 @@ class NotificationApiTest {
     final UUID mine = UUID.fromString("20000000-0000-0000-0000-000000000001");
     final UUID theirs = UUID.fromString("20000000-0000-0000-0000-000000000002");
     @BeforeEach void setup() {
+        jdbc.update("DELETE FROM email_deliveries");
         jdbc.update("DELETE FROM notifications");
         jdbc.update("INSERT INTO notifications(notification_id, recipient_id, type, title, message, created_at) VALUES (?, ?, 'APPOINTMENT_REQUESTED', 'Request', 'A request', CURRENT_TIMESTAMP)", mine, user);
         jdbc.update("INSERT INTO notifications(notification_id, recipient_id, type, title, message, created_at) VALUES (?, ?, 'APPOINTMENT_CONFIRMED', 'Confirmation', 'Confirmed', CURRENT_TIMESTAMP)", theirs, other);

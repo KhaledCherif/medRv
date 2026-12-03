@@ -1,6 +1,18 @@
 spring:
   application:
     name: notification-service
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: ${AUTH_GMAIL_ADDRESS:}
+    password: ${AUTH_GMAIL_APP_PASSWORD:}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+      mail.smtp.starttls.required: true
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
   rabbitmq:
     host: ${RABBITMQ_HOST:localhost}
     port: ${RABBITMQ_PORT:5672}
@@ -20,11 +32,16 @@ spring:
     username: ${NOTIFICATION_DB_USER:}
     password: ${NOTIFICATION_DB_PASSWORD:}
 notification:
+  email:
+    enabled: ${NOTIFICATION_EMAIL_ENABLED:false}
+    frontend-url: ${NOTIFICATION_FRONTEND_URL:http://localhost:4200}
+    retry-delay-seconds: ${NOTIFICATION_EMAIL_RETRY_SECONDS:300}
   events:
     enabled: ${NOTIFICATION_EVENTS_ENABLED:false}
   profile-url: ${NOTIFICATION_PROFILE_URL:http://localhost:8082}
   profile-secret: ${PROFILE_NOTIFICATION_SECRET:}
   auth-url: ${NOTIFICATION_AUTH_URL:http://localhost:8081}
+  auth-secret: ${AUTH_NOTIFICATION_SECRET:}
 server:
   port: ${NOTIFICATION_PORT:8085}
 management:
