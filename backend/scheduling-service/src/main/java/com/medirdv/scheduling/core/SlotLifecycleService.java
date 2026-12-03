@@ -1,4 +1,4 @@
-package com.medirdv.scheduling;
+package com.medirdv.scheduling.core;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -13,12 +13,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-class SlotLifecycleService {
+public class SlotLifecycleService {
     private final JdbcTemplate jdbc;
     SlotLifecycleService(JdbcTemplate jdbc) { this.jdbc = jdbc; }
 
     @Transactional
-    Result apply(String operation, UUID slotId, UUID appointmentId, UUID patientId, String reason, String key) {
+    public Result apply(String operation, UUID slotId, UUID appointmentId, UUID patientId, String reason, String key) {
         String hash = hash(operation + "|" + slotId + "|" + appointmentId + "|" + patientId + "|" + reason);
         jdbc.update("INSERT INTO slot_operation_locks (operation, idempotency_key) VALUES (?, ?) ON CONFLICT DO NOTHING", operation, key);
         jdbc.queryForObject("SELECT idempotency_key FROM slot_operation_locks WHERE operation = ? AND idempotency_key = ? FOR UPDATE", String.class, operation, key);
@@ -76,5 +76,5 @@ class SlotLifecycleService {
     }
     record Current(String status, UUID appointment, UUID patient, Instant start) {}
     record Stored(String hash, String result, String status, Instant start) {}
-    record Result(String code, String status, Instant start) {}
+    public record Result(String code, String status, Instant start) {}
 }

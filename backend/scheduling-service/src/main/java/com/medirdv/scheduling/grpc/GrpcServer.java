@@ -1,4 +1,4 @@
-package com.medirdv.scheduling;
+package com.medirdv.scheduling.grpc;
 
 import io.grpc.*;
 import io.grpc.netty.shaded.io.grpc.netty.NettyServerBuilder;

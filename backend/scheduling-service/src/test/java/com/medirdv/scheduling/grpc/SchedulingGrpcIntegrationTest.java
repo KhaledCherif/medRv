@@ -1,4 +1,4 @@
-package com.medirdv.scheduling;
+package com.medirdv.scheduling.grpc;
 
 import com.medirdv.contracts.scheduling.v1.*;
 import io.grpc.*;

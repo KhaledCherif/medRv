@@ -1,4 +1,4 @@
-package com.medirdv.scheduling;
+package com.medirdv.scheduling.core;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.UUID;

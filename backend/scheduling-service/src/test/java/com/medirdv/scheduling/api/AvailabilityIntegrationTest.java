@@ -1,4 +1,4 @@
-package com.medirdv.scheduling;
+package com.medirdv.scheduling.api;
 
 import java.sql.Timestamp;
 import java.time.Instant;

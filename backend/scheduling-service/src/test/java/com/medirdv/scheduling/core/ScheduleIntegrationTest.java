@@ -1,4 +1,6 @@
-package com.medirdv.scheduling;
+package com.medirdv.scheduling.core;
+
+import com.medirdv.scheduling.integration.DoctorIdentity;
 
 import java.util.UUID;
 import com.fasterxml.jackson.databind.ObjectMapper;

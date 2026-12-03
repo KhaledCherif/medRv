@@ -1,4 +1,6 @@
-package com.medirdv.scheduling;
+package com.medirdv.scheduling.integration;
+
+import com.medirdv.scheduling.core.ScheduleException;
 
 import com.sun.net.httpserver.HttpServer;
 import java.net.InetSocketAddress;
@@ -23,11 +25,11 @@ class DoctorIdentityTest {
         try {
             var identity = new DoctorIdentity("http://127.0.0.1:" + server.getAddress().getPort());
             assertEquals(UUID.fromString("20000000-0000-0000-0000-000000000001"), identity.requireDoctor("Bearer synthetic"));
-            status.set(401); assertEquals(HttpStatus.UNAUTHORIZED, assertThrows(ScheduleException.class, () -> identity.requireDoctor("Bearer synthetic")).status);
-            status.set(403); assertEquals(HttpStatus.FORBIDDEN, assertThrows(ScheduleException.class, () -> identity.requireDoctor("Bearer synthetic")).status);
-            status.set(404); assertEquals("PROFILE_REQUIRED", assertThrows(ScheduleException.class, () -> identity.requireDoctor("Bearer synthetic")).code);
-            status.set(503); assertEquals(HttpStatus.SERVICE_UNAVAILABLE, assertThrows(ScheduleException.class, () -> identity.requireDoctor("Bearer synthetic")).status);
-            assertEquals(HttpStatus.UNAUTHORIZED, assertThrows(ScheduleException.class, () -> identity.requireDoctor(null)).status);
+            status.set(401); assertEquals(HttpStatus.UNAUTHORIZED, assertThrows(ScheduleException.class, () -> identity.requireDoctor("Bearer synthetic")).status());
+            status.set(403); assertEquals(HttpStatus.FORBIDDEN, assertThrows(ScheduleException.class, () -> identity.requireDoctor("Bearer synthetic")).status());
+            status.set(404); assertEquals("PROFILE_REQUIRED", assertThrows(ScheduleException.class, () -> identity.requireDoctor("Bearer synthetic")).code());
+            status.set(503); assertEquals(HttpStatus.SERVICE_UNAVAILABLE, assertThrows(ScheduleException.class, () -> identity.requireDoctor("Bearer synthetic")).status());
+            assertEquals(HttpStatus.UNAUTHORIZED, assertThrows(ScheduleException.class, () -> identity.requireDoctor(null)).status());
         } finally { server.stop(0); }
     }
 }

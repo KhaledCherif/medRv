@@ -1,4 +1,6 @@
-package com.medirdv.scheduling;
+package com.medirdv.scheduling.integration;
+
+import com.medirdv.scheduling.core.ScheduleException;
 
 import java.net.http.HttpClient;
 import java.time.Duration;
@@ -11,7 +13,7 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
 @Component
-class DoctorIdentity {
+public class DoctorIdentity {
     private final RestClient profile;
     DoctorIdentity(@Value("${scheduling.profile-url}") String url) {
         var http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).followRedirects(HttpClient.Redirect.NEVER).build();
@@ -19,7 +21,7 @@ class DoctorIdentity {
         factory.setReadTimeout(Duration.ofSeconds(5));
         profile = RestClient.builder().baseUrl(url).requestFactory(factory).build();
     }
-    UUID requireDoctor(String authorization) {
+    public UUID requireDoctor(String authorization) {
         if (authorization == null || !authorization.startsWith("Bearer ") || authorization.length() <= 7) throw new ScheduleException(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "Authentication required.");
         try {
             var result = profile.get().uri("/api/v1/doctors/me").header("Authorization", authorization).exchange((req, response) -> {

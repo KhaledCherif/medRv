@@ -1,4 +1,4 @@
-package com.medirdv.scheduling;
+package com.medirdv.scheduling.core;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import java.sql.Timestamp;
@@ -15,12 +15,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-class ScheduleService {
+public class ScheduleService {
     private final JdbcTemplate jdbc;
     ScheduleService(JdbcTemplate jdbc) { this.jdbc = jdbc; }
 
     @Transactional
-    Schedule create(UUID doctorId, JsonNode body) {
+    public Schedule create(UUID doctorId, JsonNode body) {
         Input input = validate(body);
         lockDoctor(doctorId);
         requireFuture(input.slots());
@@ -31,7 +31,7 @@ class ScheduleService {
     }
 
     @Transactional
-    Schedule update(UUID doctorId, UUID scheduleId, JsonNode body) {
+    public Schedule update(UUID doctorId, UUID scheduleId, JsonNode body) {
         Input input = validate(body);
         lockDoctor(doctorId);
         requireEditable(doctorId, scheduleId);
@@ -43,7 +43,7 @@ class ScheduleService {
     }
 
     @Transactional
-    void delete(UUID doctorId, UUID scheduleId) {
+    public void delete(UUID doctorId, UUID scheduleId) {
         lockDoctor(doctorId);
         requireEditable(doctorId, scheduleId);
         jdbc.update("DELETE FROM slots WHERE schedule_id = ?", scheduleId);
@@ -83,7 +83,7 @@ class ScheduleService {
         return slots;
     }
 
-    List<Schedule> list(UUID doctorId) {
+    public List<Schedule> list(UUID doctorId) {
         var schedules = jdbc.query("SELECT schedule_id, timezone FROM schedules WHERE doctor_id = ? ORDER BY schedule_id", (rs, row) -> new ScheduleInfo(rs.getObject(1, UUID.class), rs.getString(2)), doctorId);
         return schedules.stream().map(schedule -> new Schedule(schedule.id(), doctorId, schedule.timezone(), jdbc.query("SELECT slot_id, start_at, end_at, status FROM slots WHERE schedule_id = ? ORDER BY start_at, slot_id", (rs, row) -> new Slot(rs.getObject(1, UUID.class), doctorId, rs.getTimestamp(2).toInstant(), rs.getTimestamp(3).toInstant(), rs.getString(4)), schedule.id()))).toList();
     }
@@ -112,6 +112,6 @@ class ScheduleService {
     record Interval(Instant start, Instant end) {}
     record Input(String timezone, List<Interval> slots) {}
     record ScheduleInfo(UUID id, String timezone) {}
-    record Slot(UUID slotId, UUID doctorId, Instant startAt, Instant endAt, String status) {}
-    record Schedule(UUID scheduleId, UUID doctorId, String timezone, List<Slot> slots) {}
+    public record Slot(UUID slotId, UUID doctorId, Instant startAt, Instant endAt, String status) {}
+    public record Schedule(UUID scheduleId, UUID doctorId, String timezone, List<Slot> slots) {}
 }

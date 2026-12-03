@@ -1,4 +1,8 @@
-package com.medirdv.scheduling;
+package com.medirdv.scheduling.grpc;
+
+import com.medirdv.scheduling.core.ScheduleException;
+import com.medirdv.scheduling.core.SlotLifecycleService;
+import com.medirdv.scheduling.api.AvailabilityController;
 
 import com.medirdv.contracts.scheduling.v1.*;
 import io.grpc.Status;

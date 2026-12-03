@@ -1,4 +1,8 @@
-package com.medirdv.scheduling;
+package com.medirdv.scheduling.api;
+
+import com.medirdv.scheduling.core.ScheduleService;
+import com.medirdv.scheduling.core.ScheduleException;
+import com.medirdv.scheduling.integration.DoctorIdentity;
 
 import io.swagger.v3.oas.annotations.Operation;
 
@@ -45,7 +49,7 @@ class ScheduleController {
         catch (IllegalArgumentException ex) { throw new ScheduleException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Invalid schedule identifier."); }
     }
     @ExceptionHandler(ScheduleException.class)
-    ResponseEntity<Map<String, String>> error(ScheduleException ex) { return ResponseEntity.status(ex.status).cacheControl(CacheControl.noStore()).body(Map.of("code", ex.code, "message", ex.getMessage())); }
+    ResponseEntity<Map<String, String>> error(ScheduleException ex) { return ResponseEntity.status(ex.status()).cacheControl(CacheControl.noStore()).body(Map.of("code", ex.code(), "message", ex.getMessage())); }
     @ExceptionHandler(HttpMessageNotReadableException.class)
     ResponseEntity<Map<String, String>> invalidBody() { return ResponseEntity.badRequest().cacheControl(CacheControl.noStore()).body(Map.of("code", "VALIDATION_ERROR", "message", "Invalid schedule data.")); }
 }
