@@ -1,0 +1,16 @@
+spring:
+  application:
+    name: notification-service
+  datasource:
+    url: ${NOTIFICATION_DB_URL:jdbc:postgresql://localhost:5432/medirdv_notification}
+    username: ${NOTIFICATION_DB_USER:}
+    password: ${NOTIFICATION_DB_PASSWORD:}
+notification:
+  auth-url: ${NOTIFICATION_AUTH_URL:http://localhost:8081}
+server:
+  port: ${NOTIFICATION_PORT:8085}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

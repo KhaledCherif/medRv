@@ -17,3 +17,5 @@ This directory contains the API Gateway and independently buildable Spring Boot 
 The REST services Auth, Profile, Scheduling and Appointment expose Springdoc Swagger UI at `/swagger-ui.html` and generated OpenAPI JSON at `/v3/api-docs`. The reviewed designs are in `contracts/rest`. Generated descriptions and schemas can differ from the reviewed contracts. Insurance is SOAP-only; its WSDL is its API description. The Gateway routes APIs and does not own a separate business API. The root README lists the local-only documentation ports.
 
 Do not add a shared business-data module or direct cross-service database access.
+
+`notification-service/` provides the initial authenticated notification list and mark-as-read API with its own database. Event processing, email delivery, Gateway routing and Compose integration are still pending; see its README.
