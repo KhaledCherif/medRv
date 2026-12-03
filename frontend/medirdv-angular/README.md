@@ -28,6 +28,8 @@ To also use real schedules and public availability, start Scheduling and run `np
 
 For real eligibility and appointments, use `npm run start:appointment-integration` with the container stack in `docs/decisions/appointment-container-integration.md`. The service date comes from each slot's schedule time zone. Notifications remain synthetic. The container booking check passed with synthetic accounts; the full browser journey and real email remain to be verified.
 
+The booking insurance step shows saved patient profile details and offers an eligibility check; the application supplies the consultation code and service date. Patients can choose to continue without insurance, even if the profile or insurer is unavailable. No insurance declaration is sent for an appointment booked without insurance. See `docs/decisions/optional-insurance-booking.md`.
+
 New and replacement schedule slots must start in the future. The form checks the device time and Scheduling checks the server time; past schedules remain visible and can be deleted when otherwise permitted.
 
 Doctors can generate a preview for one date using one or more work periods and 15, 20 or 30 minute consultations. Periods must divide evenly into the chosen duration; the frontend rejects invalid or ambiguous local times around clock changes. The API receives explicit UTC slots and does not retain the original work periods or duration. Existing schedules remain editable as explicit intervals. Doctor and public profile pages show a seven-day calendar; schedule controls continue to operate on the complete schedule.

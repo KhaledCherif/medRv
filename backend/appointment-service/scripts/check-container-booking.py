@@ -13,6 +13,7 @@ import uuid
 
 ROOT = Path(__file__).resolve().parents[3]
 PROJECT = "medirdv-appointment-check"
+PORT = 18090
 
 
 def sql(service, statement):
@@ -25,7 +26,7 @@ def request(path, token=None, body=None, key=None):
     if key: headers["Idempotency-Key"] = key
     data = None if body is None else json.dumps(body).encode()
     try:
-        with urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:18080" + path, data=data, headers=headers), timeout=15) as response:
+        with urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{PORT}" + path, data=data, headers=headers), timeout=15) as response:
             return response.status, json.loads(response.read() or b"{}")
     except urllib.error.HTTPError as exc:
         return exc.code, json.loads(exc.read() or b"{}")
@@ -64,8 +65,27 @@ def main():
     if status != 200 or contact.get("phone") != "0123456789": raise RuntimeError(f"Patient contact failed: HTTP {status}")
     status, decision = request(path + "/confirm", doctor_token, {}, "container-confirm-1")
     if status != 200 or decision.get("status") != "CONFIRMED": raise RuntimeError(f"Confirmation failed: HTTP {status}")
-    print("PASS: Gateway, HTTPS service calls, Insurance SOAP, Scheduling TLS gRPC, booking, contact and confirmation in isolated containers")
-    print("NOT TESTED: browser, real email, notifications, completion and cancellation in containers")
+    uninsured_start = start + dt.timedelta(hours=2)
+    status, schedule = request("/api/v1/schedules", doctor_token, {"timezone": "UTC", "slots": [{"startAt": uninsured_start.isoformat(), "endAt": (uninsured_start + dt.timedelta(minutes=30)).isoformat()}]})
+    if status != 201: raise RuntimeError(f"Uninsured schedule creation failed: HTTP {status}")
+    uninsured_slot = schedule["slots"][0]["slotId"]
+    uninsured_body = {"doctorId": str(doctor), "slotId": uninsured_slot, "withoutInsurance": True, "slotStartAt": uninsured_start.isoformat()}
+    status, _ = request("/api/v1/appointments", patient_token, {**uninsured_body, "doctorId": str(uuid.uuid4())}, "uninsured-invalid-doctor")
+    if status not in (400, 409): raise RuntimeError(f"Uninsured doctor/slot validation failed: HTTP {status}")
+    status, uninsured = request("/api/v1/appointments", patient_token, uninsured_body, "uninsured-booking-1")
+    if status != 201 or uninsured.get("eligibilityCheckId") is not None: raise RuntimeError(f"Uninsured booking failed: HTTP {status}")
+    status, retry = request("/api/v1/appointments", patient_token, uninsured_body, "uninsured-booking-1")
+    if status != 201 or retry.get("appointmentId") != uninsured["appointmentId"]: raise RuntimeError(f"Uninsured retry failed: HTTP {status}")
+    uninsured_path = "/api/v1/appointments/" + uninsured["appointmentId"]
+    status, _ = request(uninsured_path + "/confirm", doctor_token, {}, "uninsured-confirm-1")
+    if status != 200: raise RuntimeError(f"Uninsured confirmation failed: HTTP {status}")
+    sql("appointment", f"UPDATE appointments SET start_at = now() - interval '1 minute' WHERE appointment_id = '{uninsured['appointmentId']}'")
+    status, completed = request(uninsured_path + "/complete", doctor_token, {}, "uninsured-complete-1")
+    if status != 200 or completed.get("status") != "COMPLETED": raise RuntimeError(f"Uninsured completion failed: HTTP {status}")
+    status, _ = request(uninsured_path + "/declaration", doctor_token)
+    if status != 404: raise RuntimeError(f"Uninsured declaration should not exist: HTTP {status}")
+    print("PASS: insured and uninsured bookings, retry, doctor confirmation, uninsured completion and no declaration across isolated containers")
+    print("NOT TESTED: browser, real email, notifications, cancellation in containers")
 
 
 if __name__ == "__main__": main()

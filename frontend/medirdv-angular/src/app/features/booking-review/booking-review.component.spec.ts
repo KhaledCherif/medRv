@@ -61,4 +61,13 @@ describe('BookingReviewComponent', () => {
     expect(component.state).toBe('conflict');
     expect(booking.appointment).toBeUndefined();
   });
+
+  it('sends an explicit uninsured request and keeps its key on retry', () => {
+    booking.result = undefined; booking.withoutInsurance = true; component.ngOnInit();
+    service.requestBooking.and.returnValues(throwError(() => new HttpErrorResponse({ status: 503 })), of(appointment));
+    component.submit(); component.submit();
+    expect(service.requestBooking.calls.argsFor(0)[0]).toEqual({ doctorId: 'doctor', slotId: 'slot', withoutInsurance: true, slotStartAt: booking.slot!.startAt });
+    expect(service.requestBooking.calls.argsFor(0)[1]).toBe(service.requestBooking.calls.argsFor(1)[1]);
+    expect(component.state).toBe('success');
+  });
 });

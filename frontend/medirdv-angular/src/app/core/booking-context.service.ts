@@ -9,6 +9,7 @@ export class BookingContextService {
   slot?: AvailableSlot;
   result?: EligibilityCheckResult;
   proceedDespiteOutcome?: boolean;
+  withoutInsurance = false;
   doctorName?: string;
   pendingRequest?: { key: string; patientId: string; body: BookingRequest };
   appointment?: Appointment;
@@ -17,5 +18,5 @@ export class BookingContextService {
   readonly updates = new Subject<void>();
 
   selectSlot(slot: AvailableSlot, doctorName?: string): void { this.clear(); this.slot = slot; this.doctorName = doctorName; }
-  clear(): void { this.slot = undefined; this.doctorName = undefined; this.result = undefined; this.proceedDespiteOutcome = undefined; this.pendingRequest = undefined; this.appointment = undefined; this.submitting = false; this.lastFailure = undefined; }
+  clear(): void { this.slot = undefined; this.doctorName = undefined; this.result = undefined; this.proceedDespiteOutcome = undefined; this.withoutInsurance = false; this.pendingRequest = undefined; this.appointment = undefined; this.submitting = false; this.lastFailure = undefined; }
 }

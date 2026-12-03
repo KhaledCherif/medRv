@@ -16,4 +16,4 @@ Run `docker compose --env-file .env.containers -f compose.appointment-integratio
 
 ## Verification
 
-`backend/appointment-service/scripts/check-container-booking.py` targets only the disposable `medirdv-appointment-check` Compose project and `.env.integration-synthetic`. It seeds synthetic accounts and checks Gateway, HTTPS, eligibility, gRPC booking, contact and confirmation. It is not a browser or Gmail test. Cancellation, completion, declaration, actual process crash, Notifications and browser interaction require their own end-to-end verification.
+`backend/appointment-service/scripts/check-container-booking.py` targets only the disposable `medirdv-appointment-check` Compose project, `.env.integration-synthetic` and Gateway port 18090 (`GATEWAY_HOST_PORT=18090`). It seeds synthetic accounts and checks Gateway, HTTPS, eligibility, insured and uninsured gRPC booking, retry, contact, confirmation, uninsured completion and absence of an insurance declaration. It is not a browser or Gmail test. Insured completion and declaration, cancellation, actual process crash, Notifications and browser interaction require their own end-to-end verification.

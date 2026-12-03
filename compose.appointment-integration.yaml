@@ -132,7 +132,7 @@ services:
   gateway:
     <<: *java
     build: { context: ., dockerfile: backend/Dockerfile.local, args: { SERVICE: api-gateway } }
-    ports: ["127.0.0.1:18080:8080"]
+    ports: ["127.0.0.1:${GATEWAY_HOST_PORT:-18080}:8080"]
     environment:
       <<: *java-env
       GATEWAY_AUTH_URL: https://auth:8081

@@ -6,21 +6,24 @@ import { BookingContextService } from '../../core/booking-context.service';
 import { EligibilityCheckResult } from '../../core/eligibility-api.models';
 import { EligibilityService } from '../../core/eligibility.service';
 import { SessionService } from '../../core/session.service';
+import { PatientProfileService } from '../../core/patient-profile.service';
+import { PatientProfile } from '../../core/profile-api.models';
 import { environment } from '../../../environments/environment';
 
-type State = 'missing' | 'signed-out' | 'forbidden' | 'form' | 'loading' | 'result' | 'error';
+type State = 'missing' | 'signed-out' | 'forbidden' | 'profile-loading' | 'form' | 'loading' | 'result' | 'error' | 'profile-error';
 @Component({ selector: 'app-eligibility', templateUrl: './eligibility.component.html' })
 export class EligibilityComponent implements OnInit {
   state: State = 'missing';
   invalidSubmission = false;
   result?: EligibilityCheckResult;
+  profile?: PatientProfile;
   readonly form = this.fb.nonNullable.group({
     givenName: ['', [Validators.required]], familyName: ['', [Validators.required]],
     memberNumber: ['', [Validators.required]], serviceCode: ['', [Validators.required]],
     serviceDate: ['', [Validators.required]]
   });
 
-  constructor(private readonly fb: FormBuilder, readonly booking: BookingContextService, private readonly session: SessionService, private readonly eligibility: EligibilityService, private readonly router: Router) {}
+  constructor(private readonly fb: FormBuilder, readonly booking: BookingContextService, private readonly session: SessionService, private readonly eligibility: EligibilityService, private readonly router: Router, private readonly profiles: PatientProfileService) {}
 
   ngOnInit(): void {
     if (this.booking.pendingRequest) { this.router.navigate(['/booking/review']); return; }
@@ -36,7 +39,11 @@ export class EligibilityComponent implements OnInit {
       const part = (type: string) => parts.find(item => item.type === type)?.value;
       this.form.controls.serviceDate.setValue(`${part('year')}-${part('month')}-${part('day')}`);
     } catch { this.state = 'missing'; return; }
-    this.state = 'form';
+    this.state = 'profile-loading';
+    this.profiles.get(session).subscribe({
+      next: profile => { this.profile = profile; this.form.patchValue({ givenName: profile.firstName, familyName: profile.lastName, memberNumber: profile.insuranceNumber || '', serviceCode: 'consultation' }); this.state = 'form'; },
+      error: (error: HttpErrorResponse) => { if (error.status === 401) { this.session.clear(); this.state = 'signed-out'; } else this.state = 'profile-error'; }
+    });
   }
 
   submit(): void {
@@ -49,6 +56,7 @@ export class EligibilityComponent implements OnInit {
     this.invalidSubmission = false;
     this.booking.result = undefined;
     this.booking.proceedDespiteOutcome = undefined;
+    this.booking.withoutInsurance = false;
     this.result = undefined;
     this.state = 'loading';
     this.eligibility.check({ doctorId: slot.doctorId, slotId: slot.slotId, member: { givenName: value.givenName.trim(), familyName: value.familyName.trim(), memberNumber: value.memberNumber.trim() }, serviceCode: value.serviceCode.trim(), serviceDate: value.serviceDate }, session.accessToken).subscribe({
@@ -70,6 +78,11 @@ export class EligibilityComponent implements OnInit {
   continue(): void {
     if (!this.result) return;
     this.booking.proceedDespiteOutcome = this.result.outcome === 'COVERED' ? undefined : true;
+    this.router.navigate(['/booking/review']);
+  }
+  continueWithoutInsurance(): void {
+    if (this.state === 'loading' || !this.booking.slot) return;
+    this.booking.result = undefined; this.booking.proceedDespiteOutcome = undefined; this.booking.withoutInsurance = true;
     this.router.navigate(['/booking/review']);
   }
   stop(): void { this.booking.clear(); this.form.reset(); this.router.navigate(['/doctors']); }

@@ -8,7 +8,9 @@ export const APPOINTMENT_STATUS_LABELS: Record<AppointmentStatus, string> = {
 export interface BookingRequest {
   doctorId: string;
   slotId: string;
-  eligibilityCheckId: string;
+  eligibilityCheckId?: string;
+  withoutInsurance?: true;
+  slotStartAt?: string;
   proceedDespiteOutcome?: boolean;
 }
 
@@ -20,7 +22,7 @@ export interface Appointment {
   startAt: string;
   status: AppointmentStatus;
   requestedAt: string;
-  eligibilityCheckId?: string;
+  eligibilityCheckId?: string | null;
   proceedDespiteOutcome?: boolean | null;
   confirmedAt?: string | null;
   completedAt?: string | null;

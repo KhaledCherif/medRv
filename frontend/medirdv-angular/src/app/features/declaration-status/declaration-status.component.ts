@@ -7,7 +7,8 @@ import { SessionService } from '../../core/session.service';
 @Component({ selector: 'app-declaration-status', templateUrl: './declaration-status.component.html' })
 export class DeclarationStatusComponent implements OnChanges, OnDestroy {
   @Input() appointmentId = '';
-  state: 'loading' | 'ready' | 'signed-out' | 'forbidden' | 'not-found' | 'error' = 'loading';
+  @Input() uninsured = false;
+  state: 'loading' | 'ready' | 'signed-out' | 'forbidden' | 'not-found' | 'error' | 'uninsured' = 'loading';
   result?: DeclarationStatus;
   updatedAt?: string;
   private request?: Subscription;
@@ -22,6 +23,7 @@ export class DeclarationStatusComponent implements OnChanges, OnDestroy {
   load(): void {
     this.request?.unsubscribe();
     this.result = undefined; this.updatedAt = undefined;
+    if (this.uninsured) { this.state = 'uninsured'; return; }
     const session = this.session.current;
     if (!session) { this.state = 'signed-out'; return; }
     if (!session.roles.includes('PATIENT') && !session.roles.includes('DOCTOR')) { this.state = 'forbidden'; return; }
