@@ -1,9 +1,8 @@
-param([switch]$SkipVerification, [ValidateSet('auth', 'gateway')][string]$Target = 'auth')
+param([switch]$SkipVerification)
 
 $ErrorActionPreference = 'Stop'
 $taskProject = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
-$taskConfigPath = Join-Path $taskProject '.env.auth-integration'
-$taskApi = if ($Target -eq 'gateway') { 'http://localhost:18080/api/v1/auth' } else { 'http://localhost:18081/api/v1/auth' }
+$taskConfigPath = Join-Path $taskProject '.env'
 
 function Read-PrivateLinkToken([string]$Prompt, [string]$ExpectedPath) {
     $secure = Read-Host -Prompt $Prompt -AsSecureString
@@ -20,7 +19,12 @@ function Read-PrivateLinkToken([string]$Prompt, [string]$ExpectedPath) {
 try {
     $line = Get-Content -LiteralPath $taskConfigPath | Where-Object { $_ -like 'AUTH_GMAIL_ADDRESS=*' } | Select-Object -First 1
     if (-not $line) { throw 'Missing local Gmail address.' }
-    $email = $line.Substring('AUTH_GMAIL_ADDRESS='.Length)
+    $email = $line.Substring('AUTH_GMAIL_ADDRESS='.Length).Trim()
+    if (-not $email -or $email.StartsWith('replace-')) { throw 'Configure the Gmail address in .env.' }
+    $portLine = Get-Content -LiteralPath $taskConfigPath | Where-Object { $_ -like 'GATEWAY_HOST_PORT=*' } | Select-Object -First 1
+    $gatewayPort = if ($portLine) { $portLine.Substring('GATEWAY_HOST_PORT='.Length).Trim() } else { '18080' }
+    if ($gatewayPort -notmatch '^\d{1,5}$' -or [int]$gatewayPort -lt 1 -or [int]$gatewayPort -gt 65535) { throw 'Invalid Gateway port in .env.' }
+    $taskApi = "http://localhost:$gatewayPort/api/v1/auth"
 
     if (-not $SkipVerification) {
         Write-Host 'Copy the verification link from your email. Paste it below; input will not be displayed.'

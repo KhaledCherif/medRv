@@ -34,6 +34,8 @@ To limit account probing, Auth allows at most 10 magic-link requests per remote 
 
 From the repository root, start the disposable database with docker compose --profile integration-tests up -d auth-test-db. It listens on port 55432, uses database medirdv_auth_integration, user medirdv_auth_test and LOCAL_DB_PASSWORD from .env. Run destructive tests only against disposable databases. For the application and Gmail setup see the root README.
 
+To manually check Gmail sign-in through the running Gateway, configure the Gmail sender and app password in the root `.env`, register that address as a disposable test account, and run `powershell -NoProfile -ExecutionPolicy Bypass -File backend/auth-service/scripts/check-gmail-flow.ps1`. Paste the verification and sign-in links only into the hidden prompts. Use `-SkipVerification` if the account is already verified. This check requires an account without MFA, sends a real sign-in email, and revokes the session it creates. It does not test the browser or MFA. Do not share links, tokens, or credentials.
+
 ## MFA
 
 Authenticated users can obtain a TOTP setup secret and provisioning URI, confirm a six-digit code to enable MFA, check status, and disable it using a current signed-in session plus a valid TOTP code. Setup expires after ten minutes. The secret is encrypted with AES-256-GCM using a fresh nonce and the account ID as associated data; only ciphertext is stored. Code verification accepts the current 30-second window and one adjacent window in either direction. MFA settings attempts are limited to ten per account per minute in memory; the same per-instance limitations described above apply.
