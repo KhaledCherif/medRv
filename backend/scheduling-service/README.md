@@ -23,26 +23,6 @@ mvn spring-boot:run
 
 Create a separate Scheduling database and configure `SCHEDULING_DB_URL` (default `jdbc:postgresql://localhost:5432/medirdv_scheduling`), `SCHEDULING_DB_USER`, `SCHEDULING_DB_PASSWORD`, and `SCHEDULING_PROFILE_URL` (default `http://localhost:8082`). Flyway applies the schema at startup. The default port is 8083; override it with `SCHEDULING_PORT`. Check `http://localhost:8083/actuator/health`. Default tests use an isolated in-memory database; a PostgreSQL-specific concurrency test is enabled with `-Dscheduling.postgres.test=true` and a disposable PostgreSQL datasource supplied using `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, and `SPRING_DATASOURCE_PASSWORD`.
 
-## Local browser integration
+## Local integration testing
 
-Start Auth, Profile and their databases as described in `backend/profile-service/README.md`. Create an ignored `.env.scheduling-integration` in the repository root containing `SCHEDULING_TEST_DB_PASSWORD=<a unique local password>`. From the repository root:
-
-```powershell
-docker compose --env-file .env.scheduling-integration -f backend/scheduling-service/compose.integration.yaml up -d --wait
-```
-
-In a separate PowerShell terminal at the repository root:
-
-```powershell
-$line = Get-Content .env.scheduling-integration | Select-Object -First 1
-$env:SCHEDULING_DB_PASSWORD = $line.Substring($line.IndexOf('=') + 1)
-$env:SCHEDULING_DB_USER = 'medirdv_scheduling_test'
-$env:SCHEDULING_DB_URL = 'jdbc:postgresql://127.0.0.1:55434/medirdv_scheduling_integration'
-$env:SCHEDULING_PROFILE_URL = 'http://127.0.0.1:18082'
-$env:SCHEDULING_PORT = '18083'
-$env:SERVER_ADDRESS = '127.0.0.1'
-Set-Location backend/scheduling-service
-mvn spring-boot:run
-```
-
-Start Gateway with `GATEWAY_SCHEDULING_URL=http://127.0.0.1:18083`, along with the Auth and Profile URLs described in their READMEs. From `frontend/medirdv-angular`, run `npm run start:scheduling-integration` and open `http://localhost:4200`. Sign in with a doctor account that has a Profile, create or edit future slots in the doctor schedule, and view the doctor in public search. Real slot booking is disabled because Appointment Service is not yet available. Do not commit local env files; use synthetic test information.
+Use the unified application setup in the root README for browser integration. For a separate disposable database run docker compose --profile integration-tests up -d scheduling-test-db; connect on port 55434 with database medirdv_scheduling_integration, user medirdv_scheduling_test, and LOCAL_DB_PASSWORD from .env. Never run destructive tests against application data.

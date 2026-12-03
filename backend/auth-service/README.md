@@ -4,7 +4,7 @@ The Auth Service implements registration, email verification and resend, magic-l
 
 Run `mvn test` or `mvn spring-boot:run` from this directory. The default port is 8081 and can be changed with `AUTH_PORT`. Create a separate PostgreSQL database for Auth (default URL `jdbc:postgresql://localhost:5432/medirdv_auth`). Flyway creates the Auth-owned tables on startup.
 
-Open `http://localhost:8081/swagger-ui.html` (or `http://localhost:18081/swagger-ui.html` for the local integration setup) to browse and try Auth operations. Swagger UI loads the reviewed `contracts/rest/auth.openapi.yaml`, copied into the application at build time; update that contract first when changing the API. Protected operations use the UI's Authorize button with an access token. This local Auth documentation is not routed through the Gateway. Avoid sharing tokens or MFA secrets and restrict direct Auth access in deployments.
+Open `http://localhost:8081/swagger-ui.html` (or `http://localhost:18081/swagger-ui.html` for a direct local integration) to browse and try the Springdoc-generated API; its JSON is at `/v3/api-docs`. The reviewed contract remains `contracts/rest/auth.openapi.yaml`. Generated descriptions and schemas may differ from the design contract. This documentation is not routed through the Gateway. Avoid sharing tokens or MFA secrets and restrict direct service access in deployments.
 
 Set these environment variables before running the service:
 
@@ -26,23 +26,13 @@ Magic-link requests return `ACCOUNT_NOT_FOUND` for unknown accounts. Unverified 
 
 Auth records each issued session by token ID, account and expiry; the bearer token itself is not stored. `GET /api/v1/auth/me` verifies signature, issuer, expiry, account and active session, then returns the current account details. `POST /api/v1/auth/logout` revokes that token's session only. The same session check applies to Auth's MFA settings. A revoked, expired, missing or untracked session returns 401; a second device's session is unaffected. Expired session rows are removed opportunistically when a new access token is issued. Requests already in flight may finish after logout.
 
-The initial Gateway routes Auth operations and checks protected sessions using Auth's `GET /api/v1/auth/me`; other service routes are not implemented. Signature validation alone cannot enforce logout. Do not access Auth's database from another service. Tokens issued before session tracking was introduced are not recognized; request a new magic link. See `backend/api-gateway/README.md` for the Gateway's limitations.
+The Gateway routes Auth and other implemented REST services, checking protected sessions using Auth's `GET /api/v1/auth/me`. Signature validation alone cannot enforce logout. Do not access Auth's database from another service. Tokens issued before session tracking was introduced are not recognized; request a new magic link. See `backend/api-gateway/README.md` for the Gateway's limitations.
 
 To limit account probing, Auth allows at most 10 magic-link requests per remote address per minute. This in-memory limit resets on restart, is per service instance and uses the immediate connection address rather than untrusted forwarded headers. A reverse proxy may cause clients to share a limit; the future Gateway must enforce a trusted, distributed client rate limit. Delivery accepted by SMTP before a subsequent database commit failure can result in an unusable link.
 
-## Isolated PostgreSQL and Gmail integration check
+## Isolated PostgreSQL testing
 
-`compose.integration.yaml` starts a separate PostgreSQL 16 instance bound to `127.0.0.1:55432`. Use an ignored project-root `.env.auth-integration` containing `AUTH_TEST_DB_PASSWORD`, `AUTH_JWT_SECRET`, `AUTH_MFA_ENCRYPTION_KEY`, `AUTH_GMAIL_ADDRESS` and `AUTH_GMAIL_APP_PASSWORD`; never commit or share it. Start the database from the repository root with:
-
-```
-docker compose --env-file .env.auth-integration -f backend/auth-service/compose.integration.yaml -p medirdv-auth-integration up -d --wait
-```
-
-Point Auth at `jdbc:postgresql://localhost:55432/medirdv_auth_integration` using `medirdv_auth_test` and the local test password. The Auth suite has passed against this PostgreSQL setup with mocked mail. The suite deletes Auth test records: **run it only against a dedicated disposable test database**, never against real accounts or a shared database. The database volume persists between starts; changing the local password file alone does not change a password already initialized inside the volume.
-
-For the Gmail check, start Auth on port `18081` with the local Gmail and database values, register the sender's address as a test account, then run `scripts/check-gmail-flow.ps1` in a local PowerShell terminal. Copy each email link and paste it privately at the hidden prompts; never paste the links into chat. The script checks email verification, magic-link sign-in, current-user and logout. If verification has already succeeded, rerun with `-SkipVerification`. The check calls Auth directly because the Gateway is not yet implemented; it does not exercise the Angular frontend or real MFA enrollment.
-
-On 1 December 2026, a local direct-service check using Gmail and PostgreSQL 16 verified registration delivery, email verification and single use, magic-link delivery and single use, current-user lookup, logout, and rejection of the revoked session. On 2 December the user confirmed the real authenticator flow worked through the local frontend and Gateway after the MFA form fix.
+From the repository root, start the disposable database with docker compose --profile integration-tests up -d auth-test-db. It listens on port 55432, uses database medirdv_auth_integration, user medirdv_auth_test and LOCAL_DB_PASSWORD from .env. Run destructive tests only against disposable databases. For the application and Gmail setup see the root README.
 
 ## MFA
 

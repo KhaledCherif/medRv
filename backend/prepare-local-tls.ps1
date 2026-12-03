@@ -1,8 +1,8 @@
-param([string]$EnvFile = '.env.containers')
+param([string]$EnvFile = '.env')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
-if (!(Test-Path -LiteralPath $EnvFile)) { throw 'Copy .env.containers.example to .env.containers and set the values first.' }
+if (!(Test-Path -LiteralPath $EnvFile)) { throw 'Copy .env.example to .env and set the values first.' }
 $line = Get-Content -LiteralPath $EnvFile | Where-Object { $_ -match '^LOCAL_TLS_PASSWORD=' } | Select-Object -First 1
 if (!$line) { throw 'LOCAL_TLS_PASSWORD is missing.' }
 $env:LOCAL_TLS_PASSWORD = $line.Substring('LOCAL_TLS_PASSWORD='.Length).Trim()
@@ -25,4 +25,4 @@ foreach ($service in @('auth','profile','scheduling','insurance','appointment'))
     if ($LASTEXITCODE -ne 0) { throw "Could not trust $service certificate." }
 }
 $ErrorActionPreference = 'Stop'
-Write-Output 'Local TLS certificates created. Keep .local-tls and .env.containers private.'
+Write-Output 'Local TLS certificates created. Keep .local-tls and .env private.'

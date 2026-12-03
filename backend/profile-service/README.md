@@ -21,28 +21,6 @@ mvn spring-boot:run
 
 Configure `PROFILE_DB_URL` (default `jdbc:postgresql://localhost:5432/medirdv_profile`), `PROFILE_DB_USER`, `PROFILE_DB_PASSWORD`, and `PROFILE_AUTH_URL` (default `http://localhost:8081`). Create a separate Profile database before starting; Flyway applies its schema on startup. The default port is 8082; set `PROFILE_PORT` to override it. Check `http://localhost:8082/actuator/health`. Tests use an isolated in-memory database and do not require Auth or PostgreSQL.
 
-## Local Auth and patient Profile integration
+## Local integration testing
 
-Use synthetic profile details. Prepare the ignored `.env.auth-integration` and start Auth and its database as described in the Auth and Gateway READMEs. Create an ignored `.env.profile-integration` in the repository root containing `PROFILE_TEST_DB_PASSWORD=<a unique local password>`; never commit it. From the repository root:
-
-```powershell
-docker compose --env-file .env.profile-integration -f backend/profile-service/compose.integration.yaml up -d --wait
-```
-
-In a separate PowerShell terminal at the repository root, start Profile:
-
-```powershell
-$line = Get-Content .env.profile-integration | Select-Object -First 1
-$env:PROFILE_DB_PASSWORD = $line.Substring($line.IndexOf('=') + 1)
-$env:PROFILE_DB_USER = 'medirdv_profile_test'
-$env:PROFILE_DB_URL = 'jdbc:postgresql://127.0.0.1:55433/medirdv_profile_integration'
-$env:PROFILE_AUTH_URL = 'http://127.0.0.1:18081'
-$env:PROFILE_PORT = '18082'
-$env:SERVER_ADDRESS = '127.0.0.1'
-Set-Location backend/profile-service
-mvn spring-boot:run
-```
-
-Start Gateway as in its README, also setting `$env:GATEWAY_PROFILE_URL = 'http://127.0.0.1:18082'`. In another terminal, from `frontend/medirdv-angular`, run `npm run start:profile-integration` and open `http://localhost:4200` in Firefox. Sign in as a patient, create or edit the profile without an insurance number, and refresh the page to verify persistence. A doctor can similarly create or edit a profile and select specialties, then find it in public doctor search. Scheduling is unavailable in this mode; other frontend data remains synthetic. Changing the Profile database password after initialization does not change the existing volume's password.
-
-The local HTTP path Gateway → Profile → PostgreSQL was checked for patients and doctors using synthetic Auth and profile data. The user verified the patient browser flow with real Auth; the corresponding doctor browser flow still needs verification.
+Use the unified application setup in the root README for browser integration. For a separate disposable database run docker compose --profile integration-tests up -d profile-test-db; connect on port 55433 with database medirdv_profile_integration, user medirdv_profile_test, and LOCAL_DB_PASSWORD from .env. Never run destructive tests against application data.

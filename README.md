@@ -1,70 +1,29 @@
-# mediRdv
+﻿# mediRdv
 
-> Prenez soin de votre temps.
+A university-scale appointment platform built with Angular, Spring Boot, PostgreSQL, gRPC and SOAP. Notification is not implemented yet; notification screens use simulated data.
 
-mediRdv is a university-scale doctor appointment platform. It is being built as a contract-first microservices project with Angular, Spring Boot, PostgreSQL, RabbitMQ, gRPC, and SOAP.
+## Local application
 
-## Current increment
+Install Java 17, Maven, Node.js, and Docker Desktop. From the repository root:
 
-The repository currently provides the local infrastructure foundation. Application services and the Angular interface will be added as separate, reviewed increments after their contracts and acceptance criteria are confirmed.
+1. Copy `.env.example` to `.env` and fill the placeholders with local-only values. Keep this file private and preserve the encryption keys and database password when restarting existing data.
+2. Run `powershell -NoProfile -ExecutionPolicy Bypass -File backend/prepare-local-tls.ps1` once to create the local development certificates. Do not overwrite an existing `.local-tls` directory.
+3. Run `mvn -DskipTests package` in each of `backend/auth-service`, `backend/profile-service`, `backend/scheduling-service`, `backend/insurance-service`, `backend/appointment-service`, and `backend/api-gateway`.
+4. Run `npm ci` once in `frontend/medirdv-angular`, then `npx ng build --configuration=appointment-integration` from the same directory.
+5. From the repository root run `docker compose up -d --build`. Open `http://localhost:14200` in Firefox. Set `FRONTEND_HOST_PORT` in `.env` to use another port; Auth email links use that port too.
 
-## Prerequisites
+`docker compose down` stops the stack while retaining its named database volumes. Do not use `--volumes` if you need the accounts or appointments. The stack keeps one database per service and uses local HTTPS and authenticated gRPC between services. See `docs/decisions/appointment-container-integration.md`.
 
-- Docker Desktop with Docker Compose v2
-- Git
+## API documentation
 
-Java 17, Maven, Node.js, and Angular will be required once their respective application increments begin.
+Springdoc generates interactive Swagger UI from Java code. In the local stack, open `https://localhost:18081/swagger-ui.html` for Auth, port `18082` for Profile, `18083` for Scheduling, or `18084` for Appointment. The local self-signed certificates are issued to container names, so a browser will show a certificate warning. These ports bind to localhost only. `/v3/api-docs` provides each generated JSON document. Generated schemas can differ from the reviewed design contracts in `contracts/rest`; Insurance is SOAP-only and is documented in `contracts/soap/insurance`.
 
-## Run local infrastructure
+## Repository
 
-1. Create your local configuration file:
+- `backend/`: Gateway and service source, tests, resources and service-specific guides.
+- `frontend/`: Angular application and local web-server configuration.
+- `contracts/`: reviewed REST, gRPC, SOAP and event contracts.
+- `docs/`: decisions and project documentation.
+- `compose.yaml` and `.env`: the local application stack and private configuration. Optional `integration-tests` services provide separate disposable databases.
 
-   ```powershell
-   Copy-Item .env.example .env
-   ```
-
-2. Change the development-only passwords in `.env`. Do not commit this file.
-
-3. Start PostgreSQL and RabbitMQ:
-
-   ```powershell
-   docker compose up -d
-   ```
-
-4. Confirm both services are healthy:
-
-   ```powershell
-   docker compose ps
-   ```
-
-RabbitMQ Management is available at `http://localhost:15672`. Sign in with the RabbitMQ credentials from your local `.env` file. PostgreSQL is exposed at `localhost:5432` by default.
-
-## Stop local infrastructure
-
-```powershell
-docker compose down
-```
-
-The named development volumes are retained so data survives a restart. To intentionally remove local infrastructure data, run `docker compose down --volumes`.
-
-## Troubleshooting
-
-- **A port is already in use:** choose unused values for the port variables in `.env`, then run `docker compose up -d` again.
-- **A container is not healthy:** inspect it with `docker compose logs postgres` or `docker compose logs rabbitmq`.
-- **Credentials no longer work after changing `.env`:** the database and broker retain initialized credentials in their named volumes. For disposable local data, stop the stack with `docker compose down --volumes`, then start it again.
-
-## Repository direction
-
-```text
-backend/       Spring Boot gateway and business services
-frontend/      Angular application
-contracts/     Reviewed REST, gRPC, event, and SOAP contracts
-docs/          Product, architecture, workflow, and ADR documentation
-infrastructure/ Future Docker and deployment assets
-```
-
-The active working branch is `develop`; focused work should use short-lived branches such as `feature/<name>`. Do not commit directly to `main` or `develop`.
-
-## Security note
-
-The example values are development-only placeholders. Never commit real credentials, tokens, patient information, or insurer data.
+Never commit credentials, real patient information, tokens or local certificates.

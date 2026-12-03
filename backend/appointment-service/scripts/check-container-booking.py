@@ -41,7 +41,7 @@ def token(secret, user, session, role):
 
 
 def main():
-    config = dict(line.split("=", 1) for line in (ROOT / ".env.integration-synthetic").read_text().splitlines() if "=" in line)
+    config = dict(line.split("=", 1) for line in (ROOT / ".env").read_text().splitlines() if "=" in line and not line.lstrip().startswith("#"))
     ids = [uuid.uuid4() for _ in range(5)]
     patient, patient_session, doctor_user, doctor_session, doctor = ids
     sql("auth", f"INSERT INTO auth_users VALUES ('{patient}','container-patient-{patient}@example.test','PATIENT',true,now()), ('{doctor_user}','container-doctor-{doctor_user}@example.test','DOCTOR',true,now()); INSERT INTO access_sessions VALUES ('{patient_session}','{patient}',now()+interval '15 minutes',NULL), ('{doctor_session}','{doctor_user}',now()+interval '15 minutes',NULL)")
