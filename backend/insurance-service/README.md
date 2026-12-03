@@ -14,6 +14,28 @@ Configure Profile with the same secret, `PROFILE_INSURANCE_URL` if the port diff
 
 The Profile test `InsuranceServiceLiveTest` can exercise the real SOAP listener: start Insurance with the synthetic defaults, set `PROFILE_TEST_INSURANCE_URL` to its loopback URL and `INSURANCE_SHARED_SECRET` to the same secret, then run `mvn test` in `backend/profile-service`. Without the URL, this optional test is skipped. The full browser and PostgreSQL journey must still be verified separately.
 
+## Synthetic insurance test numbers
+
+These values are simulated; they are not real insurance policies. Enter them exactly as shown when editing a patient profile. A saved number can belong to only one patient at a time. The owner can replace a saved number; the previous number then becomes available again.
+
+| Insurance number | Membership check | Appointment eligibility | Simulated declaration |
+|---|---|---|---|
+| `DEMO-ACTIVE` | Active | Covered | Accepted |
+| `DEMO-ACTIVE-02` | Active | Covered | Accepted |
+| `DEMO-ACTIVE-03` | Active | Covered | Accepted |
+| `DEMO-ACTIVE-04` | Active | Covered | Accepted |
+| `DEMO-ACTIVE-05` | Active | Covered | Accepted |
+| `DEMO-SECOND` | Active | Not covered | Rejected |
+| `DEMO-NOCOVER-02` | Active | Not covered | Rejected |
+| `DEMO-NOCOVER-03` | Active | Not covered | Rejected |
+| `DEMO-UNAVAILABLE` | Active | Service unavailable | Retryable unavailable result |
+| `DEMO-INACTIVE` | Inactive | Cannot be added to a profile | Not applicable |
+| `DEMO-INACTIVE-02` | Inactive | Cannot be added to a profile | Not applicable |
+| `DEMO-INACTIVE-03` | Inactive | Cannot be added to a profile | Not applicable |
+| Any unlisted value | Not found | Cannot be added to a profile | Not applicable |
+
+Membership is checked when saving insurance in Profile; eligibility is a separate check for a specific appointment. An active membership therefore does not guarantee coverage. For a not-covered or unavailable result, the patient can explicitly choose to continue; a patient can also book without insurance. These defaults can be overridden with the `INSURANCE_*_MEMBERS` settings.
+
 ## Local database and eligibility
 
 For a disposable database run `docker compose --profile integration-tests up -d insurance-test-db`. Set `INSURANCE_DB_URL=jdbc:postgresql://127.0.0.1:55435/medirdv_insurance_integration`, `INSURANCE_DB_USER=medirdv_insurance_test`, and `INSURANCE_DB_PASSWORD` to `LOCAL_DB_PASSWORD` from `.env`. Configure the separate `INSURANCE_APPOINTMENT_SECRET` as well. Never run destructive tests against application data.
