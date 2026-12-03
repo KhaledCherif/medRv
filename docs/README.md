@@ -11,7 +11,7 @@ The approved planning documents and interface contracts supplied with the projec
 
 The booking eligibility protocol decision is recorded in [eligibility-rest-soap.md](decisions/eligibility-rest-soap.md).
 
-The revised simulated insurer, profile onboarding, and sign-in behavior are described in [profile-insurance-simulation.md](decisions/profile-insurance-simulation.md). The frontend supports sign-in and patient profile setup in synthetic mode; the backend services remain to be implemented.
+The revised simulated insurer, profile onboarding, and sign-in behavior are described in [profile-insurance-simulation.md](decisions/profile-insurance-simulation.md). Sign-in and profile setup use the Auth and Profile services through the Gateway. Insurance is a simulated SOAP service.
 
 The [doctor profile contract decision](decisions/doctor-profile-contract-proposal.md) defines authenticated own-profile loading and safe updates for UI-17.
 
