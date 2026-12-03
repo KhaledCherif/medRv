@@ -42,7 +42,7 @@ class EligibilityEndpointTest {
     }
 
     @Test void persistsOutcomesAndProtectsPatientOwnership() throws Exception {
-        for (String[] pair : new String[][] {{"DEMO-ACTIVE", "COVERED"}, {"DEMO-SECOND", "NOT_COVERED"}, {"DEMO-UNAVAILABLE", "SERVICE_UNAVAILABLE"}}) {
+        for (String[] pair : new String[][] {{"DEMO-ACTIVE", "COVERED"}, {"DEMO-ACTIVE-02", "COVERED"}, {"DEMO-SECOND", "NOT_COVERED"}, {"DEMO-NOCOVER-02", "NOT_COVERED"}, {"DEMO-UNAVAILABLE", "SERVICE_UNAVAILABLE"}}) {
             MvcResult result = send(create(pair[0]), SECRET);
             assertEquals(200, result.getResponse().getStatus()); assertEquals(pair[1], field(result, "outcome"));
             validateResponse(result, "CheckEligibilityResponse");

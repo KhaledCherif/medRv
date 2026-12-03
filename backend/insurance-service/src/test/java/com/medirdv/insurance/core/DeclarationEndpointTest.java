@@ -64,6 +64,12 @@ class DeclarationEndpointTest {
         assertEquals(400, send(submit("key-bad", "appt-bad", check, "DEMO-ACTIVE").replace("<i:serviceCode>consultation", "<i:serviceCode>other"), SECRET).getResponse().getStatus());
         assertEquals(400, send(submit("key-member", "appt-member", check, "DEMO-ACTIVE").replace("<i:patientId>patient-1", "<i:patientId>patient-other"), SECRET).getResponse().getStatus());
     }
+    @Test void additionalCoveredMemberProducesAcceptedDeclaration() throws Exception {
+        String check = eligibility.create("patient-1", "doctor-1", "slot-extra", "DEMO-ACTIVE-02", "consultation", java.time.LocalDate.parse("2026-12-10")).id().toString();
+        var result = send(submit("key-extra", "appt-extra", check, "DEMO-ACTIVE-02"), SECRET);
+        assertEquals(200, result.getResponse().getStatus());
+        assertEquals("ACCEPTED", field(result, "status"));
+    }
     @Test void concurrentRetriesCreateOneDeclaration() throws Exception {
         String check = eligibility.create("patient-1", "doctor-1", "slot-concurrent", "DEMO-ACTIVE", "consultation", java.time.LocalDate.parse("2026-12-10")).id().toString();
         String body = submit("key-concurrent", "appt-concurrent", check, "DEMO-ACTIVE");
