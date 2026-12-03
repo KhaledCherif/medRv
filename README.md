@@ -2,6 +2,8 @@
 
 A university-scale appointment platform built with Angular, Spring Boot, PostgreSQL, gRPC and SOAP. Notification stores in-app appointment lifecycle events and sends appointment emails; users can view and mark notifications as read through the Gateway.
 
+For a service overview and complete demonstration, see [projectDoc.md](projectDoc.md).
+
 ## Local application
 
 Install Docker Desktop with the Compose plugin and Git. No host Java, Maven, Node.js or PowerShell is needed to build or run the stack. From the repository root:
