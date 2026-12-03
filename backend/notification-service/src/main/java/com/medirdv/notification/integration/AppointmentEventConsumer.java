@@ -15,10 +15,19 @@ public class AppointmentEventConsumer {
  @RabbitListener(queues="medirdv.notifications.appointments")
  public void receive(byte[] body) throws Exception {
   JsonNode e = mapper.readTree(body); JsonNode p = e.path("payload");
-  if (!"AppointmentRequested".equals(e.path("eventType").asText()) || e.path("eventVersion").asInt() != 1 || !"PENDING_CONFIRMATION".equals(p.path("status").asText())) throw new IllegalArgumentException("Unsupported appointment event");
+  String type = e.path("eventType").asText(); String status = p.path("status").asText();
+  boolean valid = switch (type) {
+   case "AppointmentRequested" -> status.equals("PENDING_CONFIRMATION");
+   case "AppointmentConfirmed" -> status.equals("CONFIRMED");
+   case "AppointmentDeclined" -> status.equals("DECLINED");
+   case "AppointmentCompleted" -> status.equals("COMPLETED");
+   case "AppointmentCancelled" -> (status.equals("CANCELLED_BY_PATIENT") && p.path("cancelledBy").asText().equals("PATIENT")) || (status.equals("CANCELLED_BY_DOCTOR") && p.path("cancelledBy").asText().equals("DOCTOR"));
+   default -> false;
+  };
+  if (!valid || e.path("eventVersion").asInt() != 1) throw new IllegalArgumentException("Unsupported appointment event");
   UUID event = UUID.fromString(e.path("eventId").asText()); UUID appointment = UUID.fromString(p.path("appointmentId").asText()); UUID patient = UUID.fromString(p.path("patientId").asText()); UUID doctor = UUID.fromString(p.path("doctorId").asText()); UUID.fromString(p.path("slotId").asText());
   if (processor.alreadyProcessed(event)) return;
   UUID doctorAccount = doctors.account(doctor);
-  try { processor.process(event, appointment, patient, doctorAccount); } catch (DuplicateKeyException duplicate) { if (!processor.alreadyProcessed(event)) throw duplicate; }
+  try { processor.process(event, appointment, patient, doctorAccount, type); } catch (DuplicateKeyException duplicate) { if (!processor.alreadyProcessed(event)) throw duplicate; }
  }
 }

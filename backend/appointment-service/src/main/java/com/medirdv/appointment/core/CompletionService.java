@@ -34,6 +34,7 @@ public class CompletionService {
                 Instant now = Instant.now();
                 jdbc.update("INSERT INTO appointment_completions (appointment_id,doctor_id,idempotency_key,created_at) VALUES (?,?,?,?)", id, actor.id(), key, Timestamp.from(now));
                 jdbc.update("UPDATE appointments SET status = 'COMPLETED', completed_at = ? WHERE appointment_id = ?", Timestamp.from(now), id);
+                AppointmentEvents.record(jdbc, id, "COMPLETED", "COMPLETED", null, now);
             });
         } catch (DuplicateKeyException ex) { throw conflict(); }
         return queries.get(actor, id);

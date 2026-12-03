@@ -43,6 +43,7 @@ class CancellationServiceTest {
         assertFailure(() -> service.cancel(new AppointmentActor.Actor("PATIENT", patient), id, "patient", null), HttpStatus.CONFLICT);
         var result = service.cancel(new AppointmentActor.Actor("DOCTOR", doctor), id, "doctor", "Reason");
         assertThat(result.status()).isEqualTo("CANCELLED_BY_DOCTOR");
+        assertThat(jdbc.queryForObject("SELECT cancelled_by FROM appointment_event_outbox WHERE appointment_id = ? AND event_type = 'CANCELLED'", String.class, id)).isEqualTo("DOCTOR");
         assertThat(result.cancellationReason()).isEqualTo("Reason");
     }
     @Test void retryRecoversAndRejectsDifferentActorOrPayload() {
@@ -53,6 +54,7 @@ class CancellationServiceTest {
         assertFailure(() -> decisions.decide(new AppointmentActor.Actor("DOCTOR", doctor), id, "decision", "CONFIRM", null), HttpStatus.CONFLICT);
         assertThat(service.cancel(actor, id, "key", null).status()).isEqualTo("CANCELLED_BY_PATIENT");
         assertThat(service.cancel(actor, id, "key", null).status()).isEqualTo("CANCELLED_BY_PATIENT");
+        assertThat(jdbc.queryForObject("SELECT cancelled_by FROM appointment_event_outbox WHERE appointment_id = ? AND event_type = 'CANCELLED'", String.class, id)).isEqualTo("PATIENT");
         verify(slots, times(2)).cancel(slot, id);
         assertFailure(() -> service.cancel(actor, id, "other", null), HttpStatus.CONFLICT);
         assertFailure(() -> service.cancel(new AppointmentActor.Actor("PATIENT", UUID.randomUUID()), id, "x", null), HttpStatus.FORBIDDEN);

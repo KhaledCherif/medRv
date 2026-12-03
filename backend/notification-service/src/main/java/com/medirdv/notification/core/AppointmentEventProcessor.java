@@ -11,12 +11,20 @@ public class AppointmentEventProcessor {
  public AppointmentEventProcessor(JdbcTemplate jdbc) { this.jdbc = jdbc; }
  public boolean alreadyProcessed(UUID event) { return Boolean.TRUE.equals(jdbc.queryForObject("SELECT COUNT(*) > 0 FROM processed_events WHERE event_id = ?", Boolean.class, event)); }
  @Transactional
- public void process(UUID event, UUID appointment, UUID patient, UUID doctor) {
+ public void process(UUID event, UUID appointment, UUID patient, UUID doctor, String eventType) {
+  String[] text = switch (eventType) {
+   case "AppointmentRequested" -> new String[]{"APPOINTMENT_REQUESTED", "Demande de rendez-vous", "Une demande de rendez-vous a \u00e9t\u00e9 envoy\u00e9e."};
+   case "AppointmentConfirmed" -> new String[]{"APPOINTMENT_CONFIRMED", "Rendez-vous confirm\u00e9", "Le rendez-vous a \u00e9t\u00e9 confirm\u00e9."};
+   case "AppointmentDeclined" -> new String[]{"APPOINTMENT_DECLINED", "Demande refus\u00e9e", "La demande de rendez-vous a \u00e9t\u00e9 refus\u00e9e."};
+   case "AppointmentCancelled" -> new String[]{"APPOINTMENT_CANCELLED", "Rendez-vous annul\u00e9", "Le rendez-vous a \u00e9t\u00e9 annul\u00e9."};
+   case "AppointmentCompleted" -> new String[]{"APPOINTMENT_COMPLETED", "Rendez-vous termin\u00e9", "Le rendez-vous a \u00e9t\u00e9 marqu\u00e9 comme termin\u00e9."};
+   default -> throw new IllegalArgumentException("Unsupported event");
+  };
   jdbc.update("INSERT INTO processed_events(event_id, processed_at) VALUES (?, ?)", event, Timestamp.from(Instant.now()));
-  create(patient, appointment, "Demande de rendez-vous envoy?e", "Votre demande de rendez-vous a ?t? envoy?e.");
-  if (!doctor.equals(patient)) create(doctor, appointment, "Nouvelle demande de rendez-vous", "Une demande de rendez-vous est en attente.");
+  create(patient, appointment, text);
+  if (!doctor.equals(patient)) create(doctor, appointment, text);
  }
- private void create(UUID recipient, UUID appointment, String title, String message) {
-  jdbc.update("INSERT INTO notifications(notification_id, recipient_id, type, title, message, related_appointment_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)", UUID.randomUUID(), recipient, "APPOINTMENT_REQUESTED", title, message, appointment, Timestamp.from(Instant.now()));
+ private void create(UUID recipient, UUID appointment, String[] text) {
+  jdbc.update("INSERT INTO notifications(notification_id, recipient_id, type, title, message, related_appointment_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)", UUID.randomUUID(), recipient, text[0], text[1], text[2], appointment, Timestamp.from(Instant.now()));
  }
 }

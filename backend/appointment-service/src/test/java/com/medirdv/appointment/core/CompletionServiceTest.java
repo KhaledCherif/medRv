@@ -38,6 +38,7 @@ class CompletionServiceTest {
         var result = completions.complete(actor, id, "complete-key");
         assertThat(result.status()).isEqualTo("COMPLETED"); assertThat(result.completedAt()).isNotNull();
         assertThat(completions.complete(actor, id, "complete-key").completedAt()).isEqualTo(result.completedAt());
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM appointment_event_outbox WHERE appointment_id = ? AND event_type = 'COMPLETED'", Integer.class, id)).isEqualTo(1);
         failure(() -> completions.complete(actor, id, "different-key"), HttpStatus.CONFLICT);
         failure(() -> workflow.status(actor, id), HttpStatus.NOT_FOUND);
         var saved = new InsuranceEligibilityClient.SavedCheck(check, doctor, slot, "COVERED", Instant.now(), false, Instant.now().minusSeconds(1), null, "consultation", LocalDate.now());

@@ -1,6 +1,6 @@
 ﻿# mediRdv
 
-A university-scale appointment platform built with Angular, Spring Boot, PostgreSQL, gRPC and SOAP. Notification stores in-app appointment request events; its Gateway and frontend integration and appointment emails are not implemented yet.
+A university-scale appointment platform built with Angular, Spring Boot, PostgreSQL, gRPC and SOAP. Notification stores in-app appointment lifecycle events; its Gateway and frontend integration and appointment emails are not implemented yet.
 
 ## Local application
 
@@ -28,4 +28,4 @@ Springdoc generates interactive Swagger UI from Java code. In the local stack, o
 
 Never commit credentials, real patient information, tokens or local certificates.
 
-The first RabbitMQ event is `AppointmentRequested`: Appointment saves an outbox record with the booking and retries publishing until the broker confirms routing. Notification stores one record for the patient and one for the doctor, deduplicated by event ID. Repeated consumer failures move the event to the `medirdv.notifications.dead` queue for investigation; automatic replay is not implemented. Other appointment events and email delivery remain pending.
+Appointment saves an outbox event with each request, confirmation, decline, cancellation and completion, and retries publishing until the broker confirms routing. Notification stores one record for the patient and one for the doctor, deduplicated by event ID. Repeated consumer failures move the event to the `medirdv.notifications.dead` queue for investigation; automatic replay is not implemented. Appointment email delivery remains pending.

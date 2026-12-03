@@ -59,6 +59,7 @@ public class DoctorDecisionService {
                 ? jdbc.update("UPDATE appointments SET status = ?, confirmed_at = ? WHERE appointment_id = ? AND status = 'PENDING_CONFIRMATION'", status, Timestamp.from(Instant.now()), decision.appointmentId())
                 : jdbc.update("UPDATE appointments SET status = ? WHERE appointment_id = ? AND status = 'PENDING_CONFIRMATION'", status, decision.appointmentId());
         if (updated != 1) throw unavailable();
+        AppointmentEvents.record(jdbc, decision.appointmentId(), status, status, null, Instant.now());
         jdbc.update("UPDATE doctor_decisions SET state = 'COMPLETED' WHERE appointment_id = ?", decision.appointmentId());
     }
 

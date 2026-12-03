@@ -84,8 +84,32 @@ def main():
     if status != 200 or completed.get("status") != "COMPLETED": raise RuntimeError(f"Uninsured completion failed: HTTP {status}")
     status, _ = request(uninsured_path + "/declaration", doctor_token)
     if status != 404: raise RuntimeError(f"Uninsured declaration should not exist: HTTP {status}")
-    print("PASS: insured and uninsured bookings, retry, doctor confirmation, uninsured completion and no declaration across isolated containers")
-    print("NOT TESTED: browser, real email, notifications, cancellation in containers")
+    # Exercise decline and both cancellation actors on separate future slots.
+    extra = []
+    for index, action in enumerate(("decline", "patient-cancel", "doctor-cancel")):
+        starts = start + dt.timedelta(hours=4 + index)
+        status, schedule = request("/api/v1/schedules", doctor_token, {"timezone": "UTC", "slots": [{"startAt": starts.isoformat(), "endAt": (starts + dt.timedelta(minutes=30)).isoformat()}]})
+        if status != 201: raise RuntimeError(f"Lifecycle schedule failed: HTTP {status}")
+        booking = {"doctorId": str(doctor), "slotId": schedule["slots"][0]["slotId"], "withoutInsurance": True, "slotStartAt": starts.isoformat()}
+        status, created = request("/api/v1/appointments", patient_token, booking, "lifecycle-book-" + action)
+        if status != 201: raise RuntimeError(f"Lifecycle booking failed: HTTP {status}")
+        event_path = "/api/v1/appointments/" + created["appointmentId"]
+        token_for_action = patient_token if action == "patient-cancel" else doctor_token
+        operation = "decline" if action == "decline" else "cancel"
+        status, result = request(event_path + "/" + operation, token_for_action, {}, "lifecycle-" + action)
+        expected = {"decline": "DECLINED", "patient-cancel": "CANCELLED_BY_PATIENT", "doctor-cancel": "CANCELLED_BY_DOCTOR"}[action]
+        if status != 200 or result.get("status") != expected: raise RuntimeError(f"Lifecycle {action} failed: HTTP {status}")
+        extra.append((created["appointmentId"], "APPOINTMENT_DECLINED" if action == "decline" else "APPOINTMENT_CANCELLED"))
+    expected_notifications = [(appointment["appointmentId"], "APPOINTMENT_REQUESTED"), (appointment["appointmentId"], "APPOINTMENT_CONFIRMED"), (uninsured["appointmentId"], "APPOINTMENT_COMPLETED"), *extra]
+    def notification_count(appointment_id, event_type):
+        result = subprocess.run(["docker", "exec", f"{PROJECT}-notification-db-1", "psql", "-U", "medirdv", "-d", "medirdv", "-tAc", f"SELECT COUNT(*) FROM notifications WHERE related_appointment_id = '{appointment_id}' AND type = '{event_type}' AND recipient_id IN ('{patient}', '{doctor_user}')"], check=True, capture_output=True, text=True)
+        return int(result.stdout.strip())
+    for _ in range(30):
+        if all(notification_count(appointment_id, event_type) == 2 for appointment_id, event_type in expected_notifications): break
+        time.sleep(2)
+    else: raise RuntimeError("Lifecycle notifications were not delivered to both participants")
+    print("PASS: insured and uninsured bookings, retry, confirm, decline, both cancellations, completion and notifications for both participants")
+    print("NOT TESTED: browser, real email, dead-letter replay")
 
 
 if __name__ == "__main__": main()

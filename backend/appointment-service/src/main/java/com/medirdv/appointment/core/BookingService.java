@@ -69,8 +69,7 @@ public class BookingService {
         var now = Instant.now();
         jdbc.update("INSERT INTO appointments (appointment_id,patient_id,doctor_id,slot_id,eligibility_check_id,start_at,status,proceed_despite_outcome,requested_at) VALUES (?,?,?,?,?,?,?,?,?)",
                 attempt.appointmentId(), attempt.patientId(), attempt.input().doctorId(), attempt.input().slotId(), attempt.input().eligibilityCheckId(), Timestamp.from(reservation.startAt()), "PENDING_CONFIRMATION", attempt.input().proceedDespiteOutcome(), Timestamp.from(now));
-        jdbc.update("INSERT INTO appointment_event_outbox (event_id, appointment_id, patient_id, doctor_id, slot_id, occurred_at) VALUES (?, ?, ?, ?, ?, ?)",
-                UUID.randomUUID(), attempt.appointmentId(), attempt.patientId(), attempt.input().doctorId(), attempt.input().slotId(), Timestamp.from(now));
+        AppointmentEvents.record(jdbc, attempt.appointmentId(), "REQUESTED", "PENDING_CONFIRMATION", null, now);
         change(attempt, "COMPLETED");
         return new Outcome("COMPLETED", appointment(attempt.appointmentId()));
     }

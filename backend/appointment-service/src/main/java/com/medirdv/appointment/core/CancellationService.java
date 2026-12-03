@@ -62,6 +62,7 @@ public class CancellationService {
         String status = cancellation.role().equals("PATIENT") ? "CANCELLED_BY_PATIENT" : "CANCELLED_BY_DOCTOR";
         int updated = jdbc.update("UPDATE appointments SET status = ?, cancelled_at = ?, cancellation_reason = ? WHERE appointment_id = ? AND status IN ('PENDING_CONFIRMATION','CONFIRMED')", status, Timestamp.from(clock.instant()), cancellation.reason(), cancellation.appointmentId());
         if (updated != 1) throw unavailable();
+        AppointmentEvents.record(jdbc, cancellation.appointmentId(), "CANCELLED", status, cancellation.role(), clock.instant());
         jdbc.update("UPDATE appointment_cancellations SET state = 'COMPLETED' WHERE appointment_id = ?", cancellation.appointmentId());
     }
     @Scheduled(fixedDelayString = "${appointment.booking-recovery-delay-ms:30000}", initialDelayString = "${appointment.booking-recovery-delay-ms:30000}")

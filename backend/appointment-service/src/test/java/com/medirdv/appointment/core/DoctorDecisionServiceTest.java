@@ -35,6 +35,7 @@ class DoctorDecisionServiceTest {
     @Test void confirmsOnceAndRejectsConflictingDecisions() {
         assertThat(decisions.decide(actor, id, "confirm-key", "CONFIRM", null).status()).isEqualTo("CONFIRMED");
         assertThat(decisions.decide(actor, id, "confirm-key", "CONFIRM", null).status()).isEqualTo("CONFIRMED");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM appointment_event_outbox WHERE appointment_id = ? AND event_type = 'CONFIRMED'", Integer.class, id)).isEqualTo(1);
         verify(slots, times(1)).decide(slot, id, "CONFIRM");
         assertFailure(() -> decisions.decide(actor, id, "decline-key", "DECLINE", null), HttpStatus.CONFLICT);
         assertFailure(() -> decisions.decide(new AppointmentActor.Actor("DOCTOR", UUID.randomUUID()), id, "other", "CONFIRM", null), HttpStatus.FORBIDDEN);
@@ -46,6 +47,7 @@ class DoctorDecisionServiceTest {
         assertFailure(() -> decisions.decide(actor, id, "decline-key", "DECLINE", "Unavailable"), HttpStatus.SERVICE_UNAVAILABLE);
         assertThat(jdbc.queryForObject("SELECT state FROM doctor_decisions WHERE appointment_id = ?", String.class, id)).isEqualTo("PREPARED");
         assertThat(decisions.decide(actor, id, "decline-key", "DECLINE", "Unavailable").status()).isEqualTo("DECLINED");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM appointment_event_outbox WHERE appointment_id = ? AND event_type = 'DECLINED'", Integer.class, id)).isEqualTo(1);
         assertFailure(() -> decisions.decide(actor, id, "decline-key", "DECLINE", "different"), HttpStatus.CONFLICT);
     }
     @Test void concurrentOppositeDecisionsChooseOnlyOne() throws Exception {
