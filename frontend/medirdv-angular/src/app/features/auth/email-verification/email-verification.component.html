@@ -1,0 +1,37 @@
+<main class="min-h-screen bg-gradient-to-br from-mist via-white to-sky-50 px-5 py-12">
+  <section class="mx-auto mt-8 max-w-xl rounded-3xl bg-white p-8 text-center shadow-soft sm:p-10" aria-live="polite">
+    <div *ngIf="state === 'loading'" role="status">
+      <div class="mx-auto h-12 w-12 animate-spin rounded-full border-4 border-teal/20 border-t-teal" aria-hidden="true"></div>
+      <h1 class="mt-6 text-2xl font-black text-navy">Vérification en cours…</h1>
+      <p class="mt-3 text-slate-600">Nous vérifions votre adresse e-mail.</p>
+    </div>
+    <div *ngIf="state === 'success'" role="status">
+      <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-teal/10 text-2xl font-black text-teal-dark" aria-hidden="true">✓</div>
+      <h1 class="mt-6 text-2xl font-black text-navy">Adresse e-mail vérifiée</h1>
+      <p class="mt-3 leading-7 text-slate-600">Votre adresse est confirmée. Vous pouvez maintenant demander votre lien de connexion.</p>
+      <a routerLink="/login" class="mt-7 inline-flex rounded-xl bg-teal px-5 py-3 font-bold text-white hover:bg-teal-dark">Se connecter</a>
+    </div>
+    <div *ngIf="state === 'invalid'" role="alert">
+      <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-amber-100 text-2xl font-black text-amber-800" aria-hidden="true">!</div>
+      <h1 class="mt-6 text-2xl font-black text-navy">Lien de vérification invalide</h1>
+      <p class="mt-3 leading-7 text-slate-600">Ce lien est incomplet, expiré ou a déjà été utilisé. Vérifiez le dernier e-mail reçu.</p>
+      <a routerLink="/register" class="mt-7 inline-flex font-bold text-teal-dark underline hover:text-navy">Retour à l'inscription</a>
+    </div>
+    <div *ngIf="state === 'error'" role="alert">
+      <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-red-100 text-2xl font-black text-red-800" aria-hidden="true">!</div>
+      <h1 class="mt-6 text-2xl font-black text-navy">Vérification indisponible</h1>
+      <p class="mt-3 leading-7 text-slate-600">Nous ne pouvons pas confirmer votre adresse pour le moment. Veuillez réessayer plus tard depuis votre e-mail.</p>
+      <a routerLink="/" class="mt-7 inline-flex font-bold text-teal-dark underline hover:text-navy">Retour à l'accueil</a>
+    </div>
+    <form *ngIf="state === 'invalid' || state === 'error'" class="mt-8 border-t border-sky-100 pt-6 text-left" [formGroup]="resendForm" (ngSubmit)="resend()" novalidate>
+      <h2 class="text-lg font-bold text-navy">Recevoir un nouveau lien</h2>
+      <p class="mt-2 text-sm text-slate-600">Saisissez l'adresse utilisée lors de votre inscription. Attendez au moins une minute entre deux demandes.</p>
+      <label for="resend-email" class="mt-4 block text-sm font-bold text-navy">Adresse e-mail</label>
+      <input id="resend-email" formControlName="email" type="email" autocomplete="email" class="mt-2 w-full rounded-xl border border-sky-100 px-4 py-3 focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/30" />
+      <p *ngIf="resendForm.controls.email.invalid && resendForm.controls.email.touched" class="mt-2 text-sm text-red-700" role="alert">Saisissez une adresse e-mail valide.</p>
+      <p *ngIf="resendState === 'success'" class="mt-3 text-sm text-teal-dark" role="status">Si une vérification est nécessaire, vous recevrez un e-mail.</p>
+      <p *ngIf="resendState === 'error'" class="mt-3 text-sm text-red-700" role="alert">L'envoi est momentanément indisponible. Réessayez plus tard.</p>
+      <button type="submit" [disabled]="resendState === 'loading'" class="mt-4 rounded-xl bg-teal px-5 py-3 font-bold text-white hover:bg-teal-dark disabled:opacity-60">{{ resendState === 'loading' ? 'Envoi en cours…' : 'Envoyer un nouveau lien' }}</button>
+    </form>
+  </section>
+</main>

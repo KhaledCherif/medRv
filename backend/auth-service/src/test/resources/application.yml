@@ -1,0 +1,16 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:auth_test;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ''
+  mail:
+    host: localhost
+    username: demo@example.test
+auth:
+  frontend-url: http://localhost:4200
+  verification-validity: PT24H
+  magic-link-validity: PT15M
+  access-token-validity: PT15M
+  jwt-secret: test-only-secret-with-more-than-32-bytes-123456
+  mfa-encryption-key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+  mfa-challenge-validity: PT5M

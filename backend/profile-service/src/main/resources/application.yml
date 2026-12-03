@@ -1,0 +1,25 @@
+spring:
+  application:
+    name: profile-service
+  datasource:
+    url: ${PROFILE_DB_URL:jdbc:postgresql://localhost:5432/medirdv_profile}
+    username: ${PROFILE_DB_USER:}
+    password: ${PROFILE_DB_PASSWORD:}
+profile:
+  auth-url: ${PROFILE_AUTH_URL:http://localhost:8081}
+  insurance-url: ${PROFILE_INSURANCE_URL:http://127.0.0.1:8088/soap/insurance/v1}
+  insurance-secret: ${INSURANCE_SHARED_SECRET:}
+  appointment-secret: ${PROFILE_APPOINTMENT_SECRET:}
+  notification-secret: ${PROFILE_NOTIFICATION_SECRET:}
+  insurance-encryption-key: ${PROFILE_INSURANCE_ENCRYPTION_KEY:}
+server:
+  port: ${PROFILE_PORT:8082}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+logging:
+  level:
+    org.springframework.web: INFO
+    org.springframework.jdbc: INFO

@@ -1,0 +1,30 @@
+<main class="min-h-screen bg-mist px-5 py-10 sm:py-14">
+  <div class="mx-auto max-w-5xl">
+    <a routerLink="/patient" class="text-sm font-bold text-teal-dark hover:text-navy">← Espace patient</a>
+    <p class="mt-7 text-sm font-bold uppercase tracking-widest text-teal-dark">Espace patient</p>
+    <h1 class="mt-2 text-3xl font-black tracking-tight text-navy sm:text-4xl">{{ isNew ? 'Complétez votre profil' : 'Mon profil' }}</h1>
+    <p class="mt-3 max-w-2xl text-slate-600">Gérez vos informations personnelles pour votre parcours de soins.</p>
+
+    <section *ngIf="state === 'signed-out'" class="mt-8 rounded-3xl bg-white p-8 shadow-soft" role="alert"><h2 class="text-xl font-bold text-navy">Connectez-vous pour continuer</h2><p class="mt-2 text-slate-600">Votre session est absente ou expirée.</p><a routerLink="/login" class="mt-5 inline-flex rounded-xl bg-teal px-5 py-3 font-bold text-white">Se connecter</a></section>
+    <section *ngIf="state === 'forbidden'" class="mt-8 rounded-3xl bg-white p-8 shadow-soft" role="alert"><h2 class="text-xl font-bold text-navy">Accès réservé aux patients</h2><p class="mt-2 text-slate-600">Ce compte ne permet pas d’accéder à cet espace.</p></section>
+    <div *ngIf="state === 'loading'" class="mt-8 rounded-3xl bg-white p-8 text-slate-600" role="status">Chargement de votre profil…</div>
+    <section *ngIf="state === 'load-error'" class="mt-8 rounded-3xl bg-white p-8 shadow-soft" role="alert"><h2 class="text-xl font-bold text-navy">Profil indisponible</h2><p class="mt-2 text-slate-600">Nous ne pouvons pas charger vos informations pour le moment.</p><button (click)="load()" type="button" class="mt-5 rounded-xl bg-teal px-5 py-3 font-bold text-white">Réessayer</button></section>
+
+    <div *ngIf="state === 'form'" class="mt-8 grid gap-6 lg:grid-cols-[1fr_19rem]">
+      <form [formGroup]="form" (ngSubmit)="save()" novalidate class="rounded-3xl bg-white p-6 shadow-soft sm:p-8">
+        <h2 class="text-xl font-bold text-navy">Informations personnelles</h2>
+        <p class="mt-2 text-sm text-slate-600">Le prénom et le nom sont obligatoires.</p>
+        <div class="mt-6 grid gap-5 sm:grid-cols-2">
+          <div><label for="first-name" class="block text-sm font-bold text-navy">Prénom</label><input id="first-name" formControlName="firstName" maxlength="100" autocomplete="given-name" class="mt-2 w-full rounded-xl border border-sky-200 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-teal" [attr.aria-invalid]="form.controls.firstName.touched && (form.controls.firstName.invalid || !form.controls.firstName.value.trim())" /><p *ngIf="form.controls.firstName.touched && (form.controls.firstName.invalid || !form.controls.firstName.value.trim())" class="mt-2 text-sm text-red-700">Saisissez votre prénom.</p></div>
+          <div><label for="last-name" class="block text-sm font-bold text-navy">Nom</label><input id="last-name" formControlName="lastName" maxlength="100" autocomplete="family-name" class="mt-2 w-full rounded-xl border border-sky-200 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-teal" [attr.aria-invalid]="form.controls.lastName.touched && (form.controls.lastName.invalid || !form.controls.lastName.value.trim())" /><p *ngIf="form.controls.lastName.touched && (form.controls.lastName.invalid || !form.controls.lastName.value.trim())" class="mt-2 text-sm text-red-700">Saisissez votre nom.</p></div>
+        </div>
+        <div class="mt-5"><label for="phone" class="block text-sm font-bold text-navy">Téléphone <span class="font-normal text-slate-500">(facultatif)</span></label><input id="phone" formControlName="phone" maxlength="40" autocomplete="tel" type="tel" class="mt-2 w-full rounded-xl border border-sky-200 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-teal" /></div>
+        <div class="mt-8 border-t border-slate-100 pt-6"><h2 class="text-xl font-bold text-navy">Assurance</h2><p class="mt-2 text-sm leading-6 text-slate-600">Votre numéro enregistré est visible ici. Tout nouveau numéro sera vérifié avant l’enregistrement.</p><label for="insurance" class="mt-5 block text-sm font-bold text-navy">Numéro d’assurance <span class="font-normal text-slate-500">(facultatif)</span></label><input id="insurance" formControlName="insuranceNumber" maxlength="100" autocomplete="off" class="mt-2 w-full rounded-xl border border-sky-200 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-teal" /><p class="mt-2 text-sm text-slate-500">Pour le modifier, saisissez un nouveau numéro. Laisser le champ vide conserve le numéro enregistré.</p></div>
+        <p *ngIf="errorMessage" role="alert" class="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">{{ errorMessage }}</p>
+        <p *ngIf="success" role="status" class="mt-6 rounded-xl border border-teal/30 bg-teal/10 p-4 text-sm text-navy">Votre profil est à jour.</p>
+        <button type="submit" [disabled]="saving" class="mt-6 w-full rounded-xl bg-teal px-5 py-3 font-bold text-white hover:bg-teal-dark disabled:opacity-60 sm:w-auto">{{ saving ? 'Enregistrement…' : 'Enregistrer mon profil' }}</button>
+      </form>
+      <aside class="h-fit rounded-3xl bg-navy p-7 text-white shadow-soft"><h2 class="text-xl font-bold">Votre parcours</h2><p class="mt-3 text-sm leading-6 text-sky-100">Un numéro d’assurance actif ne garantit pas la prise en charge d’une consultation. Une vérification distincte a lieu lors de la réservation.</p><a *ngIf="!isNew && booking.slot" routerLink="/booking/eligibility" class="mt-6 inline-flex font-bold text-white underline">Reprendre ma demande</a><a *ngIf="!isNew" routerLink="/patient" class="mt-5 block font-bold text-white underline">Voir mon espace patient</a></aside>
+    </div>
+  </div>
+</main>

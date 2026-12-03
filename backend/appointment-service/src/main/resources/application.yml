@@ -1,0 +1,31 @@
+server:
+  address: ${APPOINTMENT_BIND_ADDRESS:127.0.0.1}
+  port: ${APPOINTMENT_PORT:8084}
+appointment:
+  events:
+    enabled: ${APPOINTMENT_EVENTS_ENABLED:false}
+  auth-url: ${APPOINTMENT_AUTH_URL:http://127.0.0.1:8081}
+  profile-url: ${APPOINTMENT_PROFILE_URL:http://127.0.0.1:8082}
+  profile-secret: ${PROFILE_APPOINTMENT_SECRET:}
+  scheduling-host: ${APPOINTMENT_SCHEDULING_HOST:127.0.0.1}
+  scheduling-port: ${APPOINTMENT_SCHEDULING_PORT:9093}
+  scheduling-secret: ${SCHEDULING_GRPC_SECRET:}
+  scheduling-ca: ${APPOINTMENT_SCHEDULING_TLS_CA:}
+  insurance-url: ${APPOINTMENT_INSURANCE_URL:http://127.0.0.1:8088/soap/insurance/v1}
+  insurance-secret: ${INSURANCE_APPOINTMENT_SECRET:}
+spring:
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+  datasource:
+    url: ${APPOINTMENT_DB_URL:jdbc:postgresql://localhost:5432/medirdv_appointment}
+    username: ${APPOINTMENT_DB_USER:}
+    password: ${APPOINTMENT_DB_PASSWORD:}
+
+  # Event publishing is enabled by the local container stack.

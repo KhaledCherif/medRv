@@ -1,0 +1,10 @@
+FROM maven:3.9.9-eclipse-temurin-17 AS build
+WORKDIR /build/backend/api-gateway
+COPY backend/api-gateway/pom.xml ./pom.xml
+COPY backend/api-gateway/src/ ./src/
+RUN --mount=type=cache,target=/root/.m2,sharing=locked mvn -B -DskipTests package
+
+FROM eclipse-temurin:17-jre
+WORKDIR /app
+COPY --from=build /build/backend/api-gateway/target/api-gateway-0.0.1-SNAPSHOT.jar app.jar
+ENTRYPOINT ["sh", "-c", "exec java -Djavax.net.ssl.trustStore=/run/medirdv-tls/truststore.p12 -Djavax.net.ssl.trustStorePassword=\"$LOCAL_TLS_PASSWORD\" -Djavax.net.ssl.trustStoreType=PKCS12 -jar /app/app.jar"]

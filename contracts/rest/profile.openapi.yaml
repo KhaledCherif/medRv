@@ -1,0 +1,316 @@
+openapi: 3.0.3
+info:
+  title: mediRdv Profile Service API
+  version: 1.0.0
+  description: Patient and doctor profiles, doctor discovery, and specialties. A patient's insurance number is returned only in their authenticated own-profile response.
+servers:
+  - url: /
+tags:
+  - name: Doctors
+  - name: Patients
+  - name: Specialties
+paths:
+  /api/v1/doctors:
+    get:
+      tags: [Doctors]
+      operationId: searchDoctors
+      security: []
+      parameters:
+      - { name: specialtyId, in: query, schema: { $ref: '#/components/schemas/UUID' } }
+      - { name: q, in: query, schema: { type: string, maxLength: 100 } }
+      - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200':
+          description: Public doctor search results. No patient information is returned.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, page, size, totalItems]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/DoctorSummary' } }
+                  page: { type: integer }
+                  size: { type: integer }
+                  totalItems: { type: integer, format: int64 }
+        '400': { $ref: '#/components/responses/ErrorResponse' }
+  /api/v1/doctors/{doctorId}:
+    get:
+      tags: [Doctors]
+      operationId: getDoctor
+      security: []
+      parameters:
+      - { $ref: '#/components/parameters/DoctorId' }
+      responses:
+        '200':
+          description: Public doctor profile.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DoctorProfile' }
+        '404': { $ref: '#/components/responses/ErrorResponse' }
+  /api/v1/doctors/me:
+    get:
+      tags: [Doctors]
+      operationId: getOwnDoctorProfile
+      description: Return the authenticated doctor's own profile, including editable fields, independently of public listing visibility.
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Authenticated doctor's profile.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DoctorProfile' }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+        '403': { $ref: '#/components/responses/ErrorResponse' }
+        '404':
+          description: No doctor profile exists yet; the authenticated doctor can complete setup.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    put:
+      tags: [Doctors]
+      operationId: upsertOwnDoctorProfile
+      description: Create or update the authenticated doctor's profile. On update, omitted optional fields are preserved and supplied fields replace their existing values. An empty bio or phone clears the field; an empty specialtyIds array clears specialties. The server validates and authorizes the operation.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DoctorProfileInput' }
+      responses:
+        '200':
+          description: Profile created or updated for authenticated doctor.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DoctorProfile' }
+        '400': { $ref: '#/components/responses/ErrorResponse' }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+        '403': { $ref: '#/components/responses/ErrorResponse' }
+  /api/v1/internal/doctors/{doctorId}/account:
+    get:
+      tags: [Doctors]
+      operationId: getDoctorAccountForNotification
+      description: Internal service-to-service lookup for Notification only. Requires a dedicated bearer secret and HTTPS except for loopback; not exposed by the public Gateway. Returns only the account identifier.
+      security: [{ bearerAuth: [] }]
+      parameters:
+      - { $ref: '#/components/parameters/DoctorId' }
+      responses:
+        '200':
+          description: Doctor account identifier.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [userId]
+                properties: { userId: { $ref: '#/components/schemas/UUID' } }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+        '404': { $ref: '#/components/responses/ErrorResponse' }
+  /api/v1/internal/patients/{patientId}/display-name:
+    get:
+      tags: [Patients]
+      operationId: getPatientDisplayNameForAppointmentService
+      description: Internal service-to-service endpoint, not exposed through the public Gateway. Only authenticated Appointment Service may call it after checking appointment participation. Return only the patient's name and optional phone; never expose insurance or other profile data. A dedicated bearer secret is required; plaintext is restricted to loopback and container calls use HTTPS.
+      security: [{ bearerAuth: [] }]
+      parameters:
+      - { name: patientId, in: path, required: true, schema: { $ref: '#/components/schemas/UUID' } }
+      responses:
+        '200':
+          description: Patient name.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [displayName]
+                properties: { displayName: { type: string }, phone: { type: string, description: Optional patient phone number. } }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+        '403': { $ref: '#/components/responses/ErrorResponse' }
+        '404': { $ref: '#/components/responses/ErrorResponse' }
+  /api/v1/patients/me:
+    get:
+      tags: [Patients]
+      operationId: getOwnPatientProfile
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Authenticated patient's own profile, including the saved insurance number when present. Sensitive response; do not cache.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PatientProfile' }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+        '403': { $ref: '#/components/responses/ErrorResponse' }
+        '404':
+          description: No patient profile exists yet; the authenticated patient should complete profile setup.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '503': { $ref: '#/components/responses/ErrorResponse' }
+    put:
+      tags: [Patients]
+      operationId: upsertOwnPatientProfile
+      description: Create the profile or update supplied fields. Omitted optional fields are preserved on update. If an insurance number is supplied, verify membership via Insurance SOAP before saving any changes. A number may belong to only one patient profile. No fields are saved when verification fails, is unavailable, or the number is already assigned to another patient.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PatientProfileInput' }
+      responses:
+        '200':
+          description: Profile created or updated for authenticated patient.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PatientProfile' }
+        '400': { $ref: '#/components/responses/ErrorResponse' }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+        '403': { $ref: '#/components/responses/ErrorResponse' }
+        '409':
+          description: Insurance number is already assigned to another patient; error code INSURANCE_NUMBER_IN_USE. No changes saved.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422':
+          description: Insurance membership is unknown or inactive; error code MEMBERSHIP_NOT_FOUND or MEMBERSHIP_INACTIVE. No changes saved.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '503':
+          description: Membership verification is unavailable; no changes saved. Retry later.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    patch:
+      tags: [Patients]
+      operationId: updateOwnPatientProfile
+      description: Partially update an existing profile. Omitted fields remain unchanged; null is not accepted. If insuranceNumber is supplied, verify it via Insurance SOAP before saving any changes. A number may belong to only one patient profile. No fields are saved if verification fails, is unavailable, or the number is already assigned to another patient.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PatientProfilePatch' }
+      responses:
+        '200':
+          description: Updated authenticated patient's profile, including the saved insurance number when present.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PatientProfile' }
+        '400': { $ref: '#/components/responses/ErrorResponse' }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+        '403': { $ref: '#/components/responses/ErrorResponse' }
+        '404': { $ref: '#/components/responses/ErrorResponse' }
+        '409':
+          description: Insurance number is already assigned to another patient; error code INSURANCE_NUMBER_IN_USE. No changes saved.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422':
+          description: Insurance membership is unknown or inactive; error code MEMBERSHIP_NOT_FOUND or MEMBERSHIP_INACTIVE. No changes saved.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '503':
+          description: Membership verification unavailable; no changes saved. Retry later.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/v1/specialties:
+    get:
+      tags: [Specialties]
+      operationId: listSpecialties
+      security: []
+      responses:
+        '200':
+          description: Specialty catalog.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [specialtyId, name]
+                  properties:
+                    specialtyId: { $ref: '#/components/schemas/UUID' }
+                    name: { type: string }
+                    description: { type: string }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    DoctorId: { name: doctorId, in: path, required: true, schema: { $ref: '#/components/schemas/UUID' } }
+  schemas:
+    UUID: { type: string, format: uuid }
+    DoctorSummary:
+      type: object
+      required: [doctorId, displayName, specialties]
+      properties:
+        doctorId: { $ref: '#/components/schemas/UUID' }
+        displayName: { type: string }
+        bio: { type: string }
+        specialties: { type: array, items: { $ref: '#/components/schemas/SpecialtyRef' } }
+        timezone: { type: string, description: IANA time zone identifier. }
+    DoctorProfile:
+      allOf:
+      - { $ref: '#/components/schemas/DoctorSummary' }
+      - type: object
+        properties:
+          phone: { type: string }
+    DoctorProfileInput:
+      type: object
+      required: [displayName]
+      properties:
+        displayName: { type: string, minLength: 1, maxLength: 120 }
+        bio: { type: string, maxLength: 3000 }
+        phone: { type: string, maxLength: 40 }
+        specialtyIds: { type: array, items: { $ref: '#/components/schemas/UUID' } }
+        timezone: { type: string, description: IANA time zone identifier. }
+    PatientProfile:
+      type: object
+      required: [patientId, firstName, lastName]
+      properties:
+        patientId: { $ref: '#/components/schemas/UUID' }
+        firstName: { type: string }
+        lastName: { type: string }
+        phone: { type: string }
+        insuranceNumber: { type: string, description: Sensitive number visible only to the authenticated patient who owns this profile. }
+    PatientProfileInput:
+      type: object
+      required: [firstName, lastName]
+      properties:
+        firstName: { type: string, minLength: 1, maxLength: 100 }
+        lastName: { type: string, minLength: 1, maxLength: 100 }
+        phone: { type: string, maxLength: 40 }
+        dateOfBirth: { type: string, format: date, description: Collect only if approved as necessary. }
+        address: { type: string, maxLength: 500, description: Collect only fields required by approved workflows. }
+        insuranceNumber: { type: string, minLength: 1, maxLength: 100, description: Sensitive; verify membership before saving. }
+    PatientProfilePatch:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        firstName: { type: string, minLength: 1, maxLength: 100 }
+        lastName: { type: string, minLength: 1, maxLength: 100 }
+        phone: { type: string, maxLength: 40 }
+        dateOfBirth: { type: string, format: date, description: Collect only if approved as necessary. }
+        address: { type: string, maxLength: 500, description: Collect only fields required by approved workflows. }
+        insuranceNumber: { type: string, minLength: 1, maxLength: 100, description: Sensitive; verify membership before saving. }
+    SpecialtyRef:
+      type: object
+      required: [specialtyId, name]
+      properties:
+        specialtyId: { $ref: '#/components/schemas/UUID' }
+        name: { type: string }
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string }
+        message: { type: string }
+        traceId: { type: string }
+        details: { type: array, items: { type: object, additionalProperties: true } }
+  responses:
+    ErrorResponse:
+      description: Request failed.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+

@@ -1,0 +1,13 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:insurance_test;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ''
+insurance:
+  shared-secret: 12345678901234567890123456789012
+  appointment-secret: abcdefghijklmnopqrstuvwxyz123456
+  active-members: DEMO-ACTIVE,DEMO-SECOND,DEMO-ACTIVE-02,DEMO-ACTIVE-03,DEMO-ACTIVE-04,DEMO-ACTIVE-05,DEMO-NOCOVER-02,DEMO-NOCOVER-03,DEMO-UNAVAILABLE
+  inactive-members: DEMO-INACTIVE,DEMO-INACTIVE-02,DEMO-INACTIVE-03
+  covered-members: DEMO-ACTIVE,DEMO-ACTIVE-02,DEMO-ACTIVE-03,DEMO-ACTIVE-04,DEMO-ACTIVE-05
+  not-covered-members: DEMO-SECOND,DEMO-NOCOVER-02,DEMO-NOCOVER-03
+  unavailable-members: DEMO-UNAVAILABLE

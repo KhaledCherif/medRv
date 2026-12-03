@@ -1,0 +1,7 @@
+# Appointment cancellation and recovery
+
+The appointment patient or assigned doctor may cancel a `PENDING_CONFIRMATION` or `CONFIRMED` appointment. The patient must initiate cancellation at least 24 hours before its start instant, inclusive; a doctor has no time restriction. The server clock determines the boundary. A durable cancellation attempt captures the accepted decision, actor and optional reason before Scheduling releases the pending or booked slot using a stable operation key. Appointment state and the attempt are committed together after release; an uncertain outcome can be retried with the same key and payload, including after the boundary. Recovery also retries pending attempts periodically. Different keys, actors or reasons conflict.
+
+Creation of a doctor decision and creation of a cancellation serialize on the appointment row. A prepared doctor decision blocks cancellation and a cancellation attempt blocks a new doctor decision. A completed confirmation can be followed by cancellation. Future lifecycle operations must use the same coordination. Recovery requires both services and databases to become available; appointment lifecycle events are delivered asynchronously to Notification, and recovery records are retained without automatic cleanup.
+
+An isolated real-service check verified patient cancellation, the near-term patient restriction and doctor exception, and retry after an injected Appointment database failure following slot release. It did not simulate an actual process crash or network timeout.

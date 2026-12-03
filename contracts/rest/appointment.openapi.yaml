@@ -1,0 +1,358 @@
+openapi: 3.0.3
+info:
+  title: mediRdv Appointment Service API
+  version: 1.0.0
+  description: Appointment booking and lifecycle. Authenticated identity determines patient/doctor ownership; client supplied identity is never authoritative.
+servers:
+  - url: /
+tags:
+  - name: Appointments
+paths:
+  /api/v1/appointments/eligibility-checks:
+    post:
+      tags: [Appointments]
+      operationId: checkBookingEligibility
+      description: Authenticated patient initiates an eligibility check through Appointment Service; Appointment calls the Insurance SOAP service. This does not reserve a slot or create an appointment.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EligibilityCheckRequest' }
+      responses:
+        '200':
+          description: A persisted Insurance Service check, including a normalized outcome and check ID.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EligibilityCheckResult' }
+        '400': { $ref: '#/components/responses/ErrorResponse' }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+        '403': { $ref: '#/components/responses/ErrorResponse' }
+        '503': { description: The check could not be created; no eligibility outcome or check ID is available. }
+  /api/v1/appointments:
+    post:
+      tags: [Appointments]
+      operationId: requestAppointment
+      security: [{ bearerAuth: [] }]
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        description: Caller-generated, patient-scoped key. Repeating the same key and request returns the original result. After a timeout or recoverable 503, retry the same request with the same key.
+        schema: { type: string, minLength: 1, maxLength: 128 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BookingRequest' }
+      responses:
+        '201':
+          description: Booking request created with a PENDING_CONFIRMATION appointment.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Appointment' }
+        '400': { $ref: '#/components/responses/ErrorResponse' }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+        '403': { $ref: '#/components/responses/ErrorResponse' }
+        '409': { description: Slot unavailable, eligibility check context mismatch/expired, or conflicting booking request. }
+        '422': { description: Patient did not consent to proceed after a non-covered or unavailable outcome. }
+        '503': { description: A dependency is unavailable or booking recovery is pending. The client must retry the same request with the same idempotency key; a durable attempt may be reconciled in the background. }
+  /api/v1/appointments/me:
+    get:
+      tags: [Appointments]
+      operationId: listOwnAppointments
+      description: Lists appointments belonging to the authenticated patient or the authenticated doctor's Profile-owned doctor ID. Ordered by start time descending, then appointment ID. Doctor profile lookup and authentication failures fail closed.
+      security: [{ bearerAuth: [] }]
+      parameters:
+      - { name: status, in: query, schema: { $ref: '#/components/schemas/AppointmentStatus' } }
+      - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200':
+          description: Appointments for the authenticated patient or doctor.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, page, size, totalItems]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Appointment' } }
+                  page: { type: integer }
+                  size: { type: integer }
+                  totalItems: { type: integer, format: int64 }
+        '400': { $ref: '#/components/responses/ErrorResponse' }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+        '403': { $ref: '#/components/responses/ErrorResponse' }
+        '503': { $ref: '#/components/responses/ErrorResponse' }
+  /api/v1/appointments/{appointmentId}:
+    get:
+      tags: [Appointments]
+      operationId: getAppointment
+      description: Only the appointment patient or assigned doctor may read it; the doctor's Profile-owned ID is resolved from the authenticated session.
+      security: [{ bearerAuth: [] }]
+      parameters:
+      - { $ref: '#/components/parameters/AppointmentId' }
+      responses:
+        '200':
+          description: Appointment details for an authorized participant.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Appointment' }
+        '400': { $ref: '#/components/responses/ErrorResponse' }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+        '403': { $ref: '#/components/responses/ErrorResponse' }
+        '404': { $ref: '#/components/responses/ErrorResponse' }
+        '503': { $ref: '#/components/responses/ErrorResponse' }
+  /api/v1/appointments/{appointmentId}/patient-name:
+    get:
+      tags: [Appointments]
+      operationId: getAppointmentPatientName
+      description: Only the appointment patient or assigned doctor may read the patient contact. Appointment Service checks ownership before retrieving the name and optional phone from Profile over an authenticated internal service-to-service call. No insurance or other profile data is returned.
+      security: [{ bearerAuth: [] }]
+      parameters:
+      - { $ref: '#/components/parameters/AppointmentId' }
+      responses:
+        '200':
+          description: Name for the appointment's patient.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [appointmentId, displayName]
+                properties:
+                  appointmentId: { $ref: '#/components/schemas/UUID' }
+                  displayName: { type: string }
+                  phone: { type: string, description: Optional patient phone number. }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+        '403': { $ref: '#/components/responses/ErrorResponse' }
+        '404': { $ref: '#/components/responses/ErrorResponse' }
+        '503': { $ref: '#/components/responses/ErrorResponse' }
+  /api/v1/appointments/{appointmentId}/declaration:
+    get:
+      tags: [Appointments]
+      operationId: getAppointmentDeclaration
+      description: The appointment's patient or assigned doctor may read its declaration status. Appointment Service checks ownership, resolves the stored declaration ID and obtains its status from Insurance Service SOAP. Appointments booked without insurance have no declaration and return 404. No insurer member information is exposed. A successful status does not guarantee reimbursement.
+      security: [{ bearerAuth: [] }]
+      parameters:
+      - { $ref: '#/components/parameters/AppointmentId' }
+      responses:
+        '200':
+          description: Declaration status returned by Insurance Service.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DeclarationStatusResult' }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+        '403': { $ref: '#/components/responses/ErrorResponse' }
+        '404':
+          description: Appointment or declaration not found; a missing declaration does not imply acceptance or rejection.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '503':
+          description: Declaration status cannot currently be retrieved. No status is implied.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/v1/appointments/{appointmentId}/confirm:
+    post:
+      tags: [Appointments]
+      operationId: confirmAppointment
+      description: The assigned doctor confirms a pending appointment. Retry an uncertain response with the same idempotency key and request; a different decision conflicts.
+      security: [{ bearerAuth: [] }]
+      parameters:
+      - { $ref: '#/components/parameters/AppointmentId' }
+      - { $ref: '#/components/parameters/IdempotencyKey' }
+      responses:
+        '200':
+          description: Appointment confirmed; repeat action is idempotent.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Appointment' }
+        '400': { $ref: '#/components/responses/ErrorResponse' }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+        '403': { $ref: '#/components/responses/ErrorResponse' }
+        '404': { $ref: '#/components/responses/ErrorResponse' }
+        '409': { $ref: '#/components/responses/ErrorResponse' }
+        '503': { $ref: '#/components/responses/ErrorResponse' }
+  /api/v1/appointments/{appointmentId}/decline:
+    post:
+      tags: [Appointments]
+      operationId: declineAppointment
+      description: The assigned doctor declines a pending appointment. Retry an uncertain response with the same idempotency key and reason; a different decision conflicts.
+      security: [{ bearerAuth: [] }]
+      parameters:
+      - { $ref: '#/components/parameters/AppointmentId' }
+      - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties: { reason: { type: string, maxLength: 500 } }
+      responses:
+        '200':
+          description: Appointment declined and its slot released; repeat action is idempotent.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Appointment' }
+        '400': { $ref: '#/components/responses/ErrorResponse' }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+        '403': { $ref: '#/components/responses/ErrorResponse' }
+        '404': { $ref: '#/components/responses/ErrorResponse' }
+        '409': { $ref: '#/components/responses/ErrorResponse' }
+        '503': { $ref: '#/components/responses/ErrorResponse' }
+  /api/v1/appointments/{appointmentId}/cancel:
+    post:
+      tags: [Appointments]
+      operationId: cancelAppointment
+      description: The patient or assigned doctor can cancel a pending or confirmed appointment. Patients must cancel at least 24 hours before start; doctors are exempt. A pending doctor decision conflicts. Retry an uncertain result with the same idempotency key and reason.
+      security: [{ bearerAuth: [] }]
+      parameters:
+      - { $ref: '#/components/parameters/AppointmentId' }
+      - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties: { reason: { type: string, maxLength: 500 } }
+      responses:
+        '200':
+          description: Cancelled by authenticated patient or doctor according to cancellation policy.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Appointment' }
+        '400': { $ref: '#/components/responses/ErrorResponse' }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+        '403': { $ref: '#/components/responses/ErrorResponse' }
+        '404': { $ref: '#/components/responses/ErrorResponse' }
+        '409': { description: Invalid lifecycle state or patient cancellation is inside the 24-hour boundary. }
+        '503': { $ref: '#/components/responses/ErrorResponse' }
+  /api/v1/appointments/{appointmentId}/complete:
+    post:
+      tags: [Appointments]
+      operationId: completeAppointment
+      description: Only the assigned doctor may complete a CONFIRMED appointment at or after its scheduled startAt. Appointment Service enforces authorization, state and time using server time. Completion and a declaration task are saved atomically; declaration submission is retried in the background. A repeated request with the same idempotency key must not repeat the transition or declaration request.
+      security: [{ bearerAuth: [] }]
+      parameters:
+      - { $ref: '#/components/parameters/AppointmentId' }
+      - { $ref: '#/components/parameters/IdempotencyKey' }
+      responses:
+        '200':
+          description: Appointment marked COMPLETED and declaration workflow requested; this does not indicate declaration acceptance.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Appointment' }
+        '400': { $ref: '#/components/responses/ErrorResponse' }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+        '403': { $ref: '#/components/responses/ErrorResponse' }
+        '404': { $ref: '#/components/responses/ErrorResponse' }
+        '409':
+          description: Appointment is not eligible for completion, or the idempotency key conflicts with another request.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '503': { $ref: '#/components/responses/ErrorResponse' }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    AppointmentId: { name: appointmentId, in: path, required: true, schema: { $ref: '#/components/schemas/UUID' } }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: { type: string, minLength: 1, maxLength: 128 }
+  schemas:
+    UUID: { type: string, format: uuid }
+    AppointmentStatus:
+      type: string
+      enum: [PENDING_CONFIRMATION, CONFIRMED, DECLINED, CANCELLED_BY_PATIENT, CANCELLED_BY_DOCTOR, COMPLETED]
+    DeclarationStatusResult:
+      type: object
+      required: [appointmentId, status]
+      properties:
+        appointmentId: { $ref: '#/components/schemas/UUID' }
+        status: { type: string, enum: [PENDING, SUBMITTED, ACCEPTED, REJECTED, RETRYING, FAILED] }
+        updatedAt: { type: string, format: date-time, description: Last update reported by Insurance Service when available. }
+    EligibilityCheckRequest:
+      type: object
+      required: [doctorId, slotId, member, serviceCode, serviceDate]
+      properties:
+        doctorId: { $ref: '#/components/schemas/UUID' }
+        slotId: { $ref: '#/components/schemas/UUID' }
+        member:
+          type: object
+          required: [memberNumber, givenName, familyName]
+          properties:
+            memberNumber: { type: string, minLength: 1 }
+            givenName: { type: string, minLength: 1 }
+            familyName: { type: string, minLength: 1 }
+            insurerCode: { type: string }
+            dateOfBirth: { type: string, format: date }
+        serviceCode: { type: string, minLength: 1, description: Service code accepted by the insurer; no catalogue is currently defined. }
+        serviceDate: { type: string, format: date, description: Date of the selected slot in its schedule's IANA timezone; the server validates it against Scheduling. }
+    EligibilityCheckResult:
+      type: object
+      required: [eligibilityCheckId, doctorId, slotId, outcome, checkedAt, decisionRequired]
+      properties:
+        eligibilityCheckId: { $ref: '#/components/schemas/UUID' }
+        doctorId: { $ref: '#/components/schemas/UUID' }
+        slotId: { $ref: '#/components/schemas/UUID' }
+        outcome: { type: string, enum: [COVERED, NOT_COVERED, SERVICE_UNAVAILABLE] }
+        checkedAt: { type: string, format: date-time }
+        decisionRequired: { type: boolean }
+        decisionExpiresAt: { type: string, format: date-time }
+        message: { type: string }
+    BookingRequest:
+      type: object
+      required: [doctorId, slotId]
+      description: Supply eligibilityCheckId for an insured booking, or withoutInsurance true and slotStartAt to book without insurance. These choices are mutually exclusive. The start instant is checked against Scheduling and is not trusted as the reserved timestamp.
+      oneOf:
+      - required: [eligibilityCheckId]
+        not: { anyOf: [{ required: [withoutInsurance] }, { required: [slotStartAt] }] }
+      - required: [withoutInsurance, slotStartAt]
+        not: { anyOf: [{ required: [eligibilityCheckId] }, { required: [proceedDespiteOutcome] }] }
+      properties:
+        doctorId: { $ref: '#/components/schemas/UUID' }
+        slotId: { $ref: '#/components/schemas/UUID' }
+        eligibilityCheckId: { $ref: '#/components/schemas/UUID' }
+        withoutInsurance: { type: boolean, enum: [true], description: Explicit choice to book without an eligibility check. }
+        slotStartAt: { type: string, format: date-time, description: Required for booking without insurance; must match the available slot. }
+        proceedDespiteOutcome:
+          type: boolean
+          description: Required when the eligibility outcome is NOT_COVERED or SERVICE_UNAVAILABLE; omit when COVERED.
+    Appointment:
+      type: object
+      required: [appointmentId, patientId, doctorId, slotId, startAt, status, requestedAt]
+      properties:
+        appointmentId: { $ref: '#/components/schemas/UUID' }
+        patientId: { $ref: '#/components/schemas/UUID' }
+        doctorId: { $ref: '#/components/schemas/UUID' }
+        slotId: { $ref: '#/components/schemas/UUID' }
+        startAt: { type: string, format: date-time, description: Reserved slot start instant captured from Scheduling at reservation. }
+        eligibilityCheckId: { type: string, format: uuid, nullable: true, description: Null for an appointment booked without insurance. }
+        proceedDespiteOutcome: { type: boolean, nullable: true }
+        status: { $ref: '#/components/schemas/AppointmentStatus' }
+        requestedAt: { type: string, format: date-time }
+        confirmedAt: { type: string, format: date-time, nullable: true }
+        completedAt: { type: string, format: date-time, nullable: true }
+        cancelledAt: { type: string, format: date-time, nullable: true }
+        cancellationReason: { type: string, nullable: true }
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string }
+        message: { type: string }
+        traceId: { type: string }
+        details: { type: array, items: { type: object, additionalProperties: true } }
+  responses:
+    ErrorResponse:
+      description: Request failed.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+

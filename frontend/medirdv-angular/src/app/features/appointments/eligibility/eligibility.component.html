@@ -1,0 +1,30 @@
+<main class="min-h-screen bg-mist px-5 py-10 sm:py-14"><div class="mx-auto max-w-2xl">
+  <p class="text-sm font-bold uppercase tracking-widest text-teal-dark">Votre demande · Assurance</p>
+  <h1 class="mt-2 text-3xl font-black text-navy sm:text-4xl">Comment souhaitez-vous continuer ?</h1>
+  <section class="mt-8 rounded-3xl bg-white p-7 shadow-soft sm:p-9">
+    <div *ngIf="state === 'missing'"><h2 class="text-xl font-bold text-navy">Choisissez d'abord un créneau</h2><a routerLink="/doctors" class="mt-5 inline-flex font-bold text-teal-dark underline">Trouver un médecin</a></div>
+    <div *ngIf="state === 'signed-out'"><h2 class="text-xl font-bold text-navy">Connectez-vous pour continuer</h2><a routerLink="/login" class="mt-5 inline-flex rounded-xl bg-teal px-5 py-3 font-bold text-white">Se connecter</a></div>
+    <div *ngIf="state === 'forbidden'" role="alert"><h2 class="text-xl font-bold text-navy">Accès réservé aux patients</h2></div>
+    <p *ngIf="state === 'profile-loading'" aria-live="polite">Chargement de votre profil…</p>
+    <div *ngIf="state === 'form' || state === 'loading' || state === 'error' || state === 'profile-error'">
+      <div *ngIf="state === 'profile-error'" role="alert" class="mb-5 rounded-xl bg-amber-50 p-4 text-amber-950">Impossible de charger votre profil. Vous pouvez continuer sans assurance ou réessayer plus tard.</div>
+      <div *ngIf="state !== 'profile-error' && profile as patient">
+        <h2 class="text-xl font-bold text-navy">Votre assurance</h2>
+        <div *ngIf="patient.insuranceNumber; else noInsurance" class="mt-4 rounded-xl bg-mist p-4 text-navy"><p>{{ patient.firstName }} {{ patient.lastName }}</p><p class="mt-1">Numéro d'assurance : {{ patient.insuranceNumber }}</p></div>
+        <ng-template #noInsurance><p class="mt-3 text-slate-600">Aucune assurance n'est enregistrée dans votre profil.</p></ng-template>
+        <p class="mt-3 text-sm text-slate-600">Vous pouvez modifier vos informations dans votre profil.</p>
+        <a routerLink="/patient/profile" class="mt-2 inline-block font-bold text-teal-dark underline">Modifier mon profil</a>
+        <div *ngIf="state === 'error'" role="alert" class="mt-5 rounded-xl bg-red-50 p-4 text-red-950">La vérification n'a pas pu être effectuée. Vous pouvez réessayer ou continuer sans assurance.</div>
+        <button *ngIf="patient.insuranceNumber" type="button" (click)="submit()" [disabled]="state === 'loading'" class="mt-6 block rounded-xl bg-teal px-5 py-3 font-bold text-white disabled:opacity-60">{{ state === 'loading' ? 'Vérification en cours…' : 'Vérifier ma couverture' }}</button>
+        <p *ngIf="patient.insuranceNumber" class="mt-3 text-sm text-slate-600">La vérification ne garantit pas le remboursement.</p>
+      </div>
+      <button type="button" (click)="continueWithoutInsurance()" [disabled]="state === 'loading'" class="mt-6 rounded-xl border border-teal-dark px-5 py-3 font-bold text-teal-dark disabled:opacity-60">Continuer sans assurance</button>
+      <button type="button" (click)="stop()" [disabled]="state === 'loading'" class="ml-4 mt-4 font-bold text-slate-600 underline">Arrêter</button>
+    </div>
+    <div *ngIf="state === 'result' && result as check" aria-live="polite">
+      <h2 class="text-2xl font-black text-navy">{{ check.outcome === 'COVERED' ? 'Couverture indiquée' : check.outcome === 'NOT_COVERED' ? 'Couverture non confirmée' : 'Vérification indisponible' }}</h2>
+      <p class="mt-4 leading-7 text-slate-600">{{ check.outcome === 'COVERED' ? 'Votre assurance indique que la consultation est couverte. Ce résultat ne garantit pas le remboursement.' : 'Vous pouvez choisir de continuer sans couverture confirmée ou arrêter votre demande.' }}</p>
+      <button type="button" (click)="continue()" class="mt-6 rounded-xl bg-teal px-5 py-3 font-bold text-white">Continuer</button><button type="button" (click)="stop()" class="ml-4 mt-4 font-bold text-slate-600 underline">Arrêter</button>
+    </div>
+  </section>
+</div></main>

@@ -1,0 +1,26 @@
+spring:
+  application:
+    name: scheduling-service
+  datasource:
+    url: ${SCHEDULING_DB_URL:jdbc:postgresql://localhost:5432/medirdv_scheduling}
+    username: ${SCHEDULING_DB_USER:}
+    password: ${SCHEDULING_DB_PASSWORD:}
+scheduling:
+  profile-url: ${SCHEDULING_PROFILE_URL:http://localhost:8082}
+  grpc:
+    enabled: ${SCHEDULING_GRPC_ENABLED:false}
+    port: ${SCHEDULING_GRPC_PORT:9093}
+    secret: ${SCHEDULING_GRPC_SECRET:}
+    tls-keystore: ${SCHEDULING_GRPC_TLS_KEYSTORE:}
+    tls-password: ${SCHEDULING_GRPC_TLS_PASSWORD:}
+server:
+  port: ${SCHEDULING_PORT:8083}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+logging:
+  level:
+    org.springframework.web: INFO
+    org.springframework.jdbc: INFO

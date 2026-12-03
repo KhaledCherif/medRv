@@ -1,0 +1,13 @@
+# Notification Service
+
+Notification stores in-app notifications and implements the authenticated list and idempotent mark-as-read operations in `contracts/rest/notification.openapi.yaml`. It validates sessions through Auth, stores records in its own PostgreSQL database and exposes Swagger at `/swagger-ui.html`. Users can read only their own records.
+
+The event consumer handles appointment requests, confirmations, declines, cancellations and completions from the durable RabbitMQ queue. It looks up the doctor account through Profile's private, authenticated endpoint and stores notifications for the patient and doctor. Processing and event-ID deduplication share one database transaction. Consumer failures are retried three times, then sent to `medirdv.notifications.dead`; inspect the queue and correct the cause before manually arranging replay. Inspect queue counts with `docker compose exec rabbitmq rabbitmqctl list_queues name messages`. Automatic replay and alerting are not implemented. Events contain identifiers, not medical or insurance data.
+
+Set `NOTIFICATION_DB_URL`, `NOTIFICATION_DB_USER`, `NOTIFICATION_DB_PASSWORD`, `NOTIFICATION_AUTH_URL`, `NOTIFICATION_PROFILE_URL`, `PROFILE_NOTIFICATION_SECRET`, `RABBITMQ_HOST`, `RABBITMQ_USER`, `RABBITMQ_PASSWORD`, and `NOTIFICATION_EVENTS_ENABLED=true` when running with RabbitMQ. Local Compose supplies them. The default port is 8085. Run `mvn test` or `mvn package` for the service checks.
+
+For each new in-app notification, an email delivery record is created in the same transaction. A worker looks up the verified account email through Auth's private, service-authenticated endpoint and sends a minimal update through Gmail SMTP using `AUTH_GMAIL_ADDRESS` and `AUTH_GMAIL_APP_PASSWORD`. No email addresses are stored in the notification database. Failures are retried at five-minute intervals, up to five attempts, and then marked `FAILED` for operator inspection. Automatic retry after `FAILED` is not implemented. Older in-app notifications are not backfilled. SMTP is at-least-once: a message may be duplicated if the server accepts it but the application cannot record success.
+
+Set `AUTH_NOTIFICATION_SECRET` for Auth and Notification, `NOTIFICATION_EMAIL_ENABLED=true` and `NOTIFICATION_FRONTEND_URL` to enable appointment emails. Local Compose supplies these settings. Email failures do not undo appointments or in-app notifications. Integration tests can use a local SMTP capture server and synthetic accounts; real Gmail delivery requires a separate test with an account you control.
+
+The Gateway exposes authenticated list and mark-read routes to the frontend. The local broker uses authenticated AMQP over TLS with server certificate and hostname verification.

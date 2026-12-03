@@ -1,0 +1,43 @@
+<main class="min-h-screen bg-mist px-5 py-10 sm:py-14">
+  <div class="mx-auto max-w-4xl">
+    <a routerLink="/doctor" class="font-bold text-teal-dark underline">← Tableau de bord</a>
+    <p class="mt-7 text-sm font-bold uppercase tracking-widest text-teal-dark">Espace médecin</p>
+    <h1 class="mt-2 text-3xl font-black text-navy sm:text-4xl">Détails du rendez-vous</h1>
+
+    <section *ngIf="state === 'signed-out'" class="mt-8 rounded-3xl bg-white p-8" role="alert">Votre session est absente ou expirée. <a routerLink="/login" class="font-bold text-teal-dark underline">Se connecter</a></section>
+    <section *ngIf="state === 'forbidden'" class="mt-8 rounded-3xl bg-white p-8" role="alert">Vous n’avez pas accès à ce rendez-vous.</section>
+    <section *ngIf="state === 'not-found'" class="mt-8 rounded-3xl bg-white p-8" role="alert">Ce rendez-vous est introuvable.</section>
+    <div *ngIf="state === 'loading'" class="mt-8 rounded-3xl bg-white p-8" role="status">Chargement du rendez-vous…</div>
+    <section *ngIf="state === 'error'" class="mt-8 rounded-3xl bg-white p-8" role="alert">Impossible de charger le rendez-vous. <button type="button" (click)="load()" class="font-bold text-teal-dark underline">Réessayer</button></section>
+
+    <section *ngIf="state === 'ready' && appointment as item" class="mt-8 rounded-3xl bg-white p-6 shadow-sm sm:p-8">
+      <div class="flex flex-wrap items-start justify-between gap-4"><div><p class="text-sm font-bold uppercase tracking-widest text-teal-dark">Rendez-vous</p><h2 class="mt-2 text-2xl font-bold text-navy">{{ item.startAt | date:'dd/MM/yyyy à HH:mm' }}</h2><p class="mt-1 text-sm text-slate-500">Heure locale de votre appareil</p></div><span class="rounded-full bg-teal/10 px-3 py-1 text-sm font-bold text-teal-dark">{{ labels[item.status] || item.status }}</span></div>
+      <dl class="mt-8 grid gap-6 border-t border-slate-100 pt-6 sm:grid-cols-2">
+        <div><dt class="text-sm text-slate-500">Demande reçue le</dt><dd class="mt-1 font-semibold text-navy">{{ item.requestedAt | date:'dd/MM/yyyy à HH:mm' }}</dd></div>
+        <div><dt class="text-sm text-slate-500">Patient</dt><dd class="mt-1 font-semibold text-navy"><app-patient-name [appointmentId]="item.appointmentId" [showPhone]="true"></app-patient-name></dd></div>
+        <div><dt class="text-sm text-slate-500">Référence du rendez-vous</dt><dd class="mt-1 break-all font-semibold text-navy">{{ item.appointmentId }}</dd></div>
+        <div *ngIf="item.confirmedAt"><dt class="text-sm text-slate-500">Confirmé le</dt><dd class="mt-1 font-semibold text-navy">{{ item.confirmedAt | date:'dd/MM/yyyy à HH:mm' }}</dd></div>
+        <div *ngIf="item.completedAt"><dt class="text-sm text-slate-500">Terminé le</dt><dd class="mt-1 font-semibold text-navy">{{ item.completedAt | date:'dd/MM/yyyy à HH:mm' }}</dd></div>
+        <div *ngIf="item.cancelledAt"><dt class="text-sm text-slate-500">Annulé le</dt><dd class="mt-1 font-semibold text-navy">{{ item.cancelledAt | date:'dd/MM/yyyy à HH:mm' }}</dd></div>
+      </dl>
+      <app-declaration-status *ngIf="item.status === 'COMPLETED'" [appointmentId]="item.appointmentId" [uninsured]="item.eligibilityCheckId === null"></app-declaration-status>
+      <a *ngIf="item.status === 'PENDING_CONFIRMATION'" routerLink="/doctor/requests" class="mt-8 inline-flex rounded-xl bg-teal px-5 py-3 font-bold text-white hover:bg-teal-dark">Gérer les demandes</a>
+      <div class="mt-8 border-t border-slate-100 pt-6">
+        <p *ngIf="item.status === 'CONFIRMED' && !canComplete && !attempt" class="text-sm text-slate-600">Vous pourrez terminer ce rendez-vous à partir de son heure de début.</p>
+        <button *ngIf="canComplete && !attempt && !cancellation && !showCancellation && !showConfirmation" type="button" (click)="showConfirmation = true" class="rounded-xl bg-teal px-5 py-3 font-bold text-white hover:bg-teal-dark">Marquer comme terminé</button>
+        <div *ngIf="showConfirmation && !attempt" class="rounded-2xl bg-mist p-5"><p class="font-bold text-navy">Confirmer la fin de ce rendez-vous ?</p><p class="mt-2 text-sm text-slate-600">Cette action demandera le lancement de la déclaration d’assurance.</p><div class="mt-4 flex flex-wrap gap-3"><button type="button" (click)="complete()" class="rounded-xl bg-teal px-5 py-3 font-bold text-white">Confirmer</button><button type="button" (click)="showConfirmation = false" class="px-4 py-3 font-bold text-navy">Annuler</button></div></div>
+        <div *ngIf="attempt as current" aria-live="polite">
+          <p *ngIf="current.inFlight" role="status" class="text-slate-600">Enregistrement en cours…</p>
+          <p *ngIf="current.outcome === 'success'" role="status" class="rounded-xl bg-teal/10 p-4 text-teal-dark">Rendez-vous terminé. La demande de déclaration est lancée ; son acceptation n’est pas encore confirmée.</p>
+          <div *ngIf="current.outcome === 'uncertain'" role="alert" class="rounded-xl bg-amber-50 p-4 text-amber-900"><p>Le résultat est incertain. Réessayez la même action pour vérifier.</p><button type="button" (click)="complete()" class="mt-3 rounded-xl bg-navy px-4 py-2 font-bold text-white">Réessayer</button></div>
+          <div *ngIf="current.outcome === 'conflict'" role="alert" class="rounded-xl bg-amber-50 p-4 text-amber-900"><p>Le rendez-vous ne peut pas être terminé dans son état actuel. Actualisez ses informations.</p><button type="button" (click)="refreshAfterConflict()" class="mt-3 rounded-xl bg-navy px-4 py-2 font-bold text-white">Actualiser</button></div>
+        </div>
+      </div>
+      <div *ngIf="item.status === 'CONFIRMED' || cancellation" class="mt-6">
+        <button *ngIf="!cancellation && !attempt && !showConfirmation && !showCancellation" type="button" (click)="showCancellation = true" class="rounded-xl border border-red-300 px-5 py-3 font-bold text-red-800">Annuler le rendez-vous</button>
+        <div *ngIf="showCancellation && !cancellation" class="rounded-xl bg-red-50 p-5"><p class="font-bold text-navy">Confirmer l’annulation du rendez-vous ?</p><p class="mt-2 text-sm text-slate-600">Le service vérifiera le statut avant de confirmer l’annulation.</p><div class="mt-4 flex gap-3"><button type="button" (click)="cancelAppointment()" class="rounded-xl bg-red-700 px-5 py-3 font-bold text-white">Confirmer l’annulation</button><button type="button" (click)="showCancellation = false" class="px-4 py-3 font-bold text-navy">Retour</button></div></div>
+        <div *ngIf="cancellation as current" aria-live="polite"><p *ngIf="current.inFlight" role="status">Annulation en cours…</p><p *ngIf="current.outcome === 'success'" role="status" class="rounded-xl bg-teal/10 p-4 text-teal-dark">Rendez-vous annulé.</p><div *ngIf="current.outcome === 'uncertain'" role="alert" class="rounded-xl bg-amber-50 p-4 text-amber-900">Le résultat est incertain. <button type="button" (click)="cancelAppointment()" class="font-bold underline">Réessayer la même demande</button></div><div *ngIf="current.outcome === 'conflict'" role="alert" class="rounded-xl bg-amber-50 p-4 text-amber-900">L’annulation n’est pas possible dans l’état actuel. <button type="button" (click)="refreshCancellation()" class="font-bold underline">Actualiser</button></div></div>
+      </div>
+    </section>
+  </div>
+</main>

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://medirdv.example/contracts/events/appointment-cancelled.v1.schema.json",
+  "title": "AppointmentCancelled v1",
+  "type": "object", "additionalProperties": false,
+  "required": ["eventId", "eventType", "eventVersion", "occurredAt", "correlationId", "payload"],
+  "properties": {
+    "eventId": { "type": "string", "format": "uuid" }, "eventType": { "const": "AppointmentCancelled" },
+    "eventVersion": { "const": 1 }, "occurredAt": { "type": "string", "format": "date-time" }, "correlationId": { "type": "string", "minLength": 1 },
+    "payload": { "type": "object", "additionalProperties": false, "required": ["appointmentId", "patientId", "doctorId", "slotId", "status", "cancelledBy"], "properties": {
+      "appointmentId": { "type": "string", "format": "uuid" }, "patientId": { "type": "string", "format": "uuid" }, "doctorId": { "type": "string", "format": "uuid" }, "slotId": { "type": "string", "format": "uuid" },
+      "status": { "type": "string", "enum": ["CANCELLED_BY_PATIENT", "CANCELLED_BY_DOCTOR"] }, "cancelledBy": { "type": "string", "enum": ["PATIENT", "DOCTOR"] }
+    } }
+  }
+}
+
