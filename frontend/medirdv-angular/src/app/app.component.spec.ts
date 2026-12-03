@@ -3,8 +3,8 @@ import { RouterTestingModule } from '@angular/router/testing';
 import { AppComponent } from './app.component';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { HttpTestingController } from '@angular/common/http/testing';
-import { AuthService } from './core/auth.service';
-import { SessionService } from './core/session.service';
+import { AuthService } from './core/auth/auth.service';
+import { SessionService } from './core/auth/session.service';
 
 describe('AppComponent', () => {
   beforeEach(() => TestBed.configureTestingModule({

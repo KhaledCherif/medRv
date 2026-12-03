@@ -1,9 +1,9 @@
 import { Component, HostListener } from '@angular/core';
 import { Router } from '@angular/router';
 import { timeout } from 'rxjs';
-import { AuthService } from './core/auth.service';
-import { SessionService } from './core/session.service';
-import { BookingContextService } from './core/booking-context.service';
+import { AuthService } from './core/auth/auth.service';
+import { SessionService } from './core/auth/session.service';
+import { BookingContextService } from './core/appointments/booking-context.service';
 import { environment } from '../environments/environment';
 
 @Component({
