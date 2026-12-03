@@ -18,6 +18,21 @@ x-db: &db
     timeout: 5s
     retries: 15
 services:
+  rabbitmq:
+    image: rabbitmq:3.13-alpine
+    restart: on-failure
+    environment:
+      RABBITMQ_DEFAULT_USER: medirdv
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD}
+    volumes: [rabbitmq-data:/var/lib/rabbitmq]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+  notification-db:
+    <<: *db
+    volumes: [notification-data:/var/lib/postgresql/data]
   auth-db:
     <<: *db
     volumes: [auth-data:/var/lib/postgresql/data]
@@ -73,6 +88,7 @@ services:
       INSURANCE_SHARED_SECRET: ${INSURANCE_SHARED_SECRET}
       PROFILE_INSURANCE_ENCRYPTION_KEY: ${PROFILE_INSURANCE_ENCRYPTION_KEY}
       PROFILE_APPOINTMENT_SECRET: ${PROFILE_APPOINTMENT_SECRET}
+      PROFILE_NOTIFICATION_SECRET: ${PROFILE_NOTIFICATION_SECRET}
   scheduling:
     <<: *java
     ports: ["127.0.0.1:18083:8083"]
@@ -132,8 +148,34 @@ services:
       APPOINTMENT_SCHEDULING_HOST: scheduling
       SCHEDULING_GRPC_SECRET: ${SCHEDULING_GRPC_SECRET}
       APPOINTMENT_SCHEDULING_TLS_CA: /run/medirdv-tls/scheduling.pem
+      APPOINTMENT_EVENTS_ENABLED: 'true'
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: medirdv
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD}
       APPOINTMENT_INSURANCE_URL: https://insurance:8088/soap/insurance/v1
       INSURANCE_APPOINTMENT_SECRET: ${INSURANCE_APPOINTMENT_SECRET}
+  notification:
+    <<: *java
+    ports: ["127.0.0.1:18085:8085"]
+    volumes: ["./.local-tls/truststore.p12:/run/medirdv-tls/truststore.p12:ro", "./.local-tls/notification.p12:/run/medirdv-tls/notification.p12:ro"]
+    build: { context: ., dockerfile: backend/Dockerfile.local, args: { SERVICE: notification-service } }
+    depends_on: { notification-db: { condition: service_healthy }, rabbitmq: { condition: service_healthy } }
+    environment:
+      <<: *java-env
+      SERVER_SSL_ENABLED: 'true'
+      SERVER_SSL_KEY_STORE: /run/medirdv-tls/notification.p12
+      SERVER_SSL_KEY_STORE_PASSWORD: ${LOCAL_TLS_PASSWORD}
+      SERVER_SSL_KEY_STORE_TYPE: PKCS12
+      NOTIFICATION_DB_URL: jdbc:postgresql://notification-db:5432/medirdv
+      NOTIFICATION_DB_USER: medirdv
+      NOTIFICATION_DB_PASSWORD: ${LOCAL_DB_PASSWORD}
+      NOTIFICATION_AUTH_URL: https://auth:8081
+      NOTIFICATION_PROFILE_URL: https://profile:8082
+      PROFILE_NOTIFICATION_SECRET: ${PROFILE_NOTIFICATION_SECRET:?Set PROFILE_NOTIFICATION_SECRET}
+      NOTIFICATION_EVENTS_ENABLED: 'true'
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: medirdv
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD}
   gateway:
     <<: *java
     build: { context: ., dockerfile: backend/Dockerfile.local, args: { SERVICE: api-gateway } }
@@ -185,6 +227,8 @@ services:
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U medirdv_insurance_test -d medirdv_insurance_integration"]
 volumes:
+  rabbitmq-data:
+  notification-data:
   auth-data:
   profile-data:
   scheduling-data:

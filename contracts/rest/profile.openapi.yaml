@@ -86,6 +86,25 @@ paths:
         '400': { $ref: '#/components/responses/ErrorResponse' }
         '401': { $ref: '#/components/responses/ErrorResponse' }
         '403': { $ref: '#/components/responses/ErrorResponse' }
+  /api/v1/internal/doctors/{doctorId}/account:
+    get:
+      tags: [Doctors]
+      operationId: getDoctorAccountForNotification
+      description: Internal service-to-service lookup for Notification only. Requires a dedicated bearer secret and HTTPS except for loopback; not exposed by the public Gateway. Returns only the account identifier.
+      security: [{ bearerAuth: [] }]
+      parameters:
+      - { $ref: '#/components/parameters/DoctorId' }
+      responses:
+        '200':
+          description: Doctor account identifier.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [userId]
+                properties: { userId: { $ref: '#/components/schemas/UUID' } }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+        '404': { $ref: '#/components/responses/ErrorResponse' }
   /api/v1/internal/patients/{patientId}/display-name:
     get:
       tags: [Patients]

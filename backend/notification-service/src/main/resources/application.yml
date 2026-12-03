@@ -1,11 +1,29 @@
 spring:
   application:
     name: notification-service
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+    listener:
+      simple:
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          max-attempts: 3
+          initial-interval: 1000
+          multiplier: 2
+          max-interval: 5000
   datasource:
     url: ${NOTIFICATION_DB_URL:jdbc:postgresql://localhost:5432/medirdv_notification}
     username: ${NOTIFICATION_DB_USER:}
     password: ${NOTIFICATION_DB_PASSWORD:}
 notification:
+  events:
+    enabled: ${NOTIFICATION_EVENTS_ENABLED:false}
+  profile-url: ${NOTIFICATION_PROFILE_URL:http://localhost:8082}
+  profile-secret: ${PROFILE_NOTIFICATION_SECRET:}
   auth-url: ${NOTIFICATION_AUTH_URL:http://localhost:8081}
 server:
   port: ${NOTIFICATION_PORT:8085}

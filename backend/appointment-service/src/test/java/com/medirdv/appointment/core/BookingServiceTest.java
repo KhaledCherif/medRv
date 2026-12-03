@@ -27,7 +27,7 @@ class BookingServiceTest {
     BookingService.Input input;
 
     @BeforeEach void setup() {
-        jdbc.update("DELETE FROM booking_attempts"); jdbc.update("DELETE FROM appointments");
+        jdbc.update("DELETE FROM appointment_event_outbox"); jdbc.update("DELETE FROM booking_attempts"); jdbc.update("DELETE FROM appointments");
         patient = UUID.randomUUID(); doctor = UUID.randomUUID(); slot = UUID.randomUUID(); check = UUID.randomUUID();
         input = new BookingService.Input(doctor, slot, check, null, null);
         when(eligibility.verify(patient, doctor, slot, check, null)).thenReturn(saved(Instant.now().plusSeconds(600)));
@@ -39,6 +39,7 @@ class BookingServiceTest {
         assertThat(retry.appointmentId()).isEqualTo(first.appointmentId());
         assertThat(first.status()).isEqualTo("PENDING_CONFIRMATION");
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM appointments", Integer.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM appointment_event_outbox WHERE published_at IS NULL", Integer.class)).isEqualTo(1);
         verify(slots, times(1)).reserve(eq(slot), any(), eq(patient), eq(false));
         assertFailure(() -> bookings.request(patient, "key", new BookingService.Input(doctor, UUID.randomUUID(), check, null, null)), HttpStatus.CONFLICT);
     }
@@ -61,6 +62,7 @@ class BookingServiceTest {
         when(slots.reserve(eq(slot), any(), eq(patient), eq(false))).thenReturn(new SlotContext.Reservation(false, null));
         assertFailure(() -> bookings.request(patient, "conflict", input), HttpStatus.CONFLICT);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM appointments", Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM appointment_event_outbox", Integer.class)).isZero();
     }
     @Test void uninsuredBookingValidatesTheSlotAndDoesNotCallInsurance() {
         var start = Instant.now().plusSeconds(3600).truncatedTo(java.time.temporal.ChronoUnit.MILLIS);

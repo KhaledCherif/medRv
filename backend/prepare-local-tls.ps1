@@ -16,7 +16,7 @@ $cacerts = Join-Path $env:JAVA_HOME 'lib/security/cacerts'
 $ErrorActionPreference = 'Continue'
 & $keytool -importkeystore -srckeystore $cacerts -srcstorepass changeit -destkeystore "$directory/truststore.p12" -deststoretype PKCS12 -deststorepass:env LOCAL_TLS_PASSWORD -noprompt 2>&1 | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'Could not create local truststore.' }
-foreach ($service in @('auth','profile','scheduling','insurance','appointment')) {
+foreach ($service in @('auth','profile','scheduling','insurance','appointment','notification')) {
     & $keytool -genkeypair -alias $service -keyalg RSA -keysize 2048 -storetype PKCS12 -keystore "$directory/$service.p12" -storepass:env LOCAL_TLS_PASSWORD -keypass:env LOCAL_TLS_PASSWORD -dname "CN=$service" -ext "SAN=dns:$service" -validity 365 -noprompt 2>&1 | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Could not create $service certificate." }
     & $keytool -exportcert -rfc -alias $service -keystore "$directory/$service.p12" -storepass:env LOCAL_TLS_PASSWORD -file "$directory/$service.pem" 2>&1 | Out-Null

@@ -8,7 +8,7 @@ Start the services using the root `compose.yaml` and `.env`. Run `npm ci` once, 
 
 Normal builds use the Auth, Profile, Scheduling and Appointment services through the Gateway. The historical integration configuration names are retained for compatibility and now all use the same real-service settings. The app does not fall back to demonstration data when a service fails. The unit test configuration still uses synthetic fixtures, isolated from normal builds.
 
-The Notification Service and its Gateway routes have not been implemented. The notification page reports that notifications are unavailable and does not display fabricated entries. The insurer is an intentional simulated SOAP service using synthetic insurance numbers; it is not a real insurance provider.
+The Notification Service now stores appointment-request notifications, but its Gateway routes are not implemented. The notification page reports that notifications are unavailable until Gateway integration and does not display fabricated entries. The insurer is an intentional simulated SOAP service using synthetic insurance numbers; it is not a real insurance provider.
 
 Run `npx ng test --watch=false --browsers=FirefoxHeadless` for the frontend tests. Firefox must be installed and `FIREFOX_BIN` may be set to its executable.
 
