@@ -26,6 +26,7 @@ services:
     restart: "no"
   rabbitmq:
     image: rabbitmq:3.13-alpine
+    hostname: rabbitmq
     restart: on-failure
     depends_on: { tls-init: { condition: service_completed_successfully } }
     environment:
