@@ -1,5 +1,9 @@
 # Profile Service
 
+## Code layout
+
+Under `src/main/java/com/medirdv/profile`, `ProfileServiceApplication` starts the service; `api/` contains REST controllers; `core/` contains patient and doctor profile workflows; `integration/` contains Auth and Insurance clients; `security/` contains insurance-number encryption; and `config/` contains API documentation configuration. Flyway's Java migration remains in `src/main/java/db/migration`, and tests follow the same package layout. Run `mvn clean test` to check the service.
+
 Appointment can retrieve a patient's name and optional phone through the internal contact endpoint after it has checked appointment participation. Configure the same dedicated `PROFILE_APPOINTMENT_SECRET` (at least 32 UTF-8 bytes) on both services. Plaintext is accepted only from loopback; container connections use HTTPS and the endpoint is not exposed by Gateway. Never commit the secret.
 
 The patient profile increment implements authenticated GET, PUT and PATCH `/api/v1/patients/me` using Profile-owned PostgreSQL data. It checks the bearer session and patient role through Auth's `/api/v1/auth/me`, so revoked sessions are rejected and Auth failures fail closed. Patient IDs come from Auth, never request data. Omitted fields are preserved; the saved insurance number is returned only to the authenticated patient owning the profile, with no-store headers.

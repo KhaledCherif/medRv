@@ -1,4 +1,6 @@
-package com.medirdv.profile;
+package com.medirdv.profile.integration;
+
+import com.medirdv.profile.core.ProfileException;
 
 import java.net.http.HttpClient;
 import java.time.Duration;
@@ -12,7 +14,7 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
 @Component
-class PatientIdentity {
+public class PatientIdentity {
     private final RestClient client;
 
     PatientIdentity(@Value("${profile.auth-url}") String authUrl) {
@@ -22,11 +24,11 @@ class PatientIdentity {
         client = RestClient.builder().baseUrl(authUrl).requestFactory(factory).build();
     }
 
-    UUID requirePatient(String authorization) {
+    public UUID requirePatient(String authorization) {
         return requireRole(authorization, "PATIENT");
     }
 
-    UUID requireDoctor(String authorization) {
+    public UUID requireDoctor(String authorization) {
         return requireRole(authorization, "DOCTOR");
     }
 

@@ -1,4 +1,4 @@
-package com.medirdv.profile;
+package com.medirdv.profile.core;
 
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;

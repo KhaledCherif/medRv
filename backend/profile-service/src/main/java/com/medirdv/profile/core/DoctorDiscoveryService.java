@@ -1,4 +1,4 @@
-package com.medirdv.profile;
+package com.medirdv.profile.core;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.ArrayList;
@@ -10,11 +10,11 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
 @Service
-class DoctorDiscoveryService {
+public class DoctorDiscoveryService {
     private final JdbcTemplate jdbc;
     DoctorDiscoveryService(JdbcTemplate jdbc) { this.jdbc = jdbc; }
 
-    SearchResult search(String text, UUID specialtyId, int page, int size) {
+    public SearchResult search(String text, UUID specialtyId, int page, int size) {
         StringBuilder where = new StringBuilder(" WHERE 1=1");
         List<Object> parameters = new ArrayList<>();
         if (text != null && !text.isBlank()) {
@@ -35,7 +35,7 @@ class DoctorDiscoveryService {
         return new SearchResult(items, page, size, total == null ? 0 : total);
     }
 
-    Profile get(UUID id) {
+    public Profile get(UUID id) {
         var rows = jdbc.query("SELECT doctor_id, display_name, bio, phone, timezone FROM doctor_profiles WHERE doctor_id = ?",
                 (rs, row) -> new Details(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5)), id);
         if (rows.isEmpty()) throw new ProfileException(HttpStatus.NOT_FOUND, "PROFILE_NOT_FOUND", "Doctor profile not found.");
@@ -49,8 +49,8 @@ class DoctorDiscoveryService {
     }
     record Details(UUID id, String name, String bio, String phone, String timezone) {}
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    record Summary(UUID doctorId, String displayName, String bio, String timezone, List<DoctorProfileService.Specialty> specialties) {}
+    public record Summary(UUID doctorId, String displayName, String bio, String timezone, List<DoctorProfileService.Specialty> specialties) {}
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    record Profile(UUID doctorId, String displayName, String bio, String phone, String timezone, List<DoctorProfileService.Specialty> specialties) {}
-    record SearchResult(List<Summary> items, int page, int size, long totalItems) {}
+    public record Profile(UUID doctorId, String displayName, String bio, String phone, String timezone, List<DoctorProfileService.Specialty> specialties) {}
+    public record SearchResult(List<Summary> items, int page, int size, long totalItems) {}
 }

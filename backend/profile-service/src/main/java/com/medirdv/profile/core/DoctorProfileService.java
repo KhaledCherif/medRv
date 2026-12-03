@@ -1,4 +1,4 @@
-package com.medirdv.profile;
+package com.medirdv.profile.core;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -15,16 +15,16 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-class DoctorProfileService {
+public class DoctorProfileService {
     private static final Set<String> FIELDS = Set.of("displayName", "bio", "phone", "timezone", "specialtyIds");
     private final JdbcTemplate jdbc;
     DoctorProfileService(JdbcTemplate jdbc) { this.jdbc = jdbc; }
 
-    List<Specialty> specialties() {
+    public List<Specialty> specialties() {
         return jdbc.query("SELECT specialty_id, name FROM specialties ORDER BY name", (rs, row) -> new Specialty(rs.getObject(1, UUID.class), rs.getString(2)));
     }
 
-    DoctorProfile get(UUID userId) {
+    public DoctorProfile get(UUID userId) {
         var rows = jdbc.query("SELECT doctor_id, display_name, bio, phone, timezone FROM doctor_profiles WHERE user_id = ?",
                 (rs, row) -> new Details(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5)), userId);
         if (rows.isEmpty()) throw new ProfileException(HttpStatus.NOT_FOUND, "PROFILE_NOT_FOUND", "Doctor profile not found.");
@@ -35,7 +35,7 @@ class DoctorProfileService {
     }
 
     @Transactional
-    DoctorProfile save(UUID userId, JsonNode body) {
+    public DoctorProfile save(UUID userId, JsonNode body) {
         List<UUID> selected = validate(body);
         if (selected != null) for (UUID id : selected) {
             Integer count = jdbc.queryForObject("SELECT COUNT(*) FROM specialties WHERE specialty_id = ?", Integer.class, id);
@@ -81,7 +81,7 @@ class DoctorProfileService {
     private String value(JsonNode body, String key, String old) { return body.has(key) ? body.get(key).textValue() : old; }
     private ProfileException invalid() { return new ProfileException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Invalid doctor profile data."); }
     record Details(UUID id, String name, String bio, String phone, String timezone) {}
-    record Specialty(UUID specialtyId, String name) {}
+    public record Specialty(UUID specialtyId, String name) {}
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    record DoctorProfile(UUID doctorId, String displayName, String bio, String phone, String timezone, List<Specialty> specialties) {}
+    public record DoctorProfile(UUID doctorId, String displayName, String bio, String phone, String timezone, List<Specialty> specialties) {}
 }

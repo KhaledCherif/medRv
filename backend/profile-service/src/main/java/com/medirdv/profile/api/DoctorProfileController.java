@@ -1,4 +1,8 @@
-package com.medirdv.profile;
+package com.medirdv.profile.api;
+
+import com.medirdv.profile.core.ProfileException;
+import com.medirdv.profile.core.DoctorProfileService;
+import com.medirdv.profile.integration.PatientIdentity;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.servlet.http.HttpServletResponse;
@@ -26,7 +30,7 @@ class DoctorProfileController {
         return profiles.save(identity.requireDoctor(auth), body);
     }
     @ExceptionHandler(ProfileException.class)
-    ResponseEntity<Map<String, String>> error(ProfileException ex) { return ResponseEntity.status(ex.status).header("Cache-Control", "no-store").body(Map.of("code", ex.code, "message", ex.getMessage())); }
+    ResponseEntity<Map<String, String>> error(ProfileException ex) { return ResponseEntity.status(ex.status()).header("Cache-Control", "no-store").body(Map.of("code", ex.code(), "message", ex.getMessage())); }
     @ExceptionHandler(HttpMessageNotReadableException.class)
     ResponseEntity<Map<String, String>> invalidBody() { return ResponseEntity.badRequest().body(Map.of("code", "VALIDATION_ERROR", "message", "Invalid doctor profile data.")); }
 }

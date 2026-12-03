@@ -1,4 +1,6 @@
-package com.medirdv.profile;
+package com.medirdv.profile.integration;
+
+import com.medirdv.profile.core.ProfileException;
 
 import com.sun.net.httpserver.HttpServer;
 import java.net.InetSocketAddress;
@@ -29,13 +31,13 @@ class PatientIdentityTest {
             var identity = new PatientIdentity("http://127.0.0.1:" + server.getAddress().getPort());
             assertEquals(UUID.fromString("10000000-0000-0000-0000-000000000001"), identity.requirePatient("Bearer test"));
             body.set("{\"userId\":\"10000000-0000-0000-0000-000000000001\",\"roles\":[\"DOCTOR\"],\"emailVerified\":true}");
-            assertEquals(HttpStatus.FORBIDDEN, assertThrows(ProfileException.class, () -> identity.requirePatient("Bearer test")).status);
+            assertEquals(HttpStatus.FORBIDDEN, assertThrows(ProfileException.class, () -> identity.requirePatient("Bearer test")).status());
             assertEquals(UUID.fromString("10000000-0000-0000-0000-000000000001"), identity.requireDoctor("Bearer test"));
             status.set(401);
-            assertEquals(HttpStatus.UNAUTHORIZED, assertThrows(ProfileException.class, () -> identity.requirePatient("Bearer test")).status);
+            assertEquals(HttpStatus.UNAUTHORIZED, assertThrows(ProfileException.class, () -> identity.requirePatient("Bearer test")).status());
             status.set(503);
-            assertEquals(HttpStatus.SERVICE_UNAVAILABLE, assertThrows(ProfileException.class, () -> identity.requirePatient("Bearer test")).status);
-            assertEquals(HttpStatus.UNAUTHORIZED, assertThrows(ProfileException.class, () -> identity.requirePatient(null)).status);
+            assertEquals(HttpStatus.SERVICE_UNAVAILABLE, assertThrows(ProfileException.class, () -> identity.requirePatient("Bearer test")).status());
+            assertEquals(HttpStatus.UNAUTHORIZED, assertThrows(ProfileException.class, () -> identity.requirePatient(null)).status());
         } finally { server.stop(0); }
     }
 }

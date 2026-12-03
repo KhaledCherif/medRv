@@ -1,4 +1,6 @@
-package com.medirdv.profile;
+package com.medirdv.profile.integration;
+
+import com.medirdv.profile.core.ProfileException;
 
 import com.sun.net.httpserver.HttpServer;
 import java.net.InetSocketAddress;
@@ -23,9 +25,9 @@ class MembershipClientTest {
         try {
             MembershipClient client = new MembershipClient("http://127.0.0.1:" + server.getAddress().getPort() + "/soap/insurance/v1", "12345678901234567890123456789012");
             UUID patient = UUID.randomUUID(); client.verify(patient, "a&b");
-            status.set("INACTIVE"); assertEquals("MEMBERSHIP_INACTIVE", assertThrows(ProfileException.class, () -> client.verify(patient, "a&b")).code);
-            status.set("NOT_FOUND"); assertEquals("MEMBERSHIP_NOT_FOUND", assertThrows(ProfileException.class, () -> client.verify(patient, "a&b")).code);
-            status.set("UNKNOWN"); assertEquals("MEMBERSHIP_VERIFICATION_UNAVAILABLE", assertThrows(ProfileException.class, () -> client.verify(patient, "a&b")).code);
+            status.set("INACTIVE"); assertEquals("MEMBERSHIP_INACTIVE", assertThrows(ProfileException.class, () -> client.verify(patient, "a&b")).code());
+            status.set("NOT_FOUND"); assertEquals("MEMBERSHIP_NOT_FOUND", assertThrows(ProfileException.class, () -> client.verify(patient, "a&b")).code());
+            status.set("UNKNOWN"); assertEquals("MEMBERSHIP_VERIFICATION_UNAVAILABLE", assertThrows(ProfileException.class, () -> client.verify(patient, "a&b")).code());
         } finally { server.stop(0); }
     }
 }

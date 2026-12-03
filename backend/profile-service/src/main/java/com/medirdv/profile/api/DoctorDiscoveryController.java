@@ -1,4 +1,7 @@
-package com.medirdv.profile;
+package com.medirdv.profile.api;
+
+import com.medirdv.profile.core.ProfileException;
+import com.medirdv.profile.core.DoctorDiscoveryService;
 
 import java.util.Map;
 import java.util.UUID;
@@ -34,5 +37,5 @@ class DoctorDiscoveryController {
     }
     private ProfileException invalid() { return new ProfileException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Invalid search or doctor identifier."); }
     @ExceptionHandler(ProfileException.class)
-    ResponseEntity<Map<String, String>> error(ProfileException ex) { return ResponseEntity.status(ex.status).body(Map.of("code", ex.code, "message", ex.getMessage())); }
+    ResponseEntity<Map<String, String>> error(ProfileException ex) { return ResponseEntity.status(ex.status()).body(Map.of("code", ex.code(), "message", ex.getMessage())); }
 }

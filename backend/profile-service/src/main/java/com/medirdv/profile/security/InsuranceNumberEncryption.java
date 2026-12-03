@@ -1,4 +1,6 @@
-package com.medirdv.profile;
+package com.medirdv.profile.security;
+
+import com.medirdv.profile.core.ProfileException;
 
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
@@ -16,7 +18,7 @@ public class InsuranceNumberEncryption {
     private final String key;
     private final SecureRandom random = new SecureRandom();
     public InsuranceNumberEncryption(@Value("${profile.insurance-encryption-key:}") String key) { this.key = key == null ? "" : key; }
-    String encrypt(String value) {
+    public String encrypt(String value) {
         try {
             byte[] bytes = Base64.getDecoder().decode(key);
             if (bytes.length != 32) throw new IllegalArgumentException();

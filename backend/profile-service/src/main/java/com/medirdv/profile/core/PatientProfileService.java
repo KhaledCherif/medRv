@@ -1,4 +1,7 @@
-package com.medirdv.profile;
+package com.medirdv.profile.core;
+
+import com.medirdv.profile.integration.MembershipClient;
+import com.medirdv.profile.security.InsuranceNumberEncryption;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.annotation.JsonInclude;
@@ -16,21 +19,21 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-class PatientProfileService {
+public class PatientProfileService {
     private static final Set<String> FIELDS = Set.of("firstName", "lastName", "phone", "dateOfBirth", "address", "insuranceNumber");
     private final JdbcTemplate jdbc;
     private final MembershipClient membership;
     private final InsuranceNumberEncryption encryption;
     PatientProfileService(JdbcTemplate jdbc, MembershipClient membership, InsuranceNumberEncryption encryption) { this.jdbc = jdbc; this.membership = membership; this.encryption = encryption; }
 
-    PatientProfile get(UUID id) {
+    public PatientProfile get(UUID id) {
         return jdbc.query("SELECT first_name, last_name, phone, insurance_number_encrypted FROM patient_profiles WHERE patient_id = ?",
                 (rs, row) -> new PatientProfile(id, rs.getString(1), rs.getString(2), rs.getString(3), encryption.decrypt(rs.getString(4))), id)
                 .stream().findFirst().orElseThrow(() -> new ProfileException(HttpStatus.NOT_FOUND, "PROFILE_NOT_FOUND", "Patient profile not found."));
     }
 
     @Transactional
-    PatientProfile save(UUID id, JsonNode body, boolean replace) {
+    public PatientProfile save(UUID id, JsonNode body, boolean replace) {
         validate(body, replace);
         String encryptedInsurance = null;
         String fingerprint = null;
@@ -84,5 +87,5 @@ class PatientProfileService {
     }
     record Stored(String first, String last, String phone, LocalDate birth, String address) {}
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    record PatientProfile(UUID patientId, String firstName, String lastName, String phone, String insuranceNumber) {}
+    public record PatientProfile(UUID patientId, String firstName, String lastName, String phone, String insuranceNumber) {}
 }

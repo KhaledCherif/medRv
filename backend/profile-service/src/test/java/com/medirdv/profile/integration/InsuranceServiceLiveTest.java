@@ -1,4 +1,6 @@
-package com.medirdv.profile;
+package com.medirdv.profile.integration;
+
+import com.medirdv.profile.core.ProfileException;
 
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -25,8 +27,8 @@ class InsuranceServiceLiveTest {
         MembershipClient client = new MembershipClient(System.getenv("PROFILE_TEST_INSURANCE_URL"), System.getenv("INSURANCE_SHARED_SECRET"));
         UUID patient = UUID.randomUUID();
         client.verify(patient, "DEMO-ACTIVE");
-        assertEquals("MEMBERSHIP_INACTIVE", assertThrows(ProfileException.class, () -> client.verify(patient, "DEMO-INACTIVE")).code);
-        assertEquals("MEMBERSHIP_NOT_FOUND", assertThrows(ProfileException.class, () -> client.verify(patient, "DEMO-MISSING")).code);
+        assertEquals("MEMBERSHIP_INACTIVE", assertThrows(ProfileException.class, () -> client.verify(patient, "DEMO-INACTIVE")).code());
+        assertEquals("MEMBERSHIP_NOT_FOUND", assertThrows(ProfileException.class, () -> client.verify(patient, "DEMO-MISSING")).code());
     }
 
     @Test void profileRestUsesRealSoapAndPreservesDataOnFailure() throws Exception {

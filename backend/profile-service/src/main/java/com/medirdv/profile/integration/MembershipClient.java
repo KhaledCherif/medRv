@@ -1,4 +1,6 @@
-package com.medirdv.profile;
+package com.medirdv.profile.integration;
+
+import com.medirdv.profile.core.ProfileException;
 
 import java.io.StringReader;
 import java.net.URI;
@@ -15,7 +17,7 @@ import org.springframework.stereotype.Component;
 import org.xml.sax.InputSource;
 
 @Component
-class MembershipClient {
+public class MembershipClient {
     private final String endpoint;
     private final String secret;
     private final HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build();
@@ -23,7 +25,7 @@ class MembershipClient {
     MembershipClient(@Value("${profile.insurance-url:http://127.0.0.1:8088/soap/insurance/v1}") String endpoint,
                      @Value("${profile.insurance-secret:}") String secret) { this.endpoint = endpoint; this.secret = secret; }
 
-    void verify(UUID patientId, String number) {
+    public void verify(UUID patientId, String number) {
         try {
             URI uri = URI.create(endpoint);
             if (!("https".equals(uri.getScheme()) || ("http".equals(uri.getScheme()) && ("localhost".equals(uri.getHost()) || "127.0.0.1".equals(uri.getHost()) || "[::1]".equals(uri.getHost())))) || secret.length() < 32) throw new IllegalStateException();

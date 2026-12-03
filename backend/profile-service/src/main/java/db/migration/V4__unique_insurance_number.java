@@ -1,6 +1,6 @@
 package db.migration;
 
-import com.medirdv.profile.InsuranceNumberEncryption;
+import com.medirdv.profile.security.InsuranceNumberEncryption;
 import java.sql.Connection;
 import org.flywaydb.core.api.migration.BaseJavaMigration;
 import org.flywaydb.core.api.migration.Context;

@@ -1,4 +1,6 @@
-package com.medirdv.profile;
+package com.medirdv.profile.core;
+
+import com.medirdv.profile.integration.PatientIdentity;
 
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;

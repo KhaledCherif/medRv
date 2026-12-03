@@ -1,4 +1,4 @@
-package com.medirdv.profile;
+package com.medirdv.profile.api;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import jakarta.servlet.http.HttpServletRequest;
