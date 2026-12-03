@@ -1,4 +1,8 @@
-# Insurance Service: membership increment
+# Insurance Service
+
+## Code layout
+
+Under `src/main/java/com/medirdv/insurance`, `InsuranceApplication` starts the service, `soap/` contains the SOAP endpoint, and `core/` contains eligibility, declaration and member-fingerprint logic. Tests use the same package structure. The SOAP contract is in `contracts/soap/insurance`. Run `mvn clean test` to verify the service.
 
 This service simulates the insurer itself; there is no downstream mock. The SOAP operations in `contracts/soap/insurance` cover membership, eligibility and declarations. Profile authenticates patients and sends the patient ID and supplied member number; a shared secret authenticates Profile. Insurance does not expose a REST business API or access Profile's database.
 

@@ -1,4 +1,4 @@
-package com.medirdv.insurance;
+package com.medirdv.insurance.core;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -15,7 +15,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
 @Service
-class DeclarationService {
+public class DeclarationService {
     private final JdbcTemplate jdbc;
     private final DeclarationWriter writer;
     private final String secret;
@@ -24,13 +24,13 @@ class DeclarationService {
                        @Value("${insurance.declaration-unavailable-enabled:true}") boolean simulateUnavailable) {
         this.jdbc = jdbc; this.writer = writer; this.secret = secret; this.simulateUnavailable = simulateUnavailable;
     }
-    record Input(String key, String appointment, String patient, UUID eligibilityId, String code, LocalDate date) {}
-    record Declaration(UUID id, String appointment, String key, String fingerprint, String patient, String doctor, String status, Instant created) {}
-    static class Conflict extends RuntimeException {}
-    static class InvalidContext extends RuntimeException {}
-    static class Unavailable extends RuntimeException {}
+    public record Input(String key, String appointment, String patient, UUID eligibilityId, String code, LocalDate date) {}
+    public record Declaration(UUID id, String appointment, String key, String fingerprint, String patient, String doctor, String status, Instant created) {}
+    public static class Conflict extends RuntimeException {}
+    public static class InvalidContext extends RuntimeException {}
+    public static class Unavailable extends RuntimeException {}
 
-    Declaration submit(Input input) {
+    public Declaration submit(Input input) {
         String fingerprint = fingerprint(input);
         Declaration existing = byKey(input.key());
         if (existing != null) return same(existing, fingerprint);
@@ -42,7 +42,7 @@ class DeclarationService {
             throw ex;
         }
     }
-    Declaration read(UUID id, String role, String actor) {
+    public Declaration read(UUID id, String role, String actor) {
         return jdbc.query("SELECT declaration_id, appointment_id, idempotency_key, payload_fingerprint, patient_id, doctor_id, status, created_at FROM declarations WHERE declaration_id = ? AND ((? = 'PATIENT' AND patient_id = ?) OR (? = 'DOCTOR' AND doctor_id = ?))",
                 (rs, row) -> new Declaration(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5), rs.getString(6), rs.getString(7), rs.getObject(8, OffsetDateTime.class).toInstant()), id, role, actor, role, actor).stream().findFirst().orElse(null);
     }

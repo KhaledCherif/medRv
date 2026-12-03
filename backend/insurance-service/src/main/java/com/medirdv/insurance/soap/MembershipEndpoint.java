@@ -1,4 +1,7 @@
-package com.medirdv.insurance;
+package com.medirdv.insurance.soap;
+
+import com.medirdv.insurance.core.DeclarationService;
+import com.medirdv.insurance.core.EligibilityService;
 
 import java.io.StringReader;
 import jakarta.servlet.http.HttpServletRequest;

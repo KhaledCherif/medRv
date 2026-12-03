@@ -1,4 +1,4 @@
-package com.medirdv.insurance;
+package com.medirdv.insurance.core;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;

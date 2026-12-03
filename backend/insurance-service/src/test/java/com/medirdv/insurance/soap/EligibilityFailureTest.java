@@ -1,4 +1,7 @@
-package com.medirdv.insurance;
+package com.medirdv.insurance.soap;
+
+import com.medirdv.insurance.core.DeclarationService;
+import com.medirdv.insurance.core.EligibilityService;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

@@ -1,4 +1,4 @@
-package com.medirdv.insurance;
+package com.medirdv.insurance.core;
 
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
