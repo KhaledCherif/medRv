@@ -65,6 +65,15 @@ class SlotContext {
         } catch (StatusRuntimeException ex) { throw unavailable(); }
     }
 
+    void validateUninsured(UUID doctor, UUID slot, Instant start) {
+        if (start == null || !start.isAfter(Instant.now())) throw invalid();
+        var request = GetAvailableSlotsRequest.newBuilder().setDoctorId(doctor.toString()).setFrom(start.toString()).setTo(start.plusSeconds(1).toString()).build();
+        try {
+            var matches = stub().getAvailableSlots(request).getSlotsList().stream().filter(s -> s.getSlotId().equals(slot.toString()) && s.getDoctorId().equals(doctor.toString()) && s.getStatus() == SlotStatus.SLOT_STATUS_FREE && Instant.parse(s.getStartAt()).equals(start)).toList();
+            if (matches.size() != 1) throw invalid();
+        } catch (StatusRuntimeException | java.time.DateTimeException ex) { throw unavailable(); }
+    }
+
     Reservation reserve(UUID slot, UUID appointment, UUID patient, boolean expiryRecovery) {
         var request = ReserveSlotRequest.newBuilder().setSlotId(slot.toString()).setAppointmentId(appointment.toString())
                 .setPatientId(patient.toString()).setIdempotencyKey("booking-" + appointment).build();

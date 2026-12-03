@@ -32,9 +32,14 @@ class EligibilityController {
             if (!body.isObject()) throw invalid();
             var proceedNode = body.get("proceedDespiteOutcome");
             if (proceedNode != null && !proceedNode.isBoolean()) throw invalid();
-            var input = new BookingService.Input(uuid(body, "doctorId"), uuid(body, "slotId"), uuid(body, "eligibilityCheckId"), proceedNode == null ? null : proceedNode.booleanValue());
+            boolean uninsured = body.path("withoutInsurance").isBoolean() && body.path("withoutInsurance").booleanValue();
+            if (body.has("withoutInsurance") && !uninsured) throw invalid();
+            if (uninsured && (body.has("eligibilityCheckId") || proceedNode != null || !body.path("slotStartAt").isTextual())) throw invalid();
+            if (!uninsured && (!body.hasNonNull("eligibilityCheckId") || body.has("slotStartAt"))) throw invalid();
+            java.time.Instant start = uninsured ? java.time.Instant.parse(body.get("slotStartAt").asText()) : null;
+            var input = new BookingService.Input(uuid(body, "doctorId"), uuid(body, "slotId"), uninsured ? null : uuid(body, "eligibilityCheckId"), proceedNode == null ? null : proceedNode.booleanValue(), start);
             return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControl.noStore()).body(booking.request(patient, key, input));
-        } catch (IllegalArgumentException ex) { throw invalid(); }
+        } catch (IllegalArgumentException | java.time.DateTimeException ex) { throw invalid(); }
     }
 
     private UUID uuid(JsonNode body, String field) {

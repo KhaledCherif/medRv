@@ -26,7 +26,7 @@ class DeclarationWorkflow {
     }
     @Scheduled(fixedDelayString = "${appointment.booking-recovery-delay-ms:30000}", initialDelayString = "${appointment.booking-recovery-delay-ms:30000}")
     void submitPending() {
-        List<UUID> pending = jdbc.query("SELECT appointment_id FROM appointment_completions WHERE declaration_id IS NULL ORDER BY created_at LIMIT 50", (rs, row) -> rs.getObject(1, UUID.class));
+        List<UUID> pending = jdbc.query("SELECT c.appointment_id FROM appointment_completions c JOIN appointments a ON a.appointment_id = c.appointment_id WHERE c.declaration_id IS NULL AND a.eligibility_check_id IS NOT NULL ORDER BY c.created_at LIMIT 50", (rs, row) -> rs.getObject(1, UUID.class));
         for (UUID id : pending) {
             try { transactions.executeWithoutResult(tx -> submit(id)); }
             catch (RuntimeException ignored) { /* retained for retry */ }

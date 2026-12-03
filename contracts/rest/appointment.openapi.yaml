@@ -131,7 +131,7 @@ paths:
     get:
       tags: [Appointments]
       operationId: getAppointmentDeclaration
-      description: The appointment's patient or assigned doctor may read its declaration status. Appointment Service checks ownership, resolves the stored declaration ID and obtains its status from Insurance Service SOAP. No insurer member information is exposed. A successful status does not guarantee reimbursement.
+      description: The appointment's patient or assigned doctor may read its declaration status. Appointment Service checks ownership, resolves the stored declaration ID and obtains its status from Insurance Service SOAP. Appointments booked without insurance have no declaration and return 404. No insurer member information is exposed. A successful status does not guarantee reimbursement.
       security: [{ bearerAuth: [] }]
       parameters:
       - { $ref: '#/components/parameters/AppointmentId' }
@@ -308,11 +308,19 @@ components:
         message: { type: string }
     BookingRequest:
       type: object
-      required: [doctorId, slotId, eligibilityCheckId]
+      required: [doctorId, slotId]
+      description: Supply eligibilityCheckId for an insured booking, or withoutInsurance true and slotStartAt to book without insurance. These choices are mutually exclusive. The start instant is checked against Scheduling and is not trusted as the reserved timestamp.
+      oneOf:
+      - required: [eligibilityCheckId]
+        not: { anyOf: [{ required: [withoutInsurance] }, { required: [slotStartAt] }] }
+      - required: [withoutInsurance, slotStartAt]
+        not: { anyOf: [{ required: [eligibilityCheckId] }, { required: [proceedDespiteOutcome] }] }
       properties:
         doctorId: { $ref: '#/components/schemas/UUID' }
         slotId: { $ref: '#/components/schemas/UUID' }
         eligibilityCheckId: { $ref: '#/components/schemas/UUID' }
+        withoutInsurance: { type: boolean, enum: [true], description: Explicit choice to book without an eligibility check. }
+        slotStartAt: { type: string, format: date-time, description: Required for booking without insurance; must match the available slot. }
         proceedDespiteOutcome:
           type: boolean
           description: Required when the eligibility outcome is NOT_COVERED or SERVICE_UNAVAILABLE; omit when COVERED.
@@ -325,7 +333,7 @@ components:
         doctorId: { $ref: '#/components/schemas/UUID' }
         slotId: { $ref: '#/components/schemas/UUID' }
         startAt: { type: string, format: date-time, description: Reserved slot start instant captured from Scheduling at reservation. }
-        eligibilityCheckId: { $ref: '#/components/schemas/UUID' }
+        eligibilityCheckId: { type: string, format: uuid, nullable: true, description: Null for an appointment booked without insurance. }
         proceedDespiteOutcome: { type: boolean, nullable: true }
         status: { $ref: '#/components/schemas/AppointmentStatus' }
         requestedAt: { type: string, format: date-time }

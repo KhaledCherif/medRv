@@ -25,16 +25,19 @@ class BookingService {
     Appointment request(UUID patient, String key, Input input) {
         var existing = find(patient, key, false);
         if (existing == null) {
-            InsuranceEligibilityClient.SavedCheck check;
-            try { check = eligibility.verify(patient, input.doctorId(), input.slotId(), input.eligibilityCheckId(), input.proceedDespiteOutcome()); }
+            Instant expires;
+            try {
+                if (input.eligibilityCheckId() == null) { slots.validateUninsured(input.doctorId(), input.slotId(), input.slotStartAt()); expires = input.slotStartAt(); }
+                else expires = eligibility.verify(patient, input.doctorId(), input.slotId(), input.eligibilityCheckId(), input.proceedDespiteOutcome()).expiresAt();
+            }
             catch (AppointmentException ex) {
                 if (find(patient, key, false) == null) throw ex;
-                check = null;
+                expires = null;
             }
-            if (check != null) {
+            if (expires != null) {
             try {
-                jdbc.update("INSERT INTO booking_attempts (patient_id,idempotency_key,appointment_id,doctor_id,slot_id,eligibility_check_id,proceed_despite_outcome,expires_at,state,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
-                        patient, key, UUID.randomUUID(), input.doctorId(), input.slotId(), input.eligibilityCheckId(), input.proceedDespiteOutcome(), Timestamp.from(check.expiresAt()), "PREPARED", Timestamp.from(Instant.now()));
+                jdbc.update("INSERT INTO booking_attempts (patient_id,idempotency_key,appointment_id,doctor_id,slot_id,eligibility_check_id,proceed_despite_outcome,slot_start_at,expires_at,state,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                        patient, key, UUID.randomUUID(), input.doctorId(), input.slotId(), input.eligibilityCheckId(), input.proceedDespiteOutcome(), input.slotStartAt() == null ? null : Timestamp.from(input.slotStartAt()), Timestamp.from(expires), "PREPARED", Timestamp.from(Instant.now()));
             } catch (DuplicateKeyException ignored) { /* concurrent request; compare the saved attempt below */ }
             }
         }
@@ -80,8 +83,8 @@ class BookingService {
 
     private void change(Attempt attempt, String state) { jdbc.update("UPDATE booking_attempts SET state = ? WHERE patient_id = ? AND idempotency_key = ?", state, attempt.patientId(), attempt.key()); }
     private Attempt find(UUID patient, String key, boolean lock) {
-        return jdbc.query("SELECT appointment_id,doctor_id,slot_id,eligibility_check_id,proceed_despite_outcome,expires_at,state FROM booking_attempts WHERE patient_id = ? AND idempotency_key = ?" + (lock ? " FOR UPDATE" : ""),
-                (rs, row) -> new Attempt(patient, key, rs.getObject(1, UUID.class), new Input(rs.getObject(2, UUID.class), rs.getObject(3, UUID.class), rs.getObject(4, UUID.class), rs.getObject(5, Boolean.class)), rs.getTimestamp(6).toInstant(), rs.getString(7)), patient, key).stream().findFirst().orElse(null);
+        return jdbc.query("SELECT appointment_id,doctor_id,slot_id,eligibility_check_id,proceed_despite_outcome,expires_at,state,slot_start_at FROM booking_attempts WHERE patient_id = ? AND idempotency_key = ?" + (lock ? " FOR UPDATE" : ""),
+                (rs, row) -> new Attempt(patient, key, rs.getObject(1, UUID.class), new Input(rs.getObject(2, UUID.class), rs.getObject(3, UUID.class), rs.getObject(4, UUID.class), rs.getObject(5, Boolean.class), rs.getTimestamp(8) == null ? null : rs.getTimestamp(8).toInstant()), rs.getTimestamp(6).toInstant(), rs.getString(7)), patient, key).stream().findFirst().orElse(null);
     }
     private Appointment appointment(UUID id) {
         return jdbc.queryForObject("SELECT patient_id,doctor_id,slot_id,eligibility_check_id,start_at,status,proceed_despite_outcome,requested_at FROM appointments WHERE appointment_id = ?",
@@ -93,7 +96,7 @@ class BookingService {
         throw new AppointmentException(HttpStatus.CONFLICT, result.state().equals("EXPIRED") ? "ELIGIBILITY_INVALID" : "SLOT_UNAVAILABLE", "Booking could not be completed.");
     }
     private static AppointmentException unavailable() { return new AppointmentException(HttpStatus.SERVICE_UNAVAILABLE, "BOOKING_RECOVERY_PENDING", "Booking is being recovered; retry with the same idempotency key."); }
-    record Input(UUID doctorId, UUID slotId, UUID eligibilityCheckId, Boolean proceedDespiteOutcome) {}
+    record Input(UUID doctorId, UUID slotId, UUID eligibilityCheckId, Boolean proceedDespiteOutcome, Instant slotStartAt) {}
     record Appointment(UUID appointmentId, UUID patientId, UUID doctorId, UUID slotId, UUID eligibilityCheckId, Instant startAt, String status, Boolean proceedDespiteOutcome, Instant requestedAt) {}
     private record Attempt(UUID patientId, String key, UUID appointmentId, Input input, Instant expiresAt, String state) {}
     private record Outcome(String state, Appointment appointment) {}

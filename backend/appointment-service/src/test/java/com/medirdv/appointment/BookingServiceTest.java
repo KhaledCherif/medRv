@@ -26,7 +26,7 @@ class BookingServiceTest {
     @BeforeEach void setup() {
         jdbc.update("DELETE FROM booking_attempts"); jdbc.update("DELETE FROM appointments");
         patient = UUID.randomUUID(); doctor = UUID.randomUUID(); slot = UUID.randomUUID(); check = UUID.randomUUID();
-        input = new BookingService.Input(doctor, slot, check, null);
+        input = new BookingService.Input(doctor, slot, check, null, null);
         when(eligibility.verify(patient, doctor, slot, check, null)).thenReturn(saved(Instant.now().plusSeconds(600)));
     }
     @Test void createsOnceAndRejectsDifferentPayloadWithSameKey() {
@@ -37,7 +37,7 @@ class BookingServiceTest {
         assertThat(first.status()).isEqualTo("PENDING_CONFIRMATION");
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM appointments", Integer.class)).isEqualTo(1);
         verify(slots, times(1)).reserve(eq(slot), any(), eq(patient), eq(false));
-        assertFailure(() -> bookings.request(patient, "key", new BookingService.Input(doctor, UUID.randomUUID(), check, null)), HttpStatus.CONFLICT);
+        assertFailure(() -> bookings.request(patient, "key", new BookingService.Input(doctor, UUID.randomUUID(), check, null, null)), HttpStatus.CONFLICT);
     }
     @Test void retriesAfterAmbiguousReservationAndRecoversExpiredAttempt() {
         when(slots.reserve(eq(slot), any(), eq(patient), eq(false)))
@@ -47,7 +47,7 @@ class BookingServiceTest {
         assertThat(jdbc.queryForObject("SELECT state FROM booking_attempts WHERE idempotency_key='retry'", String.class)).isEqualTo("PREPARED");
         assertThat(bookings.request(patient, "retry", input).status()).isEqualTo("PENDING_CONFIRMATION");
         var otherSlot = UUID.randomUUID(); var otherCheck = UUID.randomUUID();
-        var expiredInput = new BookingService.Input(doctor, otherSlot, otherCheck, null);
+        var expiredInput = new BookingService.Input(doctor, otherSlot, otherCheck, null, null);
         when(eligibility.verify(patient, doctor, otherSlot, otherCheck, null)).thenReturn(new InsuranceEligibilityClient.SavedCheck(otherCheck, doctor, otherSlot, "COVERED", Instant.now(), false, Instant.now().minusSeconds(1), null, "consultation", LocalDate.now()));
         when(slots.reserve(eq(otherSlot), any(), eq(patient), eq(true))).thenReturn(new SlotContext.Reservation(true, Instant.now().plusSeconds(3600)));
         assertFailure(() -> bookings.request(patient, "expired", expiredInput), HttpStatus.CONFLICT);
@@ -58,6 +58,17 @@ class BookingServiceTest {
         when(slots.reserve(eq(slot), any(), eq(patient), eq(false))).thenReturn(new SlotContext.Reservation(false, null));
         assertFailure(() -> bookings.request(patient, "conflict", input), HttpStatus.CONFLICT);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM appointments", Integer.class)).isZero();
+    }
+    @Test void uninsuredBookingValidatesTheSlotAndDoesNotCallInsurance() {
+        var start = Instant.now().plusSeconds(3600).truncatedTo(java.time.temporal.ChronoUnit.MILLIS);
+        var uninsured = new BookingService.Input(doctor, slot, null, null, start);
+        when(slots.reserve(eq(slot), any(), eq(patient), eq(false))).thenReturn(new SlotContext.Reservation(true, start));
+        var first = bookings.request(patient, "without-insurance", uninsured);
+        assertThat(first.eligibilityCheckId()).isNull();
+        assertThat(bookings.request(patient, "without-insurance", uninsured).appointmentId()).isEqualTo(first.appointmentId());
+        verify(slots).validateUninsured(doctor, slot, start);
+        verifyNoInteractions(eligibility);
+        assertFailure(() -> bookings.request(patient, "without-insurance", new BookingService.Input(doctor, slot, null, null, start.plusSeconds(1))), HttpStatus.CONFLICT);
     }
     @Test void concurrentRequestsWithSameKeyCreateOneAppointment() throws Exception {
         var gate = new java.util.concurrent.CyclicBarrier(2);

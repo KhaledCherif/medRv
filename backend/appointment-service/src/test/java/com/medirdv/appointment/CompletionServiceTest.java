@@ -59,5 +59,12 @@ class CompletionServiceTest {
         try { failure(() -> completions.complete(actor, id, "blocked"), HttpStatus.CONFLICT); }
         finally { jdbc.update("DELETE FROM appointment_cancellations WHERE appointment_id = ?", id); }
     }
+    @Test void uninsuredCompletionDoesNotSendOrRetryADeclaration() {
+        jdbc.update("UPDATE appointments SET eligibility_check_id = NULL WHERE appointment_id = ?", id);
+        assertThat(completions.complete(actor, id, "uninsured-complete").status()).isEqualTo("COMPLETED");
+        workflow.submitPending();
+        verifyNoInteractions(eligibility, declarations);
+        failure(() -> workflow.status(actor, id), HttpStatus.NOT_FOUND);
+    }
     private void failure(Runnable action, HttpStatus status) { assertThatThrownBy(action::run).isInstanceOfSatisfying(AppointmentException.class, ex -> assertThat(ex.status()).isEqualTo(status)); }
 }

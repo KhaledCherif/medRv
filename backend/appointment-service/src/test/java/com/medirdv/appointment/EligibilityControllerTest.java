@@ -12,6 +12,15 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 class EligibilityControllerTest {
+    @Test void uninsuredChoiceMustBeExplicitAndCannotContainInsuranceFields() throws Exception {
+        var identity = mock(PatientIdentity.class); var booking = mock(BookingService.class);
+        var mvc = MockMvcBuilders.standaloneSetup(new EligibilityController(identity, mock(SlotContext.class), mock(InsuranceEligibilityClient.class), booking)).build();
+        when(identity.requirePatient("Bearer token")).thenReturn(UUID.randomUUID());
+        String ids = "\"doctorId\":\"" + UUID.randomUUID() + "\",\"slotId\":\"" + UUID.randomUUID() + "\"";
+        for (String body : new String[] { "{" + ids + "}", "{" + ids + ",\"withoutInsurance\":true}", "{" + ids + ",\"withoutInsurance\":true,\"slotStartAt\":\"2030-01-01T10:00:00Z\",\"eligibilityCheckId\":\"" + UUID.randomUUID() + "\"}" })
+            mvc.perform(post("/api/v1/appointments").header("Authorization", "Bearer token").header("Idempotency-Key", "key").contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isBadRequest());
+        verifyNoInteractions(booking);
+    }
     @Test void checksIdentityAndSlotBeforeCallingInsurance() throws Exception {
         var identity = mock(PatientIdentity.class); var slots = mock(SlotContext.class); var insurance = mock(InsuranceEligibilityClient.class);
         var mvc = MockMvcBuilders.standaloneSetup(new EligibilityController(identity, slots, insurance, mock(BookingService.class))).build();
