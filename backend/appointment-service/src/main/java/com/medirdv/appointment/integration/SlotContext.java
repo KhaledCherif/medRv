@@ -11,8 +11,6 @@ import com.medirdv.contracts.scheduling.v1.OperationResult;
 import com.medirdv.contracts.scheduling.v1.ConfirmSlotRequest;
 import io.grpc.ManagedChannel;
 import io.grpc.ManagedChannelBuilder;
-import io.grpc.netty.shaded.io.grpc.netty.NettyChannelBuilder;
-import io.grpc.netty.shaded.io.grpc.netty.GrpcSslContexts;
 import io.grpc.Metadata;
 import io.grpc.StatusRuntimeException;
 import io.grpc.stub.MetadataUtils;
@@ -35,15 +33,8 @@ public class SlotContext {
 
     SlotContext(@Value("${appointment.scheduling-host:127.0.0.1}") String host,
                 @Value("${appointment.scheduling-port:9093}") int port,
-                @Value("${appointment.scheduling-secret:}") String secret,
-                @Value("${appointment.scheduling-ca:}") String caPath) {
-        if (caPath.isBlank()) {
-            if (!Boolean.parseBoolean(System.getenv("MEDIRDV_LOCAL_PLAINTEXT")) && !(host.equals("127.0.0.1") || host.equals("localhost") || host.equals("::1"))) throw new IllegalArgumentException("Plaintext Scheduling gRPC is loopback only");
-            this.channel = ManagedChannelBuilder.forAddress(host, port).usePlaintext().build();
-        } else {
-            try { this.channel = NettyChannelBuilder.forAddress(host, port).sslContext(GrpcSslContexts.forClient().trustManager(new java.io.File(caPath)).build()).build(); }
-            catch (Exception ex) { throw new IllegalArgumentException("Invalid Scheduling gRPC TLS configuration", ex); }
-        }
+                @Value("${appointment.scheduling-secret:}") String secret) {
+        this.channel = ManagedChannelBuilder.forAddress(host, port).usePlaintext().build();
         this.secret = secret;
     }
 

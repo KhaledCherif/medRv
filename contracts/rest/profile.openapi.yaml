@@ -90,7 +90,7 @@ paths:
     get:
       tags: [Doctors]
       operationId: getDoctorAccountForNotification
-      description: Internal service-to-service lookup for Notification only. Requires a dedicated bearer secret and HTTPS except for loopback; not exposed by the public Gateway. Returns only the account identifier.
+      description: Internal service-to-service lookup for Notification only. Requires a dedicated bearer secret and uses HTTP in the local demo; not exposed by the public Gateway. Returns only the account identifier.
       security: [{ bearerAuth: [] }]
       parameters:
       - { $ref: '#/components/parameters/DoctorId' }

@@ -4,7 +4,6 @@ import com.medirdv.insurance.core.DeclarationService;
 import com.medirdv.insurance.core.EligibilityService;
 
 import java.io.StringReader;
-import jakarta.servlet.http.HttpServletRequest;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Arrays;
@@ -51,9 +50,7 @@ class MembershipEndpoint {
     }
 
     @PostMapping(value = "/soap/insurance/v1", consumes = MediaType.TEXT_XML_VALUE, produces = MediaType.TEXT_XML_VALUE)
-    ResponseEntity<String> check(@RequestHeader(value = "X-Service-Secret", required = false) String supplied, @RequestBody String xml, HttpServletRequest httpRequest) {
-        String remote = httpRequest.getRemoteAddr();
-        if (!Boolean.parseBoolean(System.getenv("MEDIRDV_LOCAL_PLAINTEXT")) && !httpRequest.isSecure() && !("127.0.0.1".equals(remote) || "::1".equals(remote) || "0:0:0:0:0:0:0:1".equals(remote))) return fault(HttpStatus.FORBIDDEN, "FORBIDDEN");
+    ResponseEntity<String> check(@RequestHeader(value = "X-Service-Secret", required = false) String supplied, @RequestBody String xml) {
         if (!matches(secret, supplied) && !matches(appointmentSecret, supplied))
             return fault(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED");
         if (xml.length() > 16384) return fault(HttpStatus.BAD_REQUEST, "INVALID_REQUEST");

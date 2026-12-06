@@ -2,10 +2,6 @@ package com.medirdv.scheduling.grpc;
 
 import io.grpc.*;
 import io.grpc.netty.shaded.io.grpc.netty.NettyServerBuilder;
-import io.grpc.netty.shaded.io.grpc.netty.GrpcSslContexts;
-import java.io.FileInputStream;
-import java.security.KeyStore;
-import javax.net.ssl.KeyManagerFactory;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -20,13 +16,13 @@ class GrpcServer implements SmartLifecycle {
     private final boolean enabled;
     private final String secret;
     private final int port;
-    private final String keyStorePath, keyStorePassword;
+    private final String bindAddress;
     private Server server;
     GrpcServer(SchedulingGrpcService service, @Value("${scheduling.grpc.enabled:false}") boolean enabled,
                @Value("${scheduling.grpc.secret:}") String secret, @Value("${scheduling.grpc.port:9093}") int port,
-               @Value("${scheduling.grpc.tls-keystore:}") String keyStorePath, @Value("${scheduling.grpc.tls-password:}") String keyStorePassword) {
+               @Value("${scheduling.grpc.bind-address:127.0.0.1}") String bindAddress) {
         this.service = service; this.enabled = enabled; this.secret = secret; this.port = port;
-        this.keyStorePath = keyStorePath; this.keyStorePassword = keyStorePassword;
+        this.bindAddress = bindAddress;
     }
     @Override public void start() {
         if (!enabled) return;
@@ -42,16 +38,7 @@ class GrpcServer implements SmartLifecycle {
             }
         };
         try {
-            if (keyStorePath.isBlank() != keyStorePassword.isBlank()) throw new IllegalStateException("Both Scheduling TLS keystore and password are required");
-            boolean tls = !keyStorePath.isBlank();
-            var builder = NettyServerBuilder.forAddress(new InetSocketAddress(tls || Boolean.parseBoolean(System.getenv("MEDIRDV_LOCAL_PLAINTEXT")) ? "0.0.0.0" : "127.0.0.1", port));
-            if (tls) {
-                var store = KeyStore.getInstance("PKCS12");
-                try (var input = new FileInputStream(keyStorePath)) { store.load(input, keyStorePassword.toCharArray()); }
-                var keys = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());
-                keys.init(store, keyStorePassword.toCharArray());
-                builder.sslContext(GrpcSslContexts.configure(io.grpc.netty.shaded.io.netty.handler.ssl.SslContextBuilder.forServer(keys)).build());
-            }
+            var builder = NettyServerBuilder.forAddress(new InetSocketAddress(bindAddress, port));
             server = builder.addService(ServerInterceptors.intercept(service, authentication)).build().start();
         } catch (Exception ex) { throw new IllegalStateException("Cannot start Scheduling gRPC server", ex); }
     }

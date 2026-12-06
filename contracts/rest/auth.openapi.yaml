@@ -154,7 +154,7 @@ paths:
     get:
       operationId: getVerifiedEmailForNotification
       summary: Retrieve a verified account email for Notification Service
-      description: Internal service-to-service endpoint for Notification only. Requires a dedicated bearer secret and HTTPS except on loopback; not exposed by Gateway. Returns only the verified email address.
+      description: Internal service-to-service endpoint for Notification only. Requires a dedicated bearer secret and uses HTTP in the local demo; not exposed by Gateway. Returns only the verified email address.
       security: [{ bearerAuth: [] }]
       parameters:
       - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }

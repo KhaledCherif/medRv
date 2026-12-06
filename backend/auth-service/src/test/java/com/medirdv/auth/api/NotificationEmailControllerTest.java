@@ -21,6 +21,6 @@ class NotificationEmailControllerTest {
   mvc.perform(get(path).header("Authorization","Bearer incorrect")).andExpect(status().isUnauthorized());
   mvc.perform(get(path).header("Authorization","Bearer abcdefghijklmnopqrstuvwxyz0123456789")).andExpect(status().isOk()).andExpect(header().string("Cache-Control","no-store")).andExpect(jsonPath("$.email").value(verified+"@example.test"));
   mvc.perform(get("/api/v1/internal/users/"+unverified+"/verified-email").header("Authorization","Bearer abcdefghijklmnopqrstuvwxyz0123456789")).andExpect(status().isNotFound());
-  mvc.perform(get(path).header("Authorization","Bearer abcdefghijklmnopqrstuvwxyz0123456789").with(request -> { request.setRemoteAddr("10.0.0.1"); return request; })).andExpect(status().isUnauthorized());
+  mvc.perform(get(path).header("Authorization","Bearer abcdefghijklmnopqrstuvwxyz0123456789").with(request -> { request.setRemoteAddr("10.0.0.1"); return request; })).andExpect(status().isOk());
  }
 }

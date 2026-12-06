@@ -1,8 +1,7 @@
 name: medirdv-appointment-integration
 x-java: &java
   restart: on-failure
-  environment: &java-env
-    MEDIRDV_LOCAL_PLAINTEXT: "true"
+  environment: &java-env {}
 x-db: &db
   image: postgres:16-alpine
   restart: on-failure
@@ -92,6 +91,7 @@ services:
       SCHEDULING_DB_PASSWORD: ${LOCAL_DB_PASSWORD}
       SCHEDULING_PROFILE_URL: http://profile:8082
       SCHEDULING_GRPC_ENABLED: 'true'
+      SCHEDULING_GRPC_BIND_ADDRESS: 0.0.0.0
       SCHEDULING_GRPC_SECRET: ${SCHEDULING_GRPC_SECRET}
   insurance:
     <<: *java
