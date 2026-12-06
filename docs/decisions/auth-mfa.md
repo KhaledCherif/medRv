@@ -1,6 +1,6 @@
 # Authenticator-app MFA
 
-MFA is optional and uses six-digit TOTP codes with a 30-second period and one adjacent time window of tolerance. A signed-in user initiates setup and confirms a code before activation. Secrets are encrypted at rest using AES-256-GCM and a separate, externally configured encryption key. Auth validates the session token locally for the MFA settings endpoints. Setup expires after ten minutes.
+MFA is optional and uses six-digit TOTP codes with a 30-second period and one adjacent time window of tolerance. A signed-in user initiates setup and confirms a code before activation. Secrets are encrypted at rest using AES-256-GCM and a separate, externally configured encryption key. Spring Security validates the JWT and active database session for the MFA settings endpoints. Setup expires after ten minutes.
 
 When MFA is enabled, a consumed magic link produces a short-lived, single-use challenge instead of a JWT. The challenge is stored as a hash, expires after five minutes by default and is locked after five failed code attempts. Settings attempts use an in-memory per-account limit; this does not replace Gateway rate limiting. Disabling requires a valid existing session and a valid current authenticator code. Incorrect disable codes return `INVALID_MFA_CODE`; an invalid session returns `UNAUTHORIZED`.
 

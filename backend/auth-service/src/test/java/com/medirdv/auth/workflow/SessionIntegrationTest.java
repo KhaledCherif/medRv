@@ -63,10 +63,12 @@ class SessionIntegrationTest {
     }
 
     @Test void rejectsMissingInvalidExpiredOrUntrackedSessions() throws Exception {
-        mvc.perform(get("/api/v1/auth/me")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/auth/me")).andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
         mvc.perform(post("/api/v1/auth/logout").header("Authorization", "Bearer invalid")).andExpect(status().isUnauthorized());
         jdbc.update("UPDATE access_sessions SET expires_at = ? WHERE session_id = ?", Timestamp.from(Instant.now().minusSeconds(1)), firstSession);
-        mvc.perform(get("/api/v1/auth/me").header("Authorization", first)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/auth/me").header("Authorization", first)).andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
         jdbc.update("DELETE FROM access_sessions WHERE session_id = ?", firstSession);
         mvc.perform(get("/api/v1/auth/me").header("Authorization", first)).andExpect(status().isUnauthorized());
     }

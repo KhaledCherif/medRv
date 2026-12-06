@@ -1,7 +1,6 @@
 package com.medirdv.auth.api;
 
 import com.medirdv.auth.security.MagicLinkRateLimiter;
-import com.medirdv.auth.workflow.AuthenticatedUser;
 import com.medirdv.auth.error.TooManyMfaAttemptsException;
 import com.medirdv.auth.error.InvalidDisableCodeException;
 import com.medirdv.auth.workflow.MfaSettingsService;
@@ -12,38 +11,39 @@ import java.time.Instant;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 
 @RestController
 @RequestMapping("/api/v1/auth/mfa")
 public class MfaController {
-    private final AuthenticatedUser authenticated;
     private final MfaSettingsService settings;
     private final MagicLinkRateLimiter limiter;
-    MfaController(AuthenticatedUser authenticated, MfaSettingsService settings, MagicLinkRateLimiter limiter) {
-        this.authenticated = authenticated; this.settings = settings; this.limiter = limiter;
+    MfaController(MfaSettingsService settings, MagicLinkRateLimiter limiter) {
+        this.settings = settings; this.limiter = limiter;
     }
 
     @GetMapping("/status")
-    Status status(@RequestHeader(value = "Authorization", required = false) String authorization) {
-        return new Status(settings.status(authenticated.fromHeader(authorization)));
+    Status status(@AuthenticationPrincipal Jwt jwt) {
+        return new Status(settings.status(UUID.fromString(jwt.getSubject())));
     }
 
     @PostMapping("/setup")
-    Setup setup(@RequestHeader(value = "Authorization", required = false) String authorization, HttpServletResponse response) {
+    Setup setup(@AuthenticationPrincipal Jwt jwt, HttpServletResponse response) {
         response.setHeader("Cache-Control", "no-store");
-        UUID id = authenticated.fromHeader(authorization); limit(id); return settings.setup(id);
+        UUID id = UUID.fromString(jwt.getSubject()); limit(id); return settings.setup(id);
     }
 
     @PostMapping("/enable")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void enable(@RequestHeader(value = "Authorization", required = false) String authorization, @RequestBody Code request) {
-        UUID id = authenticated.fromHeader(authorization); limit(id); settings.enable(id, request.code());
+    void enable(@AuthenticationPrincipal Jwt jwt, @RequestBody Code request) {
+        UUID id = UUID.fromString(jwt.getSubject()); limit(id); settings.enable(id, request.code());
     }
 
     @PostMapping("/disable")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void disable(@RequestHeader(value = "Authorization", required = false) String authorization, @RequestBody Code request) {
-        UUID id = authenticated.fromHeader(authorization); limit(id);
+    void disable(@AuthenticationPrincipal Jwt jwt, @RequestBody Code request) {
+        UUID id = UUID.fromString(jwt.getSubject()); limit(id);
         try { settings.disable(id, request.code()); } catch (InvalidMfaCodeException ex) { throw new InvalidDisableCodeException(); }
     }
 
