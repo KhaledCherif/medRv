@@ -7,33 +7,33 @@ This guide describes the implemented local Docker application and a demonstratio
 ```mermaid
 flowchart LR
   Browser[Angular browser] -->|REST / HTTP on localhost| Gateway[API Gateway]
-  Gateway -->|REST / HTTPS| Auth[Auth]
-  Gateway -->|REST / HTTPS| Profile[Profile]
-  Gateway -->|REST / HTTPS| Scheduling[Scheduling]
-  Gateway -->|REST / HTTPS| Appointment[Appointment]
-  Gateway -->|REST / HTTPS| Notification[Notification]
-  Profile -->|SOAP / HTTPS| Insurance[Insurance simulation]
-  Appointment -->|SOAP / HTTPS| Insurance
-  Appointment -->|gRPC / TLS| Scheduling
-  Appointment -->|AMQP / TLS| RabbitMQ[RabbitMQ]
-  RabbitMQ -->|AMQP / TLS| Notification
-  Notification -->|private REST / HTTPS| Auth
-  Notification -->|private REST / HTTPS| Profile
+  Gateway -->|REST / HTTP| Auth[Auth]
+  Gateway -->|REST / HTTP| Profile[Profile]
+  Gateway -->|REST / HTTP| Scheduling[Scheduling]
+  Gateway -->|REST / HTTP| Appointment[Appointment]
+  Gateway -->|REST / HTTP| Notification[Notification]
+  Profile -->|SOAP / HTTP| Insurance[Insurance simulation]
+  Appointment -->|SOAP / HTTP| Insurance
+  Appointment -->|gRPC| Scheduling
+  Appointment -->|AMQP| RabbitMQ[RabbitMQ]
+  RabbitMQ -->|AMQP| Notification
+  Notification -->|private REST / HTTP| Auth
+  Notification -->|private REST / HTTP| Profile
   Auth -->|SMTP / STARTTLS| Gmail[Gmail SMTP]
   Notification -->|SMTP / STARTTLS| Gmail
 ```
 
-Each of the six business services owns its own PostgreSQL database; the Gateway has no business database. Services exchange IDs and use their APIs, rather than reading another service's tables. Docker Compose starts the frontend, Gateway, services, databases, RabbitMQ and a one-time certificate initializer. The browser uses REST via the Gateway; it does not call SOAP, gRPC or RabbitMQ directly.
+Each of the six business services owns its own PostgreSQL database; the Gateway has no business database. Services exchange IDs and use their APIs, rather than reading another service's tables. Docker Compose starts the frontend, Gateway, services, databases, RabbitMQ. The browser uses REST via the Gateway; it does not call SOAP, gRPC or RabbitMQ directly.
 
 - **Auth** owns accounts, email verification, magic-link login, sessions and optional authenticator-app MFA. Auth sends its own verification and login emails through Gmail SMTP. An access token is kept in browser session storage across refresh, until its expiry, logout or tab/window session ends; there is no refresh token.
 - **Profile** owns patient and doctor profiles and the specialties catalog. Doctor profile IDs differ from Auth account IDs. Profile verifies a supplied insurance number with Insurance over SOAP before saving it; a number can belong to only one patient. Partial updates preserve omitted data.
 - **Scheduling** owns working periods and slots. The doctor chooses a date, start and end time, and consultation duration; the UI generates slots. Scheduling stores them and controls FREE, PENDING and BOOKED states. It resolves the doctor's profile through Profile.
-- **Appointment** owns the appointment lifecycle and coordinates booking, insurance eligibility and declarations. It calls Scheduling over authenticated TLS gRPC for slot operations and Insurance over SOAP. Appointment changes are persisted with an event in an outbox so a temporary RabbitMQ failure does not undo the appointment.
+- **Appointment** owns the appointment lifecycle and coordinates booking, insurance eligibility and declarations. It calls Scheduling over authenticated gRPC for slot operations and Insurance over SOAP. Appointment changes are persisted with an event in an outbox so a temporary RabbitMQ failure does not undo the appointment.
 - **Insurance** is the simulated legacy insurer itself, exposing SOAP to Profile and Appointment. It checks membership and appointment-specific eligibility, and simulates declarations. The results are test outcomes, not real insurer decisions or reimbursement guarantees.
 - **Notification** consumes appointment events from RabbitMQ, records an in-app notification per recipient, and sends an email through Gmail. It resolves the doctor's account ID from Profile and verified recipient email from Auth through private service-authenticated endpoints. The email worker retries up to five times; a failed email does not cancel an appointment. The event consumer deduplicates by event ID; repeated failures go to a dead-letter queue for manual investigation.
 - **Gateway** is the entry point for the browser. It routes the reviewed REST operations, checks active sessions with Auth on protected routes, and applies rate limits. The services still enforce their own permissions. The Gateway does not expose the private service-to-service lookups.
 
-The local stack uses HTTPS between the Gateway and services, HTTPS for internal SOAP and private REST, TLS for Scheduling gRPC, and TLS for AMQP between RabbitMQ and its service clients. Local certificates are self-signed; the browser displays a warning on service Swagger pages. The local frontend and Gateway ports use HTTP on localhost; database and RabbitMQ administrative connections are not covered by the AMQP TLS claim. This is a local demonstration configuration, not a production security design.
+The local university demo uses HTTP for internal REST and SOAP, authenticated plaintext gRPC, and authenticated AMQP on the Docker network. Gmail SMTP uses STARTTLS. Service credentials remain required for private calls.
 
 ## Synthetic insurance numbers
 
@@ -72,6 +72,6 @@ To demonstrate other outcomes, use a different unused active number: `DEMO-SECON
 
 ## Data reset and troubleshooting
 
-A database reset removes accounts, MFA enrollment, profiles, schedules, bookings, insurance checks, declarations and stored notifications. Clearing RabbitMQ data removes queued and dead-letter events. Flyway recreates schemas and the specialties catalog when the stack starts. Existing browser sessions will no longer be valid; sign in using newly registered accounts. TLS certificates and `.env` secrets are separate from the business data and should be retained.
+A database reset removes accounts, MFA enrollment, profiles, schedules, bookings, insurance checks, declarations and stored notifications. Clearing RabbitMQ data removes queued and dead-letter events. Flyway recreates schemas and the specialties catalog when the stack starts. Existing browser sessions will no longer be valid; sign in using newly registered accounts. `.env` secrets are separate from the business data and should be retained.
 
 Check `docker compose ps` and `docker compose logs --tail=50 <service>` when a service is unavailable. List queue counts with `docker compose exec rabbitmq rabbitmqctl list_queues name messages`. Email may be delayed by retries; verify the sender configuration and inbox. Automatic dead-letter replay and automatic retry after a final email failure are not implemented. RabbitMQ has a fixed Docker hostname so its node identity and data remain consistent across container recreation.

@@ -7,4 +7,4 @@ RUN --mount=type=cache,target=/root/.m2,sharing=locked mvn -B -DskipTests packag
 FROM eclipse-temurin:17-jre
 WORKDIR /app
 COPY --from=build /build/backend/profile-service/target/profile-service-0.0.1-SNAPSHOT.jar app.jar
-ENTRYPOINT ["sh", "-c", "exec java -Djavax.net.ssl.trustStore=/run/medirdv-tls/truststore.p12 -Djavax.net.ssl.trustStorePassword=\"$LOCAL_TLS_PASSWORD\" -Djavax.net.ssl.trustStoreType=PKCS12 -jar /app/app.jar"]
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]

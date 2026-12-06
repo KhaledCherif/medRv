@@ -57,7 +57,7 @@ public class InsuranceEligibilityClient {
     private SavedCheck send(String operation, String payload, UUID patient) {
         try {
             URI uri = URI.create(endpoint);
-            if (!("https".equals(uri.getScheme()) || ("http".equals(uri.getScheme()) && ("localhost".equals(uri.getHost()) || "127.0.0.1".equals(uri.getHost()) || "[::1]".equals(uri.getHost())))) || secret.getBytes(StandardCharsets.UTF_8).length < 32) throw new IllegalStateException();
+            if (!("https".equals(uri.getScheme()) || ("http".equals(uri.getScheme()) && (Boolean.parseBoolean(System.getenv("MEDIRDV_LOCAL_PLAINTEXT")) || "localhost".equals(uri.getHost()) || "127.0.0.1".equals(uri.getHost()) || "[::1]".equals(uri.getHost())))) || secret.getBytes(StandardCharsets.UTF_8).length < 32) throw new IllegalStateException();
             String xml = "<s:Envelope xmlns:s='" + SOAP + "' xmlns:i='" + NS + "'><s:Body>" + payload + "</s:Body></s:Envelope>";
             var request = HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(3)).header("Content-Type", "text/xml; charset=utf-8")
                     .header("SOAPAction", "urn:medirdv:insurance-service:v1/" + operation).header("X-Service-Secret", secret).POST(HttpRequest.BodyPublishers.ofString(xml)).build();

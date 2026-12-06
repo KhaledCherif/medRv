@@ -8,7 +8,7 @@ This directory contains the API Gateway and independently buildable Spring Boot 
 
 `profile-service/` implements patient and doctor profile management, a specialties catalog and public doctor discovery through Gateway. It verifies new insurance numbers through the local Insurance SOAP service; see its README for setup.
 
-`scheduling-service/` implements doctor schedule management, public availability and an authenticated gRPC slot lifecycle. REST endpoints are routed through Gateway; the container integration uses TLS for gRPC. See its README.
+`scheduling-service/` implements doctor schedule management, public availability and an authenticated gRPC slot lifecycle. REST endpoints are routed through Gateway; the local container integration uses authenticated plaintext gRPC. See its README.
 
 `insurance-service/` implements SOAP membership verification, persisted eligibility checks and simulated declarations. See its README and the WSDL in `contracts/soap/insurance`.
 

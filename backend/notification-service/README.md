@@ -10,4 +10,4 @@ For each new in-app notification, an email delivery record is created in the sam
 
 Set `AUTH_NOTIFICATION_SECRET` for Auth and Notification, `NOTIFICATION_EMAIL_ENABLED=true` and `NOTIFICATION_FRONTEND_URL` to enable appointment emails. Local Compose supplies these settings. Email failures do not undo appointments or in-app notifications. Integration tests can use a local SMTP capture server and synthetic accounts; real Gmail delivery requires a separate test with an account you control.
 
-The Gateway exposes authenticated list and mark-read routes to the frontend. The local broker uses authenticated AMQP over TLS with server certificate and hostname verification.
+The Gateway exposes authenticated list and mark-read routes to the frontend. The local broker uses authenticated AMQP over the internal Docker network.

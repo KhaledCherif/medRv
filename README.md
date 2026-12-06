@@ -15,17 +15,17 @@ Install Docker Desktop with the Compose plugin and Git. No host Java, Maven, Nod
    docker run --rm --entrypoint sh eclipse-temurin:17-jre -c "head -c 32 /dev/urandom | base64"
    ```
 
-   Both `AUTH_MFA_ENCRYPTION_KEY` and `PROFILE_INSURANCE_ENCRYPTION_KEY` must each be a separate base64-encoded 32-byte value. `LOCAL_TLS_PASSWORD` must contain at least 12 characters. All other secrets must meet the lengths indicated in `.env.example`. Preserve the database password and encryption keys for the lifetime of the corresponding data volumes.
-3. Run `docker compose up -d --build`. On the first run Docker downloads build images and dependencies, builds each service and Angular from source, and creates local development certificates in a private named volume. This may take several minutes. Check `docker compose ps` and wait for startup.
+   Both `AUTH_MFA_ENCRYPTION_KEY` and `PROFILE_INSURANCE_ENCRYPTION_KEY` must each be a separate base64-encoded 32-byte value. All other secrets must meet the lengths indicated in `.env.example`. Preserve the database password and encryption keys for the lifetime of the corresponding data volumes.
+3. Run `docker compose up -d --build`. On the first run Docker downloads build images and dependencies, builds each service and Angular from source. This may take several minutes. Check `docker compose ps` and wait for startup.
 4. Open `http://localhost:14200` in Firefox. Set `FRONTEND_HOST_PORT` in `.env` to use another port; Auth email links use that port too.
 
-For an existing setup, the new TLS volume is created independently of any older `.local-tls` folder. Existing application database volumes and `.env` encryption keys are retained. Certificates in the TLS volume must keep the same `LOCAL_TLS_PASSWORD`; an incomplete volume or incorrect password stops startup rather than overwriting certificates.
+Existing database volumes and encryption keys are retained when upgrading. Keep the existing database password and encryption keys in `.env` so the saved data remains accessible.
 
-`docker compose down` stops the stack while retaining its named database and TLS volumes. Do not use `--volumes` if you need the accounts or appointments. The stack keeps one database per service and uses local HTTPS and authenticated gRPC between services. RabbitMQ is internal to Compose and uses authenticated AMQP over TLS; Appointment and Notification verify its certificate and hostname. The local certificate helper adds the RabbitMQ certificate to an existing TLS volume without replacing the other certificates. See `docs/decisions/appointment-container-integration.md`.
+`docker compose down` stops the stack while retaining its database and RabbitMQ volumes. Do not use `--volumes` if you need the accounts or appointments. The local university demo uses HTTP for internal REST and SOAP, authenticated plaintext gRPC, and authenticated AMQP on the Docker network. Gmail still uses STARTTLS. The former TLS volume is no longer used and is not removed automatically.
 
 ## API documentation
 
-Springdoc generates interactive Swagger UI from Java code. In the local stack, open `https://localhost:18081/swagger-ui.html` for Auth, port `18082` for Profile, `18083` for Scheduling, `18084` for Appointment, or `18085` for Notification. The local self-signed certificates are issued to container names, so a browser will show a certificate warning. These ports bind to localhost only. `/v3/api-docs` provides each generated JSON document. Generated schemas can differ from the reviewed design contracts in `contracts/rest`; Insurance is SOAP-only and is documented in `contracts/soap/insurance`.
+Springdoc generates interactive Swagger UI from Java code. In the local stack, open `http://localhost:18081/swagger-ui.html` for Auth, port `18082` for Profile, `18083` for Scheduling, `18084` for Appointment, or `18085` for Notification. These ports bind to localhost only. `/v3/api-docs` provides each generated JSON document. Generated schemas can differ from the reviewed design contracts in `contracts/rest`; Insurance is SOAP-only and is documented in `contracts/soap/insurance`.
 
 ## Repository
 

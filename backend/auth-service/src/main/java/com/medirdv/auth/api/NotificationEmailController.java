@@ -17,7 +17,7 @@ class NotificationEmailController {
  @GetMapping("/api/v1/internal/users/{userId}/verified-email")
  ResponseEntity<?> email(@PathVariable UUID userId, @RequestHeader(value="Authorization", required=false) String authorization, HttpServletRequest request) {
   try {
-   if ((!request.isSecure() && !InetAddress.getByName(request.getRemoteAddr()).isLoopbackAddress()) || secret.getBytes(StandardCharsets.UTF_8).length < 32 || authorization == null || !MessageDigest.isEqual(("Bearer " + secret).getBytes(StandardCharsets.UTF_8), authorization.getBytes(StandardCharsets.UTF_8))) return error(HttpStatus.UNAUTHORIZED,"UNAUTHORIZED");
+   if ((!Boolean.parseBoolean(System.getenv("MEDIRDV_LOCAL_PLAINTEXT")) && !request.isSecure() && !InetAddress.getByName(request.getRemoteAddr()).isLoopbackAddress()) || secret.getBytes(StandardCharsets.UTF_8).length < 32 || authorization == null || !MessageDigest.isEqual(("Bearer " + secret).getBytes(StandardCharsets.UTF_8), authorization.getBytes(StandardCharsets.UTF_8))) return error(HttpStatus.UNAUTHORIZED,"UNAUTHORIZED");
   } catch (Exception ex) { return error(HttpStatus.UNAUTHORIZED,"UNAUTHORIZED"); }
   var emails = jdbc.query("SELECT email FROM auth_users WHERE user_id = ? AND email_verified = true", (rs,n) -> rs.getString(1), userId);
   if (emails.isEmpty()) return error(HttpStatus.NOT_FOUND,"ACCOUNT_NOT_FOUND");

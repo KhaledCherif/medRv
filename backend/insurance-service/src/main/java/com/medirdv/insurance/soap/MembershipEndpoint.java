@@ -53,7 +53,7 @@ class MembershipEndpoint {
     @PostMapping(value = "/soap/insurance/v1", consumes = MediaType.TEXT_XML_VALUE, produces = MediaType.TEXT_XML_VALUE)
     ResponseEntity<String> check(@RequestHeader(value = "X-Service-Secret", required = false) String supplied, @RequestBody String xml, HttpServletRequest httpRequest) {
         String remote = httpRequest.getRemoteAddr();
-        if (!httpRequest.isSecure() && !("127.0.0.1".equals(remote) || "::1".equals(remote) || "0:0:0:0:0:0:0:1".equals(remote))) return fault(HttpStatus.FORBIDDEN, "FORBIDDEN");
+        if (!Boolean.parseBoolean(System.getenv("MEDIRDV_LOCAL_PLAINTEXT")) && !httpRequest.isSecure() && !("127.0.0.1".equals(remote) || "::1".equals(remote) || "0:0:0:0:0:0:0:1".equals(remote))) return fault(HttpStatus.FORBIDDEN, "FORBIDDEN");
         if (!matches(secret, supplied) && !matches(appointmentSecret, supplied))
             return fault(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED");
         if (xml.length() > 16384) return fault(HttpStatus.BAD_REQUEST, "INVALID_REQUEST");

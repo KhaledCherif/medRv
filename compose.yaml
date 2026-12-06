@@ -1,10 +1,8 @@
 name: medirdv-appointment-integration
 x-java: &java
   restart: on-failure
-  volumes:
-    - tls-data:/run/medirdv-tls:ro
   environment: &java-env
-    LOCAL_TLS_PASSWORD: ${LOCAL_TLS_PASSWORD:?Set LOCAL_TLS_PASSWORD}
+    MEDIRDV_LOCAL_PLAINTEXT: "true"
 x-db: &db
   image: postgres:16-alpine
   restart: on-failure
@@ -18,24 +16,15 @@ x-db: &db
     timeout: 5s
     retries: 15
 services:
-  tls-init:
-    build: { context: ., dockerfile: backend/local-tls/Dockerfile }
-    environment:
-      LOCAL_TLS_PASSWORD: ${LOCAL_TLS_PASSWORD:?Set LOCAL_TLS_PASSWORD}
-    volumes: [tls-data:/tls]
-    restart: "no"
   rabbitmq:
     image: rabbitmq:3.13-alpine
     hostname: rabbitmq
     restart: on-failure
-    depends_on: { tls-init: { condition: service_completed_successfully } }
     environment:
       RABBITMQ_DEFAULT_USER: medirdv
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD}
     volumes:
       - rabbitmq-data:/var/lib/rabbitmq
-      - tls-data:/run/medirdv-tls:ro
-      - ./backend/local-tls/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
       interval: 10s
@@ -61,15 +50,11 @@ services:
     volumes: [appointment-data:/var/lib/postgresql/data]
   auth:
     <<: *java
-    ports: ["127.0.0.1:18081:8081"]
+    ports: ["127.0.0.1:${AUTH_HOST_PORT:-18081}:8081"]
     build: { context: ., dockerfile: backend/auth-service/Dockerfile }
-    depends_on: { tls-init: { condition: service_completed_successfully }, auth-db: { condition: service_healthy } }
+    depends_on: { auth-db: { condition: service_healthy } }
     environment:
       <<: *java-env
-      SERVER_SSL_ENABLED: 'true'
-      SERVER_SSL_KEY_STORE: /run/medirdv-tls/auth.p12
-      SERVER_SSL_KEY_STORE_PASSWORD: ${LOCAL_TLS_PASSWORD}
-      SERVER_SSL_KEY_STORE_TYPE: PKCS12
       AUTH_DB_URL: jdbc:postgresql://auth-db:5432/medirdv
       AUTH_DB_USER: medirdv
       AUTH_DB_PASSWORD: ${LOCAL_DB_PASSWORD}
@@ -81,53 +66,39 @@ services:
       AUTH_NOTIFICATION_SECRET: ${AUTH_NOTIFICATION_SECRET:?Set AUTH_NOTIFICATION_SECRET}
   profile:
     <<: *java
-    ports: ["127.0.0.1:18082:8082"]
+    ports: ["127.0.0.1:${PROFILE_HOST_PORT:-18082}:8082"]
     build: { context: ., dockerfile: backend/profile-service/Dockerfile }
-    depends_on: { tls-init: { condition: service_completed_successfully }, profile-db: { condition: service_healthy } }
+    depends_on: { profile-db: { condition: service_healthy } }
     environment:
       <<: *java-env
-      SERVER_SSL_ENABLED: 'true'
-      SERVER_SSL_KEY_STORE: /run/medirdv-tls/profile.p12
-      SERVER_SSL_KEY_STORE_PASSWORD: ${LOCAL_TLS_PASSWORD}
-      SERVER_SSL_KEY_STORE_TYPE: PKCS12
       PROFILE_DB_URL: jdbc:postgresql://profile-db:5432/medirdv
       PROFILE_DB_USER: medirdv
       PROFILE_DB_PASSWORD: ${LOCAL_DB_PASSWORD}
-      PROFILE_AUTH_URL: https://auth:8081
-      PROFILE_INSURANCE_URL: https://insurance:8088/soap/insurance/v1
+      PROFILE_AUTH_URL: http://auth:8081
+      PROFILE_INSURANCE_URL: http://insurance:8088/soap/insurance/v1
       INSURANCE_SHARED_SECRET: ${INSURANCE_SHARED_SECRET}
       PROFILE_INSURANCE_ENCRYPTION_KEY: ${PROFILE_INSURANCE_ENCRYPTION_KEY}
       PROFILE_APPOINTMENT_SECRET: ${PROFILE_APPOINTMENT_SECRET}
       PROFILE_NOTIFICATION_SECRET: ${PROFILE_NOTIFICATION_SECRET}
   scheduling:
     <<: *java
-    ports: ["127.0.0.1:18083:8083"]
+    ports: ["127.0.0.1:${SCHEDULING_HOST_PORT:-18083}:8083"]
     build: { context: ., dockerfile: backend/scheduling-service/Dockerfile }
-    depends_on: { tls-init: { condition: service_completed_successfully }, scheduling-db: { condition: service_healthy } }
+    depends_on: { scheduling-db: { condition: service_healthy } }
     environment:
       <<: *java-env
-      SERVER_SSL_ENABLED: 'true'
-      SERVER_SSL_KEY_STORE: /run/medirdv-tls/scheduling.p12
-      SERVER_SSL_KEY_STORE_PASSWORD: ${LOCAL_TLS_PASSWORD}
-      SERVER_SSL_KEY_STORE_TYPE: PKCS12
       SCHEDULING_DB_URL: jdbc:postgresql://scheduling-db:5432/medirdv
       SCHEDULING_DB_USER: medirdv
       SCHEDULING_DB_PASSWORD: ${LOCAL_DB_PASSWORD}
-      SCHEDULING_PROFILE_URL: https://profile:8082
+      SCHEDULING_PROFILE_URL: http://profile:8082
       SCHEDULING_GRPC_ENABLED: 'true'
       SCHEDULING_GRPC_SECRET: ${SCHEDULING_GRPC_SECRET}
-      SCHEDULING_GRPC_TLS_KEYSTORE: /run/medirdv-tls/scheduling.p12
-      SCHEDULING_GRPC_TLS_PASSWORD: ${LOCAL_TLS_PASSWORD}
   insurance:
     <<: *java
     build: { context: ., dockerfile: backend/insurance-service/Dockerfile }
-    depends_on: { tls-init: { condition: service_completed_successfully }, insurance-db: { condition: service_healthy } }
+    depends_on: { insurance-db: { condition: service_healthy } }
     environment:
       <<: *java-env
-      SERVER_SSL_ENABLED: 'true'
-      SERVER_SSL_KEY_STORE: /run/medirdv-tls/insurance.p12
-      SERVER_SSL_KEY_STORE_PASSWORD: ${LOCAL_TLS_PASSWORD}
-      SERVER_SSL_KEY_STORE_TYPE: PKCS12
       INSURANCE_BIND_ADDRESS: 0.0.0.0
       INSURANCE_DB_URL: jdbc:postgresql://insurance-db:5432/medirdv
       INSURANCE_DB_USER: medirdv
@@ -136,54 +107,39 @@ services:
       INSURANCE_APPOINTMENT_SECRET: ${INSURANCE_APPOINTMENT_SECRET}
   appointment:
     <<: *java
-    ports: ["127.0.0.1:18084:8084"]
+    ports: ["127.0.0.1:${APPOINTMENT_HOST_PORT:-18084}:8084"]
     build: { context: ., dockerfile: backend/appointment-service/Dockerfile }
-    depends_on: { tls-init: { condition: service_completed_successfully }, appointment-db: { condition: service_healthy } }
+    depends_on: { appointment-db: { condition: service_healthy } }
     environment:
       <<: *java-env
-      SERVER_SSL_ENABLED: 'true'
-      SERVER_SSL_KEY_STORE: /run/medirdv-tls/appointment.p12
-      SERVER_SSL_KEY_STORE_PASSWORD: ${LOCAL_TLS_PASSWORD}
-      SERVER_SSL_KEY_STORE_TYPE: PKCS12
       APPOINTMENT_BIND_ADDRESS: 0.0.0.0
       APPOINTMENT_DB_URL: jdbc:postgresql://appointment-db:5432/medirdv
       APPOINTMENT_DB_USER: medirdv
       APPOINTMENT_DB_PASSWORD: ${LOCAL_DB_PASSWORD}
-      APPOINTMENT_AUTH_URL: https://auth:8081
-      APPOINTMENT_PROFILE_URL: https://profile:8082
+      APPOINTMENT_AUTH_URL: http://auth:8081
+      APPOINTMENT_PROFILE_URL: http://profile:8082
       PROFILE_APPOINTMENT_SECRET: ${PROFILE_APPOINTMENT_SECRET}
       APPOINTMENT_SCHEDULING_HOST: scheduling
       SCHEDULING_GRPC_SECRET: ${SCHEDULING_GRPC_SECRET}
-      APPOINTMENT_SCHEDULING_TLS_CA: /run/medirdv-tls/scheduling.pem
       APPOINTMENT_EVENTS_ENABLED: 'true'
       RABBITMQ_HOST: rabbitmq
-      SPRING_RABBITMQ_PORT: 5671
-      SPRING_RABBITMQ_SSL_ENABLED: 'true'
-      SPRING_RABBITMQ_SSL_TRUST_STORE: file:/run/medirdv-tls/truststore.p12
-      SPRING_RABBITMQ_SSL_TRUST_STORE_TYPE: PKCS12
-      SPRING_RABBITMQ_SSL_TRUST_STORE_PASSWORD: ${LOCAL_TLS_PASSWORD}
-      SPRING_RABBITMQ_SSL_VERIFY_HOSTNAME: 'true'
-      SPRING_RABBITMQ_SSL_VALIDATE_SERVER_CERTIFICATE: 'true'
+      SPRING_RABBITMQ_PORT: 5672
       RABBITMQ_USER: medirdv
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD}
-      APPOINTMENT_INSURANCE_URL: https://insurance:8088/soap/insurance/v1
+      APPOINTMENT_INSURANCE_URL: http://insurance:8088/soap/insurance/v1
       INSURANCE_APPOINTMENT_SECRET: ${INSURANCE_APPOINTMENT_SECRET}
   notification:
     <<: *java
-    ports: ["127.0.0.1:18085:8085"]
+    ports: ["127.0.0.1:${NOTIFICATION_HOST_PORT:-18085}:8085"]
     build: { context: ., dockerfile: backend/notification-service/Dockerfile }
-    depends_on: { tls-init: { condition: service_completed_successfully }, notification-db: { condition: service_healthy }, rabbitmq: { condition: service_healthy } }
+    depends_on: { notification-db: { condition: service_healthy }, rabbitmq: { condition: service_healthy } }
     environment:
       <<: *java-env
-      SERVER_SSL_ENABLED: 'true'
-      SERVER_SSL_KEY_STORE: /run/medirdv-tls/notification.p12
-      SERVER_SSL_KEY_STORE_PASSWORD: ${LOCAL_TLS_PASSWORD}
-      SERVER_SSL_KEY_STORE_TYPE: PKCS12
       NOTIFICATION_DB_URL: jdbc:postgresql://notification-db:5432/medirdv
       NOTIFICATION_DB_USER: medirdv
       NOTIFICATION_DB_PASSWORD: ${LOCAL_DB_PASSWORD}
-      NOTIFICATION_AUTH_URL: https://auth:8081
-      NOTIFICATION_PROFILE_URL: https://profile:8082
+      NOTIFICATION_AUTH_URL: http://auth:8081
+      NOTIFICATION_PROFILE_URL: http://profile:8082
       PROFILE_NOTIFICATION_SECRET: ${PROFILE_NOTIFICATION_SECRET:?Set PROFILE_NOTIFICATION_SECRET}
       AUTH_NOTIFICATION_SECRET: ${AUTH_NOTIFICATION_SECRET:?Set AUTH_NOTIFICATION_SECRET}
       AUTH_GMAIL_ADDRESS: ${AUTH_GMAIL_ADDRESS}
@@ -192,27 +148,20 @@ services:
       NOTIFICATION_EMAIL_ENABLED: 'true'
       NOTIFICATION_EVENTS_ENABLED: 'true'
       RABBITMQ_HOST: rabbitmq
-      SPRING_RABBITMQ_PORT: 5671
-      SPRING_RABBITMQ_SSL_ENABLED: 'true'
-      SPRING_RABBITMQ_SSL_TRUST_STORE: file:/run/medirdv-tls/truststore.p12
-      SPRING_RABBITMQ_SSL_TRUST_STORE_TYPE: PKCS12
-      SPRING_RABBITMQ_SSL_TRUST_STORE_PASSWORD: ${LOCAL_TLS_PASSWORD}
-      SPRING_RABBITMQ_SSL_VERIFY_HOSTNAME: 'true'
-      SPRING_RABBITMQ_SSL_VALIDATE_SERVER_CERTIFICATE: 'true'
+      SPRING_RABBITMQ_PORT: 5672
       RABBITMQ_USER: medirdv
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD}
   gateway:
     <<: *java
-    depends_on: { tls-init: { condition: service_completed_successfully } }
     build: { context: ., dockerfile: backend/api-gateway/Dockerfile }
     ports: ["127.0.0.1:${GATEWAY_HOST_PORT:-18080}:8080"]
     environment:
       <<: *java-env
-      GATEWAY_AUTH_URL: https://auth:8081
-      GATEWAY_PROFILE_URL: https://profile:8082
-      GATEWAY_SCHEDULING_URL: https://scheduling:8083
-      GATEWAY_APPOINTMENT_URL: https://appointment:8084
-      GATEWAY_NOTIFICATION_URL: https://notification:8085
+      GATEWAY_AUTH_URL: http://auth:8081
+      GATEWAY_PROFILE_URL: http://profile:8082
+      GATEWAY_SCHEDULING_URL: http://scheduling:8083
+      GATEWAY_APPOINTMENT_URL: http://appointment:8084
+      GATEWAY_NOTIFICATION_URL: http://notification:8085
   frontend:
     build: { context: ., dockerfile: frontend/medirdv-angular/Dockerfile }
     restart: on-failure
@@ -251,7 +200,6 @@ services:
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U medirdv_insurance_test -d medirdv_insurance_integration"]
 volumes:
-  tls-data:
   rabbitmq-data:
   notification-data:
   auth-data:

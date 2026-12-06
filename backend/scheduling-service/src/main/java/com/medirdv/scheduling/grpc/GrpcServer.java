@@ -44,7 +44,7 @@ class GrpcServer implements SmartLifecycle {
         try {
             if (keyStorePath.isBlank() != keyStorePassword.isBlank()) throw new IllegalStateException("Both Scheduling TLS keystore and password are required");
             boolean tls = !keyStorePath.isBlank();
-            var builder = NettyServerBuilder.forAddress(new InetSocketAddress(tls ? "0.0.0.0" : "127.0.0.1", port));
+            var builder = NettyServerBuilder.forAddress(new InetSocketAddress(tls || Boolean.parseBoolean(System.getenv("MEDIRDV_LOCAL_PLAINTEXT")) ? "0.0.0.0" : "127.0.0.1", port));
             if (tls) {
                 var store = KeyStore.getInstance("PKCS12");
                 try (var input = new FileInputStream(keyStorePath)) { store.load(input, keyStorePassword.toCharArray()); }

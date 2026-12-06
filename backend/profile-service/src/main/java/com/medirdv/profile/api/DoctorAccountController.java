@@ -17,7 +17,7 @@ class DoctorAccountController {
  @GetMapping("/api/v1/internal/doctors/{doctorId}/account")
  ResponseEntity<?> account(@PathVariable UUID doctorId, @RequestHeader(value="Authorization", required=false) String authorization, HttpServletRequest request) {
   try {
-   if ((!request.isSecure() && !InetAddress.getByName(request.getRemoteAddr()).isLoopbackAddress()) || secret.getBytes(StandardCharsets.UTF_8).length < 32 || authorization == null || !MessageDigest.isEqual(("Bearer " + secret).getBytes(StandardCharsets.UTF_8), authorization.getBytes(StandardCharsets.UTF_8))) return error(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED");
+   if ((!Boolean.parseBoolean(System.getenv("MEDIRDV_LOCAL_PLAINTEXT")) && !request.isSecure() && !InetAddress.getByName(request.getRemoteAddr()).isLoopbackAddress()) || secret.getBytes(StandardCharsets.UTF_8).length < 32 || authorization == null || !MessageDigest.isEqual(("Bearer " + secret).getBytes(StandardCharsets.UTF_8), authorization.getBytes(StandardCharsets.UTF_8))) return error(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED");
   } catch (Exception ex) { return error(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED"); }
   var users = jdbc.query("SELECT user_id FROM doctor_profiles WHERE doctor_id = ?", (rs,n) -> rs.getObject(1, UUID.class), doctorId);
   if (users.isEmpty()) return error(HttpStatus.NOT_FOUND, "PROFILE_NOT_FOUND");
