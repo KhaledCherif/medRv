@@ -21,3 +21,6 @@ Thumbs.db
 
 # Local logs
 *.log
+
+# Visual brainstorming mockups
+.superpowers/
