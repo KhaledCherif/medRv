@@ -1,4 +1,6 @@
-import { NgModule } from '@angular/core';
+import { LOCALE_ID, NgModule } from '@angular/core';
+import { registerLocaleData } from '@angular/common';
+import localeFr from '@angular/common/locales/fr';
 import { BrowserModule } from '@angular/platform-browser';
 import { HttpClientModule } from '@angular/common/http';
 import { ReactiveFormsModule } from '@angular/forms';
@@ -27,6 +29,11 @@ import { MfaSettingsComponent } from './features/auth/mfa-settings/mfa-settings.
 import { NotificationsComponent } from './features/notifications/notifications/notifications.component';
 import { DoctorAppointmentsComponent } from './features/appointments/doctor-appointments/doctor-appointments.component';
 import { PatientNameComponent } from './features/shared/patient-name/patient-name.component';
+import { HomeComponent } from './features/home/home.component';
+import { ProfileRequiredComponent } from './features/shared/profile-required/profile-required.component';
+import { ToastsComponent } from './features/shared/toasts/toasts.component';
+
+registerLocaleData(localeFr);
 
 @NgModule({
   declarations: [
@@ -52,7 +59,10 @@ import { PatientNameComponent } from './features/shared/patient-name/patient-nam
     MfaSettingsComponent,
     NotificationsComponent,
     DoctorAppointmentsComponent,
-    PatientNameComponent
+    PatientNameComponent,
+    HomeComponent,
+    ProfileRequiredComponent,
+    ToastsComponent
   ],
   imports: [
     BrowserModule,
@@ -60,7 +70,7 @@ import { PatientNameComponent } from './features/shared/patient-name/patient-nam
     HttpClientModule,
     ReactiveFormsModule
   ],
-  providers: [],
+  providers: [{ provide: LOCALE_ID, useValue: 'fr' }],
   bootstrap: [AppComponent]
 })
 export class AppModule { }

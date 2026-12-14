@@ -3,7 +3,7 @@ import { Router } from '@angular/router';
 import { Subject, of, throwError } from 'rxjs';
 import { Appointment } from '../../../core/appointments/appointment-api.models';
 import { AppointmentService } from '../../../core/appointments/appointment.service';
-import { BookingContextService } from '../../../core/appointments/booking-context.service';
+import { BOOKING_STORAGE_KEY, BookingContextService } from '../../../core/appointments/booking-context.service';
 import { SessionService } from '../../../core/auth/session.service';
 import { BookingReviewComponent } from './booking-review.component';
 
@@ -11,9 +11,13 @@ describe('BookingReviewComponent', () => {
   let component: BookingReviewComponent;
   let booking: BookingContextService;
   let service: jasmine.SpyObj<AppointmentService>;
+  let router: jasmine.SpyObj<Router>;
   let appointment: Appointment;
 
+  afterEach(() => { component.ngOnDestroy(); sessionStorage.removeItem(BOOKING_STORAGE_KEY); });
+
   beforeEach(() => {
+    sessionStorage.removeItem(BOOKING_STORAGE_KEY);
     booking = new BookingContextService();
     const startAt = new Date(Date.now() + 86400000).toISOString();
     booking.selectSlot({ slotId: 'slot', doctorId: 'doctor', startAt, endAt: startAt, status: 'FREE' });
@@ -23,8 +27,58 @@ describe('BookingReviewComponent', () => {
     session.start({ accessToken: 'test', tokenType: 'Bearer', expiresIn: 900, userId: 'patient', roles: ['PATIENT'] });
     service = jasmine.createSpyObj<AppointmentService>('AppointmentService', ['requestBooking']);
     appointment = { appointmentId: 'appointment', patientId: 'patient', doctorId: 'doctor', slotId: 'slot', startAt, requestedAt: new Date().toISOString(), status: 'PENDING_CONFIRMATION' };
-    component = new BookingReviewComponent(booking, session, service, jasmine.createSpyObj<Router>('Router', ['navigate']));
+    router = jasmine.createSpyObj<Router>('Router', ['navigate']);
+    component = new BookingReviewComponent(booking, session, service, router);
     component.ngOnInit();
+  });
+
+  it('shows an expired check as its own state and keeps the slot for a new check', () => {
+    booking.result = { ...booking.result!, decisionExpiresAt: new Date(Date.now() - 1000).toISOString() };
+    component.ngOnInit();
+    expect(component.state).toBe('expired');
+    component.submit();
+    expect(service.requestBooking).not.toHaveBeenCalled();
+    component.recheckInsurance();
+    expect(booking.slot?.slotId).toBe('slot');
+    expect(booking.result).toBeUndefined();
+    expect(router.navigate).toHaveBeenCalledWith(['/booking/eligibility']);
+  });
+
+  it('keeps the request and its key across a reload of the page', () => {
+    service.requestBooking.and.returnValue(throwError(() => new HttpErrorResponse({ status: 0 })));
+    component.submit();
+    const key = booking.pendingRequest!.key;
+    const restored = new BookingContextService();
+    expect(restored.pendingRequest?.key).toBe(key);
+    expect(restored.slot?.slotId).toBe('slot');
+    expect(restored.lastFailure).toBe(0);
+  });
+
+  it('treats a request interrupted mid-flight as uncertain after a reload', () => {
+    service.requestBooking.and.returnValue(new Subject<Appointment>());
+    component.submit();
+    expect(new BookingContextService().lastFailure).toBe(0);
+  });
+
+  it('does not offer a blind retry when the response does not match the request', () => {
+    service.requestBooking.and.returnValue(of({ ...appointment, slotId: 'other' }));
+    component.submit();
+    expect(component.state).toBe('mismatch');
+  });
+
+  it('returns to the same doctor after a conflict', () => {
+    service.requestBooking.and.returnValue(throwError(() => new HttpErrorResponse({ status: 409 })));
+    component.submit();
+    component.chooseAnotherSlot();
+    expect(router.navigate).toHaveBeenCalledWith(['/doctors', 'doctor']);
+  });
+
+  it('describes a not-covered result plainly and a 401 as not sent', () => {
+    expect(component.coverage.chip).toBe('Non couverte');
+    service.requestBooking.and.returnValue(throwError(() => new HttpErrorResponse({ status: 401 })));
+    component.submit();
+    expect(component.state).toBe('signed-out');
+    expect(component.sessionExpired).toBeTrue();
   });
 
   it('reuses the same key and body after an uncertain failure', () => {

@@ -7,10 +7,12 @@ import { DoctorDashboardService } from '../../../core/appointments/doctor-dashbo
 import { DoctorCompletionService } from '../../../core/appointments/doctor-completion.service';
 import { DoctorCancellationService } from '../../../core/appointments/doctor-cancellation.service';
 import { SessionService } from '../../../core/auth/session.service';
+import { ToastService } from '../../../core/toast/toast.service';
+import { isProfileRequired } from '../../shared/profile-required/profile-required.component';
 
 @Component({ selector: 'app-doctor-appointment-detail', templateUrl: './doctor-appointment-detail.component.html' })
 export class DoctorAppointmentDetailComponent implements OnInit, OnDestroy {
-  state: 'loading' | 'ready' | 'signed-out' | 'forbidden' | 'not-found' | 'error' = 'loading';
+  state: 'loading' | 'ready' | 'signed-out' | 'forbidden' | 'profile-required' | 'not-found' | 'error' = 'loading';
   appointment?: Appointment;
   readonly labels = APPOINTMENT_STATUS_LABELS;
   private routeSubscription?: Subscription;
@@ -20,7 +22,7 @@ export class DoctorAppointmentDetailComponent implements OnInit, OnDestroy {
   showConfirmation = false;
   showCancellation = false;
 
-  constructor(private readonly route: ActivatedRoute, private readonly appointments: DoctorDashboardService, private readonly session: SessionService, readonly completions: DoctorCompletionService, readonly cancellations: DoctorCancellationService) {}
+  constructor(private readonly route: ActivatedRoute, private readonly appointments: DoctorDashboardService, private readonly session: SessionService, readonly completions: DoctorCompletionService, readonly cancellations: DoctorCancellationService, private readonly toasts: ToastService) {}
 
   ngOnInit(): void {
     this.updates = this.completions.updates.subscribe(id => { if (this.appointment?.appointmentId === id) this.syncCompletion(); });
@@ -46,6 +48,7 @@ export class DoctorAppointmentDetailComponent implements OnInit, OnDestroy {
       next: appointment => { this.appointment = appointment; this.state = 'ready'; this.syncCompletion(); this.syncCancellation(); },
       error: (error: HttpErrorResponse) => {
         if (error.status === 401) { this.session.clear(); this.state = 'signed-out'; }
+        else if (isProfileRequired(error)) this.state = 'profile-required';
         else if (error.status === 403) this.state = 'forbidden';
         else if (error.status === 404) this.state = 'not-found';
         else this.state = 'error';
@@ -67,7 +70,7 @@ export class DoctorAppointmentDetailComponent implements OnInit, OnDestroy {
       next: result => {
         attempt.inFlight = false;
         if (!result || result.appointmentId !== appointment.appointmentId || result.status !== 'COMPLETED') attempt.outcome = 'uncertain';
-        else { attempt.appointment = result; attempt.outcome = 'success'; }
+        else { attempt.appointment = result; attempt.outcome = 'success'; this.toasts.success('Rendez-vous terminé', 'La demande de déclaration est lancée ; son acceptation n’est pas encore confirmée.'); }
         this.completions.updates.next(appointment.appointmentId);
       },
       error: (error: HttpErrorResponse) => {
@@ -90,7 +93,7 @@ export class DoctorAppointmentDetailComponent implements OnInit, OnDestroy {
     if (attempt.doctorId !== session.userId || attempt.inFlight || (attempt.outcome && attempt.outcome !== 'uncertain')) return;
     attempt.inFlight = true; attempt.outcome = undefined;
     this.appointments.cancel(appointment.appointmentId, attempt.key, session.accessToken).subscribe({
-      next: result => { attempt.inFlight = false; if (!result || result.appointmentId !== appointment.appointmentId || result.status !== 'CANCELLED_BY_DOCTOR') attempt.outcome = 'uncertain'; else { attempt.appointment = result; attempt.outcome = 'success'; } this.cancellations.updates.next(appointment.appointmentId); },
+      next: result => { attempt.inFlight = false; if (!result || result.appointmentId !== appointment.appointmentId || result.status !== 'CANCELLED_BY_DOCTOR') attempt.outcome = 'uncertain'; else { attempt.appointment = result; attempt.outcome = 'success'; this.toasts.success('Rendez-vous annulé'); } this.cancellations.updates.next(appointment.appointmentId); },
       error: (error: HttpErrorResponse) => { attempt.inFlight = false; if (error.status === 401) { attempt.outcome = 'uncertain'; this.session.clear(); } else if (error.status === 403) attempt.outcome = 'forbidden'; else if (error.status === 409) attempt.outcome = 'conflict'; else attempt.outcome = 'uncertain'; this.cancellations.updates.next(appointment.appointmentId); }
     });
   }

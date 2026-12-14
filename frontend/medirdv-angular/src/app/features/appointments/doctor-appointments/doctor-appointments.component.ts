@@ -3,10 +3,11 @@ import { Component, OnInit } from '@angular/core';
 import { APPOINTMENT_STATUS_LABELS, Appointment } from '../../../core/appointments/appointment-api.models';
 import { DoctorDashboardService } from '../../../core/appointments/doctor-dashboard.service';
 import { SessionService } from '../../../core/auth/session.service';
+import { isProfileRequired } from '../../shared/profile-required/profile-required.component';
 
 @Component({ selector: 'app-doctor-appointments', templateUrl: './doctor-appointments.component.html' })
 export class DoctorAppointmentsComponent implements OnInit {
-  state: 'signed-out' | 'forbidden' | 'loading' | 'ready' | 'error' = 'loading';
+  state: 'signed-out' | 'forbidden' | 'profile-required' | 'loading' | 'ready' | 'error' = 'loading';
   readonly labels = APPOINTMENT_STATUS_LABELS;
   appointments: Appointment[] = [];
   group: 'upcoming' | 'past' = 'upcoming';
@@ -23,7 +24,7 @@ export class DoctorAppointmentsComponent implements OnInit {
     if (!session.roles.includes('DOCTOR')) { this.state = 'forbidden'; return; }
     this.state = 'loading'; this.service.listAppointments(session.accessToken).subscribe({
       next: items => { this.appointments = items; this.state = 'ready'; },
-      error: (error: HttpErrorResponse) => { if (error.status === 401) { this.session.clear(); this.state = 'signed-out'; } else if (error.status === 403) this.state = 'forbidden'; else this.state = 'error'; }
+      error: (error: HttpErrorResponse) => { if (error.status === 401) { this.session.clear(); this.state = 'signed-out'; } else if (isProfileRequired(error)) this.state = 'profile-required'; else if (error.status === 403) this.state = 'forbidden'; else this.state = 'error'; }
     });
   }
 }

@@ -20,11 +20,38 @@ import { DoctorAppointmentDetailComponent } from './features/appointments/doctor
 import { MfaSettingsComponent } from './features/auth/mfa-settings/mfa-settings.component';
 import { NotificationsComponent } from './features/notifications/notifications/notifications.component';
 import { DoctorAppointmentsComponent } from './features/appointments/doctor-appointments/doctor-appointments.component';
+import { HomeComponent } from './features/home/home.component';
+import { redirectSignedInGuard } from './core/auth/redirect-signed-in.guard';
 
-const routes: Routes = [{ path: 'doctors', component: DoctorSearchComponent }, { path: 'doctors/:doctorId', component: DoctorProfileComponent }, { path: 'register', component: RegistrationComponent }, { path: 'login', component: MagicLinkLoginComponent }, { path: 'auth/verify-email', component: EmailVerificationComponent }, { path: 'auth/magic-link', component: MagicLinkCallbackComponent }, { path: 'patient', component: PatientDashboardComponent }, { path: 'patient/profile', component: PatientProfileComponent }, { path: 'patient/appointments', component: PatientAppointmentsComponent }, { path: 'patient/appointments/:appointmentId', component: AppointmentDetailComponent }, { path: 'account/security', component: MfaSettingsComponent }, { path: 'notifications', component: NotificationsComponent }, { path: 'doctor/appointments', component: DoctorAppointmentsComponent }, { path: 'doctor', component: DoctorDashboardComponent }, { path: 'doctor/profile', component: DoctorEditorComponent }, { path: 'doctor/schedule', component: DoctorScheduleComponent }, { path: 'doctor/requests', component: DoctorRequestsComponent }, { path: 'doctor/appointments/:appointmentId', component: DoctorAppointmentDetailComponent }, { path: 'booking/eligibility', component: EligibilityComponent }, { path: 'booking/review', component: BookingReviewComponent }];
+const title = (page: string): string => `${page} · MediRDV`;
+
+const routes: Routes = [
+  { path: '', pathMatch: 'full', component: HomeComponent, canActivate: [redirectSignedInGuard], title: 'Prenez rendez-vous avec un médecin · MediRDV' },
+  { path: 'doctors', component: DoctorSearchComponent, title: title('Trouver un médecin') },
+  { path: 'doctors/:doctorId', component: DoctorProfileComponent, title: title('Profil du médecin') },
+  { path: 'register', component: RegistrationComponent, title: title('Créer un compte') },
+  { path: 'login', component: MagicLinkLoginComponent, title: title('Connexion') },
+  { path: 'auth/verify-email', component: EmailVerificationComponent, title: title('Vérification de l’adresse e-mail') },
+  { path: 'auth/magic-link', component: MagicLinkCallbackComponent, title: title('Connexion en cours') },
+  { path: 'patient', component: PatientDashboardComponent, title: title('Espace patient') },
+  { path: 'patient/profile', component: PatientProfileComponent, title: title('Mon profil') },
+  { path: 'patient/appointments', component: PatientAppointmentsComponent, title: title('Mes rendez-vous') },
+  { path: 'patient/appointments/:appointmentId', component: AppointmentDetailComponent, title: title('Détail du rendez-vous') },
+  { path: 'account/security', component: MfaSettingsComponent, title: title('Sécurité du compte') },
+  { path: 'notifications', component: NotificationsComponent, title: title('Notifications') },
+  { path: 'doctor/appointments', component: DoctorAppointmentsComponent, title: title('Mes rendez-vous') },
+  { path: 'doctor', component: DoctorDashboardComponent, title: title('Espace médecin') },
+  { path: 'doctor/profile', component: DoctorEditorComponent, title: title('Mon profil professionnel') },
+  { path: 'doctor/schedule', component: DoctorScheduleComponent, title: title('Mes disponibilités') },
+  { path: 'doctor/requests', component: DoctorRequestsComponent, title: title('Demandes de rendez-vous') },
+  { path: 'doctor/appointments/:appointmentId', component: DoctorAppointmentDetailComponent, title: title('Détail du rendez-vous') },
+  { path: 'booking/eligibility', component: EligibilityComponent, title: title('Vérification de la couverture') },
+  { path: 'booking/review', component: BookingReviewComponent, title: title('Votre demande de rendez-vous') }
+];
 
 @NgModule({
-  imports: [RouterModule.forRoot(routes)],
+  // New pages open at the top; footer links reach home sections from any page, offset past the sticky header.
+  imports: [RouterModule.forRoot(routes, { scrollPositionRestoration: 'enabled', anchorScrolling: 'enabled', scrollOffset: [0, 88] })],
   exports: [RouterModule]
 })
 export class AppRoutingModule { }

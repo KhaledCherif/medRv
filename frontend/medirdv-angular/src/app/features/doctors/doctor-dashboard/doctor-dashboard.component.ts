@@ -3,8 +3,9 @@ import { Component, OnInit } from '@angular/core';
 import { Appointment } from '../../../core/appointments/appointment-api.models';
 import { DoctorDashboardService } from '../../../core/appointments/doctor-dashboard.service';
 import { SessionService } from '../../../core/auth/session.service';
+import { isProfileRequired } from '../../shared/profile-required/profile-required.component';
 
-type DashboardState = 'signed-out' | 'forbidden' | 'loading' | 'ready' | 'error';
+type DashboardState = 'signed-out' | 'forbidden' | 'profile-required' | 'loading' | 'ready' | 'error';
 
 @Component({ selector: 'app-doctor-dashboard', templateUrl: './doctor-dashboard.component.html' })
 export class DoctorDashboardComponent implements OnInit {
@@ -31,6 +32,7 @@ export class DoctorDashboardComponent implements OnInit {
       },
       error: (error: HttpErrorResponse) => {
         if (error.status === 401) { this.session.clear(); this.state = 'signed-out'; }
+        else if (isProfileRequired(error)) this.state = 'profile-required';
         else if (error.status === 403) this.state = 'forbidden';
         else this.state = 'error';
       }

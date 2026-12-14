@@ -4,14 +4,17 @@ import { AvailabilityService } from '../../../core/scheduling/availability.servi
 import { DoctorDirectoryService } from '../../../core/profiles/doctor-directory.service';
 import { AvailableSlot } from '../../../core/scheduling/scheduling-api.models';
 import { DoctorProfileComponent } from './doctor-profile.component';
-import { BookingContextService } from '../../../core/appointments/booking-context.service';
+import { BOOKING_STORAGE_KEY, BookingContextService } from '../../../core/appointments/booking-context.service';
 
 describe('DoctorProfileComponent slot selection', () => {
   let component: DoctorProfileComponent;
   let availability: jasmine.SpyObj<AvailabilityService>;
   let slot: AvailableSlot;
 
+  afterEach(() => sessionStorage.removeItem(BOOKING_STORAGE_KEY));
+
   beforeEach(() => {
+    sessionStorage.removeItem(BOOKING_STORAGE_KEY);
     availability = jasmine.createSpyObj<AvailabilityService>('AvailabilityService', ['listAvailableSlots']);
     const route = { snapshot: { paramMap: { get: () => 'doctor' } } } as unknown as ActivatedRoute;
     const directory = jasmine.createSpyObj<DoctorDirectoryService>('DoctorDirectoryService', ['getDoctor']);

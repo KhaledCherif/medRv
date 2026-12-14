@@ -5,6 +5,9 @@ import * as QRCode from 'qrcode';
 import { Subject, takeUntil } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { SessionService } from '../../../core/auth/session.service';
+import { ToastService } from '../../../core/toast/toast.service';
+
+const MFA_TOAST = 'mfa';
 
 @Component({ selector: 'app-mfa-settings', templateUrl: './mfa-settings.component.html' })
 export class MfaSettingsComponent implements OnInit, OnDestroy {
@@ -13,7 +16,6 @@ export class MfaSettingsComponent implements OnInit, OnDestroy {
   busy = false;
   setup?: { sharedSecret: string; provisioningUri: string };
   qrData = '';
-  message = '';
   error = '';
   mode: 'view' | 'setup' | 'disable' = 'view';
   readonly code = new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/^[0-9]{6}$/)] });
@@ -21,7 +23,7 @@ export class MfaSettingsComponent implements OnInit, OnDestroy {
   private readonly destroyed$ = new Subject<void>();
   private generation = 0;
 
-  constructor(readonly auth: AuthService, private readonly session: SessionService) {}
+  constructor(readonly auth: AuthService, private readonly session: SessionService, private readonly toasts: ToastService) {}
   ngOnInit(): void { this.load(); }
   ngOnDestroy(): void { this.destroyed = true; this.destroyed$.next(); this.destroyed$.complete(); this.clearSetup(); }
 
@@ -42,11 +44,11 @@ export class MfaSettingsComponent implements OnInit, OnDestroy {
   startSetup(): void {
     const session = this.session.current;
     if (!session || this.busy || this.enabled) return;
-    this.busy = true; this.error = ''; this.message = '';
+    this.busy = true; this.error = ''; this.toasts.dismissKey(MFA_TOAST);
     this.auth.setupMfa(session).pipe(takeUntil(this.destroyed$)).subscribe({
       next: data => {
         this.busy = false;
-        if (!data?.sharedSecret || !data.provisioningUri?.startsWith('otpauth://totp/')) { this.error = 'La configuration reçue est invalide. Réessayez.'; return; }
+        if (!data?.sharedSecret || !data.provisioningUri?.startsWith('otpauth://totp/')) { this.toasts.error('Configuration indisponible', 'La configuration reçue est invalide. Réessayez.', undefined, MFA_TOAST); return; }
         this.setup = data; this.mode = 'setup';
         const generation = ++this.generation;
         QRCode.toDataURL(data.provisioningUri, { margin: 2, width: 240 }).then(url => {
@@ -61,11 +63,11 @@ export class MfaSettingsComponent implements OnInit, OnDestroy {
     this.code.markAsTouched();
     const session = this.session.current;
     if (!session || this.busy || this.code.invalid || (action === 'enable' && this.mode !== 'setup') || (action === 'disable' && this.mode !== 'disable')) return;
-    this.busy = true; this.error = '';
+    this.busy = true; this.error = ''; this.toasts.dismissKey(MFA_TOAST);
     this.auth.changeMfa(session, action, this.code.value).pipe(takeUntil(this.destroyed$)).subscribe({
       next: () => {
         this.busy = false; this.clearSetup(); this.mode = 'view'; this.enabled = action === 'enable';
-        this.message = action === 'enable' ? 'La vérification en deux étapes est activée.' : 'La vérification en deux étapes est désactivée.';
+        this.toasts.success(action === 'enable' ? 'Vérification en deux étapes activée' : 'Vérification en deux étapes désactivée', undefined, MFA_TOAST);
       },
       error: (error: HttpErrorResponse) => {
         this.busy = false;
@@ -82,5 +84,5 @@ export class MfaSettingsComponent implements OnInit, OnDestroy {
   cancel(): void { if (!this.busy) { this.clearSetup(); this.mode = 'view'; this.error = ''; } }
   private clearSetup(): void { this.generation++; this.setup = undefined; this.qrData = ''; this.code.reset(); }
   private handleLoadError(error: HttpErrorResponse): void { if (error.status === 401) { this.session.clear(); this.state = 'signed-out'; } else this.state = 'error'; }
-  private handleActionError(error: HttpErrorResponse): void { if (error.status === 401) { this.session.clear(); this.state = 'signed-out'; } else this.error = 'La configuration est indisponible. Réessayez.'; }
+  private handleActionError(error: HttpErrorResponse): void { if (error.status === 401) { this.session.clear(); this.state = 'signed-out'; } else this.toasts.error('Configuration indisponible', 'Réessayez dans un instant.', undefined, MFA_TOAST); }
 }

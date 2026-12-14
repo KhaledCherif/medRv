@@ -4,8 +4,13 @@ import { FormBuilder, Validators } from '@angular/forms';
 import { DoctorScheduleService } from '../../../core/scheduling/doctor-schedule.service';
 import { Schedule, ScheduleInput } from '../../../core/scheduling/scheduling-api.models';
 import { SessionService } from '../../../core/auth/session.service';
+import { ToastService } from '../../../core/toast/toast.service';
+import { isProfileRequired } from '../../shared/profile-required/profile-required.component';
 
-type State = 'loading' | 'signed-out' | 'forbidden' | 'error' | 'ready';
+/** Every save or delete result shares one toast: the newest replaces the last. */
+const SCHEDULE_TOAST = 'schedule';
+
+type State = 'loading' | 'signed-out' | 'forbidden' | 'profile-required' | 'error' | 'ready';
 
 @Component({ selector: 'app-doctor-schedule', templateUrl: './doctor-schedule.component.html' })
 export class DoctorScheduleComponent implements OnInit {
@@ -15,7 +20,6 @@ export class DoctorScheduleComponent implements OnInit {
   showForm = false;
   saving = false;
   errorMessage?: string;
-  successMessage?: string;
   needsReview = false;
   reviewed = false;
   dateFilter = '';
@@ -27,7 +31,7 @@ export class DoctorScheduleComponent implements OnInit {
   previewReady = false;
   weekStart = this.startOfDay(new Date());
 
-  constructor(private readonly fb: FormBuilder, private readonly schedulesApi: DoctorScheduleService, private readonly session: SessionService) {
+  constructor(private readonly fb: FormBuilder, private readonly schedulesApi: DoctorScheduleService, private readonly session: SessionService, private readonly toasts: ToastService) {
     this.periodForm.valueChanges.subscribe(() => { this.previewReady = false; });
   }
 
@@ -70,7 +74,7 @@ export class DoctorScheduleComponent implements OnInit {
     this.periodForm.reset({ date: '', duration: 30 });
     this.periods.clear(); this.periods.push(this.newPeriod());
     this.previewReady = false;
-    this.errorMessage = undefined; this.successMessage = undefined; this.showForm = true;
+    this.errorMessage = undefined; this.showForm = true;
   }
 
   edit(schedule: Schedule): void {
@@ -78,7 +82,7 @@ export class DoctorScheduleComponent implements OnInit {
     this.editing = schedule;
     this.slots.clear();
     schedule.slots.forEach(slot => this.slots.push(this.newSlot(this.localValue(slot.startAt), this.localValue(slot.endAt))));
-    this.errorMessage = undefined; this.successMessage = undefined; this.showForm = true;
+    this.errorMessage = undefined; this.showForm = true;
   }
 
   addSlot(): void { this.slots.push(this.newSlot()); }
@@ -137,9 +141,10 @@ export class DoctorScheduleComponent implements OnInit {
     if (ordered.some((item, index) => index > 0 && item.start < ordered[index - 1].end)) { this.errorMessage = 'Les créneaux ne doivent pas se chevaucher.'; return; }
     const input: ScheduleInput = { timezone: this.editing?.timezone ?? this.timezone, slots: intervals.map(item => ({ startAt: item.start.toISOString(), endAt: item.end.toISOString() })) };
     this.saving = true;
+    this.toasts.dismissKey(SCHEDULE_TOAST);
     const request = this.editing ? this.schedulesApi.update(session, this.editing.scheduleId, input) : this.schedulesApi.create(session, input);
     request.subscribe({
-      next: () => { this.saving = false; this.showForm = false; this.weekStart = this.startOfDay(ordered[0].start); this.dateFilter = ''; this.successMessage = 'Disponibilités enregistrées.'; this.load(); },
+      next: () => { this.saving = false; this.showForm = false; this.weekStart = this.startOfDay(ordered[0].start); this.dateFilter = ''; this.toasts.success('Disponibilités enregistrées', undefined, SCHEDULE_TOAST); this.load(); },
       error: (error: HttpErrorResponse) => { this.saving = false; this.handleMutationError(error, session.userId); }
     });
   }
@@ -147,26 +152,27 @@ export class DoctorScheduleComponent implements OnInit {
   confirmDelete(): void {
     const session = this.session.current, schedule = this.deleteCandidate;
     if (!session || !schedule || this.saving || this.needsReview || !this.canChange(schedule)) return;
-    this.saving = true; this.errorMessage = undefined;
+    this.saving = true; this.errorMessage = undefined; this.toasts.dismissKey(SCHEDULE_TOAST);
     this.schedulesApi.delete(session, schedule.scheduleId).subscribe({
-      next: () => { this.saving = false; this.deleteCandidate = undefined; this.successMessage = 'Disponibilités supprimées.'; this.load(); },
+      next: () => { this.saving = false; this.deleteCandidate = undefined; this.toasts.success('Disponibilités supprimées', undefined, SCHEDULE_TOAST); this.load(); },
       error: (error: HttpErrorResponse) => { this.saving = false; this.handleMutationError(error, session.userId); }
     });
   }
 
   private handleMutationError(error: HttpErrorResponse, userId: string): void {
     if (error.status === 401 || error.status === 403) { this.accessError(error, 'ready'); return; }
-    if (error.status === 409) { this.errorMessage = 'Conflit : un créneau existe déjà ou une réservation empêche ce changement. Actualisez la liste.'; return; }
-    if (error.status === 400 && error.error?.code === 'SLOT_IN_PAST') { this.errorMessage = 'Chaque créneau doit commencer dans le futur. Vérifiez les horaires et réessayez.'; return; }
+    if (error.status === 409) { this.toasts.error('Créneaux en conflit', 'Un créneau existe déjà ou une réservation empêche ce changement. Actualisez la liste.', undefined, SCHEDULE_TOAST); return; }
+    if (error.status === 400 && error.error?.code === 'SLOT_IN_PAST') { this.toasts.error('Créneau dans le passé', 'Chaque créneau doit commencer dans le futur. Vérifiez les horaires et réessayez.', undefined, SCHEDULE_TOAST); return; }
     if (error.status === 0 || error.status >= 500) {
-      this.schedulesApi.markUncertain(userId); this.needsReview = true; this.reviewed = false; this.dateFilter = '';
-      this.errorMessage = 'Nous ne pouvons pas confirmer le résultat. Actualisez et vérifiez la liste avant toute nouvelle modification.'; return;
+      // The "Vérification nécessaire" panel carries this outcome and its recovery; no toast on top.
+      this.schedulesApi.markUncertain(userId); this.needsReview = true; this.reviewed = false; this.dateFilter = ''; return;
     }
-    this.errorMessage = 'Modification refusée. Vérifiez les informations et actualisez la liste si nécessaire.';
+    this.toasts.error('Modification refusée', 'Vérifiez les informations et actualisez la liste si nécessaire.', undefined, SCHEDULE_TOAST);
   }
 
   private accessError(error: HttpErrorResponse, fallback: State): void {
     if (error.status === 401) { this.session.clear(); this.state = 'signed-out'; }
+    else if (isProfileRequired(error)) this.state = 'profile-required';
     else if (error.status === 403) this.state = 'forbidden';
     else this.state = fallback;
   }

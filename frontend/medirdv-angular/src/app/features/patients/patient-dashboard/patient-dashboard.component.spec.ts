@@ -1,4 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { TestBed } from '@angular/core/testing';
+import { RouterTestingModule } from '@angular/router/testing';
 import { of, throwError } from 'rxjs';
 import { Appointment } from '../../../core/appointments/appointment-api.models';
 import { AppointmentService } from '../../../core/appointments/appointment.service';
@@ -18,6 +20,23 @@ describe('PatientDashboardComponent', () => {
     session = new SessionService();
     service = jasmine.createSpyObj<AppointmentService>('AppointmentService', ['listAll']);
     component = new PatientDashboardComponent(service, session);
+  });
+
+  it('offers a way out of the refusal that the home redirect cannot loop back from', () => {
+    TestBed.configureTestingModule({
+      imports: [RouterTestingModule],
+      declarations: [PatientDashboardComponent],
+      providers: [{ provide: AppointmentService, useValue: service }]
+    });
+    const shared = TestBed.inject(SessionService);
+    service.listAll.and.returnValue(throwError(() => new HttpErrorResponse({ status: 403 })));
+    shared.start({ accessToken: 'patient', tokenType: 'Bearer', expiresIn: 900, userId: 'patient', roles: ['PATIENT'] });
+    const fixture = TestBed.createComponent(PatientDashboardComponent);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('[role="alert"] a[href="/doctors"]')).toBeTruthy();
+    expect(root.querySelector('[role="alert"] a[href="/"]')).toBeNull();
+    shared.clear();
   });
 
   it('requires a patient session before requesting appointments', () => {

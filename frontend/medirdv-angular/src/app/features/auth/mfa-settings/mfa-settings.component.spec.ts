@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { SessionService } from '../../../core/auth/session.service';
+import { ToastService } from '../../../core/toast/toast.service';
 import { MfaSettingsComponent } from './mfa-settings.component';
 import { TestBed } from '@angular/core/testing';
 import { ReactiveFormsModule } from '@angular/forms';
@@ -11,11 +12,14 @@ describe('MfaSettingsComponent', () => {
   let component: MfaSettingsComponent;
   let auth: jasmine.SpyObj<AuthService>;
   let session: SessionService;
+  let toasts: ToastService;
   beforeEach(() => {
     auth = jasmine.createSpyObj('AuthService', ['mfaStatus', 'setupMfa', 'changeMfa']);
     session = new SessionService();
-    component = new MfaSettingsComponent(auth, session);
+    toasts = new ToastService();
+    component = new MfaSettingsComponent(auth, session, toasts);
   });
+  afterEach(() => toasts.toasts.forEach(toast => toasts.dismiss(toast.id)));
   const signIn = () => session.start({ accessToken: 't', tokenType: 'Bearer', expiresIn: 900, userId: 'u', roles: ['PATIENT'] });
 
   it('requires a session and loads the authenticated status', () => {
@@ -29,6 +33,18 @@ describe('MfaSettingsComponent', () => {
     component.code.setValue('123'); component.submit('enable'); expect(auth.changeMfa).not.toHaveBeenCalled();
     auth.changeMfa.and.returnValue(of(undefined)); component.code.setValue('123456'); component.submit('enable');
     expect(component.enabled).toBeTrue(); expect(component.setup).toBeUndefined(); expect(component.code.value).toBe('');
+    expect(toasts.toasts.map(toast => [toast.kind, toast.title])).toEqual([['success', 'Vérification en deux étapes activée']]);
+  });
+  it('reports an unavailable setup as an error toast', () => {
+    signIn(); component.state = 'ready'; component.enabled = false;
+    auth.setupMfa.and.returnValue(throwError(() => new HttpErrorResponse({ status: 503 })));
+    component.startSetup();
+    expect(toasts.toasts[0]).toEqual(jasmine.objectContaining({ kind: 'error', title: 'Configuration indisponible' }));
+    expect(component.error).toBe('');
+    auth.setupMfa.and.returnValue(of({ sharedSecret: 'secret', provisioningUri: 'otpauth://totp/demo?secret=secret' }));
+    component.startSetup();
+    expect(component.mode).toBe('setup');
+    expect(toasts.toasts.length).withContext('a new attempt closes the old failure').toBe(0);
   });
   it('does not claim a change succeeded after an uncertain response', () => {
     signIn(); component.state = 'ready'; component.enabled = true; component.mode = 'disable'; component.code.setValue('123456');

@@ -1,18 +1,182 @@
-<main class="min-h-screen bg-mist px-5 py-10 sm:py-14"><div class="mx-auto max-w-2xl">
-  <p class="text-sm font-bold uppercase tracking-widest text-teal-dark">Votre demande · Récapitulatif</p><h1 class="mt-2 text-3xl font-black text-navy sm:text-4xl">Votre rendez-vous</h1>
-  <section class="mt-8 rounded-3xl bg-white p-7 shadow-soft sm:p-9">
-    <div *ngIf="state === 'missing'"><h2 class="text-xl font-bold text-navy">Reprenez votre demande</h2><p class="mt-2 text-slate-600">Votre sélection ou votre vérification n’est plus disponible. Choisissez un créneau et vérifiez à nouveau votre éligibilité.</p><button type="button" (click)="restart()" class="mt-5 font-bold text-teal-dark underline">Trouver un médecin</button></div>
-    <div *ngIf="state === 'signed-out'"><h2 class="text-xl font-bold text-navy">Connectez-vous pour continuer</h2><p class="mt-2 text-slate-600">Si votre session a expiré, vérifiez vos rendez-vous après connexion avant de commencer une nouvelle demande.</p><a routerLink="/login" class="mt-5 inline-flex rounded-xl bg-teal px-5 py-3 font-bold text-white">Se connecter</a></div>
-    <div *ngIf="state === 'forbidden'" role="alert"><h2 class="text-xl font-bold text-navy">Accès indisponible</h2><p class="mt-2 text-slate-600">Cette demande appartient à une autre session ou nécessite un compte patient.</p></div>
-    <div *ngIf="state === 'review' || state === 'loading' || state === 'error'">
-      <h2 class="text-xl font-bold text-navy">Vérifiez votre demande</h2>
-      <dl *ngIf="booking.slot as slot" class="mt-6 space-y-4 border-y border-slate-100 py-5"><div><dt class="text-sm text-slate-500">Médecin</dt><dd class="font-bold text-navy">{{ booking.doctorName || 'Médecin sélectionné' }}</dd></div><div><dt class="text-sm text-slate-500">Date et heure locales</dt><dd class="font-bold text-navy">{{ slot.startAt | date:'dd/MM/yyyy à HH:mm' }}</dd></div><div><dt class="text-sm text-slate-500">Éligibilité</dt><dd class="font-bold text-navy">{{ booking.withoutInsurance ? 'Sans assurance' : booking.result?.outcome === 'COVERED' ? 'Couverture indiquée' : booking.result?.outcome === 'NOT_COVERED' ? 'Couverture non confirmée · vous avez choisi de continuer' : 'Vérification indisponible · vous avez choisi de continuer' }}</dd></div></dl>
-      <p class="mt-5 text-sm leading-6 text-slate-600">Le créneau sera vérifié lors de l’envoi. La demande restera en attente de la confirmation du médecin. L’éligibilité ne garantit pas le remboursement.</p>
-      <div *ngIf="state === 'error'" class="mt-5 rounded-xl bg-amber-50 p-4 text-sm text-amber-950" role="alert">La réponse n’a pas pu être vérifiée. Votre demande a peut-être été reçue. Réessayez ici pour vérifier son résultat avant de commencer une nouvelle demande.</div>
-      <button type="button" (click)="submit()" [disabled]="state === 'loading'" class="mt-6 rounded-xl bg-teal px-5 py-3 font-bold text-white hover:bg-teal-dark disabled:opacity-60">{{ state === 'loading' ? 'Envoi en cours…' : state === 'error' ? 'Réessayer la même demande' : 'Envoyer ma demande' }}</button>
-      <button *ngIf="state === 'review' && !booking.pendingRequest" type="button" (click)="restart()" class="ml-4 mt-4 font-bold text-slate-600 underline">Arrêter</button>
+<main class="min-h-screen bg-mist px-5 py-10 sm:py-14">
+  <div class="mx-auto max-w-2xl">
+    <p class="sr-only" role="status" aria-live="polite">{{ announcement }}</p>
+
+    <ng-container *ngIf="isReviewing">
+      <a *ngIf="canEdit" routerLink="/booking/eligibility" class="inline-flex items-center gap-1.5 focus-ring -ml-1 min-h-[44px] rounded-lg px-1 text-sm font-bold text-teal-ink hover:text-navy"><svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>Retour à l’assurance</a>
+      <nav aria-label="Étapes de votre demande" class="mt-2">
+        <ol class="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm font-bold">
+          <li class="flex items-center gap-2 text-slate-600">
+            <span class="flex h-6 w-6 items-center justify-center rounded-full bg-teal/15 text-teal-ink" aria-hidden="true"><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg></span>
+            <span class="sr-only sm:not-sr-only">Créneau</span><span class="sr-only"> : terminé</span>
+          </li>
+          <li class="flex items-center gap-3 text-slate-600">
+            <span class="h-px w-6 bg-sky-200" aria-hidden="true"></span>
+            <span class="flex h-6 w-6 items-center justify-center rounded-full bg-teal/15 text-teal-ink" aria-hidden="true"><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg></span>
+            <span class="-ml-1 sr-only sm:not-sr-only">Assurance</span><span class="sr-only"> : terminé</span>
+          </li>
+          <li class="flex items-center gap-3 text-navy" aria-current="step">
+            <span class="h-px w-6 bg-sky-200" aria-hidden="true"></span>
+            <span class="flex h-6 w-6 items-center justify-center rounded-full bg-navy text-xs text-white" aria-hidden="true">3</span>
+            <span class="-ml-1">Récapitulatif<span class="sr-only"> : étape en cours</span></span>
+          </li>
+        </ol>
+      </nav>
+    </ng-container>
+    <h1 class="text-3xl font-black text-navy sm:text-4xl" [class.mt-5]="isReviewing">Votre demande de rendez-vous</h1>
+
+    <section class="mt-8 rounded-3xl bg-white p-7 shadow-soft sm:p-9">
+
+      <!-- Review, sending, and uncertain outcome share one panel so the send button keeps focus. -->
+      <div *ngIf="isReviewing">
+        <h2 data-state-heading tabindex="-1" class="text-xl font-bold text-navy focus:outline-none">Vérifiez votre demande avant de l’envoyer</h2>
+        <div class="mt-5"><ng-container *ngTemplateOutlet="summary; context: { editable: true, withCoverage: true }"></ng-container></div>
+
+        <section class="mt-6 rounded-2xl bg-mist p-5" aria-labelledby="next-steps-heading">
+          <h3 id="next-steps-heading" class="font-bold text-navy">Ce qui va se passer</h3>
+          <ol class="mt-3 space-y-3 text-navy">
+            <li class="flex gap-3"><span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-sm font-bold text-teal-ink" aria-hidden="true">1</span><span class="leading-7">Votre demande est envoyée au médecin. Si le créneau vient d’être pris, vous le saurez tout de suite.</span></li>
+            <li class="flex gap-3"><span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-sm font-bold text-teal-ink" aria-hidden="true">2</span><span class="leading-7">Le médecin confirme ou refuse. Vous recevez une notification et un e‑mail dès sa réponse.</span></li>
+            <li class="flex gap-3"><span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-sm font-bold text-teal-ink" aria-hidden="true">3</span><span class="leading-7">Vous pouvez annuler jusqu’à 24 h avant le rendez-vous.</span></li>
+          </ol>
+        </section>
+
+        <div *ngIf="state === 'error'" class="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-900">
+          <p class="font-bold">Nous n’avons pas reçu de réponse.</p>
+          <p class="mt-1 leading-7">Votre demande a peut-être bien été envoyée. Réessayez : elle ne sera pas envoyée deux fois. Vous pouvez aussi vérifier dans Mes rendez-vous.</p>
+        </div>
+
+        <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <button type="button" (click)="submit()" [attr.aria-disabled]="state === 'loading'" [attr.aria-busy]="state === 'loading'" [class.cursor-wait]="state === 'loading'" class="focus-ring inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-teal-ink px-5 py-3 font-bold text-white transition-colors hover:bg-navy sm:w-auto">
+            <svg *ngIf="state === 'loading'" class="h-5 w-5 motion-safe:animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity="0.35" stroke-width="3"/><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+            {{ submitLabel }}
+          </button>
+          <a *ngIf="state === 'error'" routerLink="/patient/appointments" class="focus-ring inline-flex min-h-[48px] w-full items-center justify-center rounded-xl border border-sky-200 bg-white px-5 py-3 font-bold text-navy transition-colors hover:bg-mist sm:w-auto">Voir mes rendez-vous</a>
+          <button *ngIf="state === 'review' && canEdit && !confirmingAbandon" id="abandon-button" type="button" (click)="askAbandon()" class="focus-ring inline-flex min-h-[44px] items-center justify-center rounded-lg px-2 font-bold text-slate-600 underline underline-offset-4 hover:text-navy">Abandonner cette demande</button>
+        </div>
+
+        <div *ngIf="confirmingAbandon" class="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-5">
+          <h3 id="abandon-heading" tabindex="-1" class="font-bold text-amber-900 focus:outline-none">Abandonner cette demande ?</h3>
+          <p class="mt-1 leading-7 text-amber-900">Le créneau ne sera pas demandé et votre vérification d’assurance sera effacée.</p>
+          <div class="mt-4 flex flex-col gap-3 sm:flex-row">
+            <button type="button" (click)="restart()" class="focus-ring inline-flex min-h-[48px] items-center justify-center rounded-xl border border-red-700 bg-white px-5 py-3 font-bold text-red-700 transition-colors hover:bg-red-50">Oui, abandonner</button>
+            <button type="button" (click)="keepRequest()" class="focus-ring inline-flex min-h-[48px] items-center justify-center rounded-xl border border-sky-200 bg-white px-5 py-3 font-bold text-navy transition-colors hover:bg-mist">Non, garder ma demande</button>
+          </div>
+        </div>
+
+        <details class="group mt-8 border-t border-slate-100 pt-4">
+          <summary class="focus-ring inline-flex min-h-[44px] cursor-pointer list-none items-center gap-2 rounded-lg font-bold text-navy [&::-webkit-details-marker]:hidden">
+            <svg class="h-4 w-4 text-teal-ink motion-safe:transition-transform group-open:rotate-90" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+            Qu’est-ce que la vérification d’assurance ?
+          </summary>
+          <p class="mt-2 max-w-prose leading-7 text-slate-600">Avant l’envoi, MediRDV demande à votre assureur si cette consultation précise est couverte. Le résultat reste valable 15 minutes. Dans cette démonstration, l’assureur est simulé : le résultat ne garantit jamais le remboursement.</p>
+        </details>
+      </div>
+
+      <div *ngIf="state === 'expired'">
+        <h2 data-state-heading tabindex="-1" class="text-xl font-bold text-navy focus:outline-none">Votre vérification d’assurance a expiré</h2>
+        <p class="mt-2 leading-7 text-slate-600">Elle reste valable 15 minutes. Le créneau choisi est conservé, mais il n’est pas encore réservé : vérifiez à nouveau votre assurance pour continuer.</p>
+        <div class="mt-5"><ng-container *ngTemplateOutlet="summary; context: { editable: false, withCoverage: false }"></ng-container></div>
+        <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+          <button type="button" (click)="recheckInsurance()" class="focus-ring inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-teal-ink px-5 py-3 font-bold text-white transition-colors hover:bg-navy sm:w-auto">Vérifier à nouveau mon assurance</button>
+          <button type="button" (click)="chooseAnotherSlot()" class="focus-ring inline-flex min-h-[48px] w-full items-center justify-center rounded-xl border border-sky-200 bg-white px-5 py-3 font-bold text-navy transition-colors hover:bg-mist sm:w-auto">Choisir un autre créneau</button>
+        </div>
+      </div>
+
+      <div *ngIf="state === 'conflict'">
+        <h2 data-state-heading tabindex="-1" class="text-xl font-bold text-navy focus:outline-none">Ce créneau n’est plus disponible</h2>
+        <p class="mt-2 leading-7 text-slate-600">Un autre patient l’a peut-être demandé juste avant vous, ou votre vérification ne peut plus être utilisée. Choisissez un autre horaire chez ce médecin.</p>
+        <div class="mt-5"><ng-container *ngTemplateOutlet="summary; context: { editable: false, withCoverage: false }"></ng-container></div>
+        <button type="button" (click)="chooseAnotherSlot()" class="focus-ring mt-8 inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-teal-ink px-5 py-3 font-bold text-white transition-colors hover:bg-navy sm:w-auto">Choisir un autre créneau</button>
+      </div>
+
+      <div *ngIf="state === 'invalid'">
+        <h2 data-state-heading tabindex="-1" class="text-xl font-bold text-navy focus:outline-none">Votre vérification d’assurance doit être refaite</h2>
+        <p class="mt-2 leading-7 text-slate-600">Votre demande n’a pas été enregistrée : le choix d’assurance pour ce créneau n’est plus valable. Vérifiez à nouveau pour continuer.</p>
+        <div class="mt-5"><ng-container *ngTemplateOutlet="summary; context: { editable: false, withCoverage: false }"></ng-container></div>
+        <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+          <button type="button" (click)="recheckInsurance()" class="focus-ring inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-teal-ink px-5 py-3 font-bold text-white transition-colors hover:bg-navy sm:w-auto">Vérifier à nouveau mon assurance</button>
+          <button type="button" (click)="chooseAnotherSlot()" class="focus-ring inline-flex min-h-[48px] w-full items-center justify-center rounded-xl border border-sky-200 bg-white px-5 py-3 font-bold text-navy transition-colors hover:bg-mist sm:w-auto">Choisir un autre créneau</button>
+        </div>
+      </div>
+
+      <div *ngIf="state === 'mismatch'">
+        <h2 data-state-heading tabindex="-1" class="text-xl font-bold text-navy focus:outline-none">Nous n’avons pas pu confirmer votre demande</h2>
+        <p class="mt-2 leading-7 text-slate-600">La réponse reçue ne correspond pas à votre demande. Consultez Mes rendez-vous pour vérifier si elle a été enregistrée avant d’en faire une nouvelle.</p>
+        <div class="mt-5"><ng-container *ngTemplateOutlet="summary; context: { editable: false, withCoverage: false }"></ng-container></div>
+        <a routerLink="/patient/appointments" class="focus-ring mt-8 inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-teal-ink px-5 py-3 font-bold text-white transition-colors hover:bg-navy sm:w-auto">Voir mes rendez-vous</a>
+      </div>
+
+      <div *ngIf="state === 'success' && booking.appointment as appointment">
+        <span class="flex h-14 w-14 items-center justify-center rounded-full bg-teal/10 text-teal-ink" aria-hidden="true"><svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg></span>
+        <h2 data-state-heading tabindex="-1" class="mt-5 text-2xl font-black text-navy focus:outline-none">Demande envoyée</h2>
+        <p class="mt-3 leading-7 text-slate-600">Votre demande est <strong class="text-navy">en attente de confirmation</strong> par le médecin. Vous recevrez une notification et un e‑mail dès sa réponse.</p>
+        <p class="mt-5 rounded-xl bg-mist p-4 text-navy">
+          <span class="block break-words font-bold">{{ booking.doctorName || 'Médecin sélectionné' }}</span>
+          <span class="block first-letter:uppercase">{{ appointment.startAt | date:"EEEE d MMMM y 'à' HH:mm" }}</span>
+        </p>
+        <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <a [routerLink]="['/patient/appointments', appointment.appointmentId]" class="focus-ring inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-teal-ink px-5 py-3 font-bold text-white transition-colors hover:bg-navy sm:w-auto">Suivre ma demande</a>
+          <button type="button" (click)="restart()" class="focus-ring inline-flex min-h-[44px] items-center justify-center rounded-lg px-2 font-bold text-teal-ink underline underline-offset-4 hover:text-navy">Trouver un autre médecin</button>
+        </div>
+      </div>
+
+      <div *ngIf="state === 'missing'">
+        <h2 data-state-heading tabindex="-1" class="text-xl font-bold text-navy focus:outline-none">Reprenez votre demande</h2>
+        <p class="mt-2 leading-7 text-slate-600">Le créneau choisi n’est plus disponible ou la demande n’a pas été préparée jusqu’au bout. Choisissez un créneau pour recommencer.</p>
+        <p class="mt-2 leading-7 text-slate-600">Vous avez déjà envoyé une demande ? Retrouvez-la dans Mes rendez-vous.</p>
+        <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+          <button type="button" (click)="restart()" class="focus-ring inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-teal-ink px-5 py-3 font-bold text-white transition-colors hover:bg-navy sm:w-auto">Trouver un médecin</button>
+          <a routerLink="/patient/appointments" class="focus-ring inline-flex min-h-[48px] w-full items-center justify-center rounded-xl border border-sky-200 bg-white px-5 py-3 font-bold text-navy transition-colors hover:bg-mist sm:w-auto">Voir mes rendez-vous</a>
+        </div>
+      </div>
+
+      <div *ngIf="state === 'signed-out'">
+        <ng-container *ngIf="sessionExpired; else signIn">
+          <h2 data-state-heading tabindex="-1" class="text-xl font-bold text-navy focus:outline-none">Votre session a expiré</h2>
+          <p class="mt-2 leading-7 text-slate-600">Votre demande n’a pas été envoyée. Reconnectez-vous : vous devrez peut-être choisir à nouveau votre créneau.</p>
+        </ng-container>
+        <ng-template #signIn>
+          <h2 data-state-heading tabindex="-1" class="text-xl font-bold text-navy focus:outline-none">Connectez-vous pour continuer</h2>
+          <p class="mt-2 leading-7 text-slate-600">Connectez-vous avec votre compte patient pour envoyer votre demande.</p>
+          <p *ngIf="booking.pendingRequest" class="mt-2 leading-7 text-slate-600">Si vous aviez déjà envoyé cette demande, vérifiez Mes rendez-vous après la connexion.</p>
+        </ng-template>
+        <a routerLink="/login" class="focus-ring mt-8 inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-teal-ink px-5 py-3 font-bold text-white transition-colors hover:bg-navy sm:w-auto">Se connecter</a>
+      </div>
+
+      <div *ngIf="state === 'forbidden'">
+        <h2 data-state-heading tabindex="-1" class="text-xl font-bold text-navy focus:outline-none">Ce compte ne peut pas envoyer cette demande</h2>
+        <p class="mt-2 leading-7 text-slate-600">Cette demande a été préparée avec un autre compte, ou vous n’êtes pas connecté avec un compte patient. Pour changer de compte, utilisez « Se déconnecter » dans le menu.</p>
+        <a routerLink="/" class="focus-ring mt-8 inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-teal-ink px-5 py-3 font-bold text-white transition-colors hover:bg-navy sm:w-auto">Retour à l’accueil</a>
+      </div>
+    </section>
+  </div>
+</main>
+
+<ng-template #summary let-editable="editable" let-withCoverage="withCoverage">
+  <dl *ngIf="booking.slot as slot" class="divide-y divide-slate-100 border-y border-slate-100">
+    <div class="py-4">
+      <dt class="text-sm font-bold text-slate-600">Médecin</dt>
+      <dd class="mt-1 break-words text-lg font-bold text-navy">{{ booking.doctorName || 'Médecin sélectionné' }}</dd>
+      <dd *ngIf="booking.doctorSpecialty" class="break-words text-slate-600">{{ booking.doctorSpecialty }}</dd>
     </div>
-    <div *ngIf="state === 'conflict' || state === 'invalid'" role="alert"><h2 class="text-xl font-bold text-navy">Demande impossible</h2><p class="mt-3 text-slate-600">{{ state === 'conflict' ? 'Le créneau ou la vérification ne peut plus être utilisé, ou la demande est en conflit. Recommencez avec un créneau disponible.' : 'La demande ou le choix d’assurance doit être vérifié à nouveau.' }}</p><button type="button" (click)="restart()" class="mt-5 rounded-xl bg-teal px-5 py-3 font-bold text-white">Choisir un créneau</button></div>
-    <div *ngIf="state === 'success' && booking.appointment as appointment" aria-live="polite"><div class="flex h-14 w-14 items-center justify-center rounded-full bg-teal/10 text-2xl font-black text-teal-dark" aria-hidden="true">✓</div><h2 class="mt-5 text-2xl font-black text-navy">Demande envoyée</h2><p class="mt-3 leading-7 text-slate-600">Votre demande est <strong>en attente de confirmation</strong> par le médecin.</p><p class="mt-4 rounded-xl bg-mist p-4 font-bold text-navy">{{ booking.doctorName || 'Médecin sélectionné' }} · {{ appointment.startAt | date:'dd/MM/yyyy à HH:mm' }}</p><a routerLink="/patient" class="mt-6 inline-flex rounded-xl bg-teal px-5 py-3 font-bold text-white">Mon espace patient</a><button type="button" (click)="restart()" class="ml-4 mt-4 font-bold text-teal-dark underline">Trouver un médecin</button></div>
-  </section>
-</div></main>
+    <div class="py-4">
+      <dt class="flex min-h-[24px] items-center justify-between gap-4 text-sm font-bold text-slate-600">
+        <span>Date et heure</span>
+        <a *ngIf="editable && canEdit" [routerLink]="['/doctors', slot.doctorId]" class="focus-ring -my-2.5 inline-flex min-h-[44px] items-center rounded-lg px-2 text-base text-teal-ink underline underline-offset-4 hover:text-navy">Modifier<span class="sr-only"> le créneau</span></a>
+      </dt>
+      <dd class="mt-1 text-lg font-bold text-navy first-letter:uppercase">{{ slot.startAt | date:'EEEE d MMMM y' }}</dd>
+      <dd class="text-navy">{{ slot.startAt | date:'HH:mm' }} – {{ slot.endAt | date:'HH:mm' }} <span class="text-slate-600">(heure de votre appareil)</span></dd>
+    </div>
+    <div *ngIf="withCoverage" class="py-4">
+      <dt class="flex min-h-[24px] items-center justify-between gap-4 text-sm font-bold text-slate-600">
+        <span>Assurance</span>
+        <a *ngIf="editable && canEdit" routerLink="/booking/eligibility" class="focus-ring -my-2.5 inline-flex min-h-[44px] items-center rounded-lg px-2 text-base text-teal-ink underline underline-offset-4 hover:text-navy">Modifier<span class="sr-only"> l’assurance</span></a>
+      </dt>
+      <dd class="mt-2"><span class="inline-flex rounded-full px-3 py-1 text-sm font-bold" [ngClass]="coverage.tone === 'accent' ? 'bg-teal/10 text-teal-ink' : 'bg-amber-50 text-amber-900'">{{ coverage.chip }}</span></dd>
+      <dd class="mt-2 leading-7 text-slate-600">{{ coverage.detail }}</dd>
+      <dd *ngIf="checkValidUntil as until" class="mt-1 text-sm text-slate-600">Vérification valable jusqu’à {{ until | date:'HH:mm' }}.</dd>
+      <dd *ngIf="booking.result" class="mt-1 text-sm text-slate-600">Résultat simulé pour la démonstration : il ne garantit pas le remboursement.</dd>
+    </div>
+  </dl>
+</ng-template>

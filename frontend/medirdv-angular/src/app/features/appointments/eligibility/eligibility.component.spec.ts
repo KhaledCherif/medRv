@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder } from '@angular/forms';
 import { Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
-import { BookingContextService } from '../../../core/appointments/booking-context.service';
+import { BOOKING_STORAGE_KEY, BookingContextService } from '../../../core/appointments/booking-context.service';
 import { EligibilityCheckResult } from '../../../core/appointments/eligibility-api.models';
 import { EligibilityService } from '../../../core/appointments/eligibility.service';
 import { SessionService } from '../../../core/auth/session.service';
@@ -16,7 +16,10 @@ describe('EligibilityComponent', () => {
   let result: EligibilityCheckResult;
   let profiles: jasmine.SpyObj<PatientProfileService>;
 
+  afterEach(() => sessionStorage.removeItem(BOOKING_STORAGE_KEY));
+
   beforeEach(() => {
+    sessionStorage.removeItem(BOOKING_STORAGE_KEY);
     booking = new BookingContextService();
     booking.selectSlot({ slotId: 'slot', doctorId: 'doctor', status: 'FREE', startAt: new Date(Date.now() + 86400000).toISOString(), endAt: new Date(Date.now() + 88200000).toISOString() });
     const session = new SessionService();

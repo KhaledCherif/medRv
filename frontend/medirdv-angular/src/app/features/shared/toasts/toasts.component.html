@@ -1,0 +1,28 @@
+<div class="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex flex-col p-4 sm:left-auto sm:w-[26rem] sm:p-6" [attr.role]="toasts.toasts.length ? 'region' : null" [attr.aria-label]="toasts.toasts.length ? 'Messages récents' : null">
+  <ol data-testid="toasts-assertive" aria-live="assertive" class="flex flex-col gap-3">
+    <ng-container *ngFor="let toast of urgent; trackBy: trackById"><ng-container *ngTemplateOutlet="card; context: { $implicit: toast }"></ng-container></ng-container>
+  </ol>
+  <ol data-testid="toasts-polite" aria-live="polite" class="flex flex-col gap-3" [class.mt-3]="urgent.length && calm.length">
+    <ng-container *ngFor="let toast of calm; trackBy: trackById"><ng-container *ngTemplateOutlet="card; context: { $implicit: toast }"></ng-container></ng-container>
+  </ol>
+</div>
+
+<ng-template #card let-toast>
+  <li data-testid="toast" [attr.data-toast-id]="toast.id" class="toast-enter pointer-events-auto flex items-start gap-3 rounded-2xl border bg-white py-3 pl-4 pr-1 shadow-soft"
+      [ngClass]="toast.kind === 'error' ? 'border-red-200' : toast.kind === 'uncertain' ? 'border-amber-300' : 'border-slate-200'"
+      (mouseenter)="pointerIn(toast)" (mouseleave)="pointerOut(toast)" (focusin)="focusIn(toast, $event)" (focusout)="focusOut(toast, $event)">
+    <ng-container [ngSwitch]="toast.kind">
+      <svg *ngSwitchCase="'success'" class="mt-0.5 h-5 w-5 shrink-0 text-teal-ink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>
+      <svg *ngSwitchCase="'error'" class="mt-0.5 h-5 w-5 shrink-0 text-red-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/></svg>
+      <svg *ngSwitchDefault class="mt-0.5 h-5 w-5 shrink-0 text-amber-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+    </ng-container>
+    <div class="min-w-0 flex-1 py-0.5">
+      <p class="font-bold leading-snug text-navy">{{ toast.title }}</p>
+      <p *ngIf="toast.detail" class="mt-1 text-sm leading-6 text-slate-600">{{ toast.detail }}</p>
+      <button *ngIf="toast.action" type="button" (click)="act(toast)" class="focus-ring mt-2 rounded text-sm font-bold text-teal-ink underline underline-offset-2 hover:text-navy">{{ toast.action.label }}</button>
+    </div>
+    <button type="button" (click)="close(toast)" aria-label="Fermer la notification" class="focus-ring -my-1 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-navy">
+      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </li>
+</ng-template>

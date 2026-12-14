@@ -4,12 +4,14 @@ import { of, throwError } from 'rxjs';
 import { DoctorScheduleService } from '../../../core/scheduling/doctor-schedule.service';
 import { Schedule } from '../../../core/scheduling/scheduling-api.models';
 import { SessionService } from '../../../core/auth/session.service';
+import { ToastService } from '../../../core/toast/toast.service';
 import { DoctorScheduleComponent } from './doctor-schedule.component';
 
 describe('DoctorScheduleComponent', () => {
   let session: SessionService;
   let api: jasmine.SpyObj<DoctorScheduleService>;
   let component: DoctorScheduleComponent;
+  let toasts: ToastService;
   const schedule = (status: 'FREE' | 'PENDING' | 'BOOKED'): Schedule => ({ scheduleId: 'schedule', doctorId: 'doctor', timezone: 'Africa/Tunis', slots: [
     { slotId: 'slot', doctorId: 'doctor', startAt: '2030-01-02T10:00:00.000Z', endAt: '2030-01-02T10:30:00.000Z', status }
   ] });
@@ -20,7 +22,8 @@ describe('DoctorScheduleComponent', () => {
     api = jasmine.createSpyObj<DoctorScheduleService>('DoctorScheduleService', ['list', 'create', 'update', 'delete', 'isUncertain', 'markUncertain', 'acknowledge']);
     api.isUncertain.and.returnValue(false);
     api.list.and.returnValue(of([]));
-    component = new DoctorScheduleComponent(new FormBuilder(), api, session);
+    toasts = new ToastService();
+    component = new DoctorScheduleComponent(new FormBuilder(), api, session, toasts);
     component.load();
   });
 
@@ -59,7 +62,37 @@ describe('DoctorScheduleComponent', () => {
     api.create.and.returnValue(throwError(() => new HttpErrorResponse({ status: 400, error: { code: 'SLOT_IN_PAST' } })));
     component.slots.at(0).setValue({ start: '2030-01-02T10:00', end: '2030-01-02T10:30' });
     component.save();
-    expect(component.errorMessage).toContain('futur');
+    expect(toasts.toasts[0]).toEqual(jasmine.objectContaining({ kind: 'error', title: 'Créneau dans le passé' }));
+    expect(toasts.toasts[0].detail).toContain('futur');
+    expect(component.errorMessage).toBeUndefined();
+  });
+
+  it('announces a saved schedule and a deleted schedule with success toasts', () => {
+    api.create.and.returnValue(of(schedule('FREE')));
+    api.delete.and.returnValue(of(undefined));
+    component.newSchedule();
+    component.previewReady = true;
+    component.slots.at(0).setValue({ start: '2030-01-02T10:00', end: '2030-01-02T10:30' });
+    component.save();
+    expect(toasts.toasts.map(toast => [toast.kind, toast.title])).toEqual([['success', 'Disponibilités enregistrées']]);
+    component.deleteCandidate = schedule('FREE');
+    component.confirmDelete();
+    expect(toasts.toasts.map(toast => toast.title)).withContext('the newest schedule result replaces the last').toEqual(['Disponibilités supprimées']);
+    toasts.toasts.forEach(toast => toasts.dismiss(toast.id));
+  });
+
+  it('reports a conflict as an error toast, not as a form message', () => {
+    api.create.and.returnValue(throwError(() => new HttpErrorResponse({ status: 409 })));
+    component.newSchedule();
+    component.previewReady = true;
+    component.slots.at(0).setValue({ start: '2030-01-02T10:00', end: '2030-01-02T10:30' });
+    component.save();
+    expect(toasts.toasts[0]).toEqual(jasmine.objectContaining({ kind: 'error', title: 'Créneaux en conflit' }));
+    expect(component.errorMessage).toBeUndefined();
+    api.create.and.returnValue(of(schedule('FREE')));
+    component.save();
+    expect(toasts.toasts.map(toast => toast.title)).withContext('the success replaces the conflict').toEqual(['Disponibilités enregistrées']);
+    toasts.toasts.forEach(toast => toasts.dismiss(toast.id));
   });
 
   it('blocks further attempts after an uncertain create until the list is reloaded and reviewed', () => {
@@ -69,6 +102,7 @@ describe('DoctorScheduleComponent', () => {
     component.slots.at(0).setValue({ start: '2030-01-02T10:00', end: '2030-01-02T10:30' });
     component.save();
     expect(component.needsReview).toBeTrue();
+    expect(toasts.toasts.length).withContext('the review panel already says it').toBe(0);
     expect(api.markUncertain).toHaveBeenCalledWith('doctor-user');
     component.save();
     expect(api.create).toHaveBeenCalledTimes(1);
@@ -131,5 +165,11 @@ describe('DoctorScheduleComponent', () => {
     component.periodForm.patchValue({ date: '2000-01-02' });
     component.generatePreview();
     expect(component.errorMessage).toContain('futur');
+  });
+
+  it('asks a doctor without a profile to complete it instead of refusing access', () => {
+    api.list.and.returnValue(throwError(() => new HttpErrorResponse({ status: 403, error: { code: 'PROFILE_REQUIRED', message: 'Complete your doctor profile first.' } })));
+    component.load();
+    expect(component.state).toBe('profile-required');
   });
 });

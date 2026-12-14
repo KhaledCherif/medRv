@@ -92,7 +92,7 @@ export class DoctorProfileComponent implements OnInit, OnDestroy {
     if (!this.selectedSlot || Date.parse(this.selectedSlot.startAt) <= Date.now()) return;
     if (!environment.useMockAppointment && !this.selectedSlot.timezone) return;
     if (this.booking.pendingRequest && !this.booking.appointment) { this.router.navigate(['/booking/review']); return; }
-    this.booking.selectSlot(this.selectedSlot, this.doctor?.displayName);
+    this.booking.selectSlot(this.selectedSlot, this.doctor?.displayName, this.specialtiesLabel() || undefined);
     this.router.navigate(['/booking/eligibility']);
   }
 

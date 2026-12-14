@@ -1,20 +1,22 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
 import { BookingContextService } from '../../../core/appointments/booking-context.service';
 import { PatientProfile, PatientProfileInput, PatientProfilePatch } from '../../../core/profiles/profile-api.models';
 import { PatientProfileService } from '../../../core/profiles/patient-profile.service';
 import { SessionService } from '../../../core/auth/session.service';
+import { ToastService } from '../../../core/toast/toast.service';
 
 type State = 'loading' | 'signed-out' | 'forbidden' | 'load-error' | 'form';
 
 @Component({ selector: 'app-patient-profile', templateUrl: './patient-profile.component.html' })
-export class PatientProfileComponent implements OnInit {
+export class PatientProfileComponent implements OnInit, OnDestroy {
   state: State = 'loading';
   profile?: PatientProfile;
   isNew = false;
   saving = false;
-  success = false;
+  /** Once the page is gone, a late result still informs but offers no action against it. */
+  private destroyed = false;
   errorMessage?: string;
   readonly form = this.fb.nonNullable.group({
     firstName: ['', [Validators.required, Validators.maxLength(100)]],
@@ -24,9 +26,10 @@ export class PatientProfileComponent implements OnInit {
   });
 
   constructor(private readonly fb: FormBuilder, private readonly profiles: PatientProfileService,
-    private readonly session: SessionService, readonly booking: BookingContextService) {}
+    private readonly session: SessionService, readonly booking: BookingContextService, private readonly toasts: ToastService) {}
 
   ngOnInit(): void { this.load(); }
+  ngOnDestroy(): void { this.destroyed = true; }
 
   load(): void {
     const session = this.session.current;
@@ -45,8 +48,8 @@ export class PatientProfileComponent implements OnInit {
   save(): void {
     const session = this.session.current;
     if (!session || this.saving || this.state !== 'form') return;
-    this.success = false;
     this.errorMessage = undefined;
+    this.toasts.dismissKey('patient-profile');
     const values = this.form.getRawValue();
     if (this.form.invalid || !values.firstName.trim() || !values.lastName.trim()) {
       this.form.markAllAsTouched();
@@ -63,12 +66,12 @@ export class PatientProfileComponent implements OnInit {
       if (input.lastName !== this.profile.lastName) patch.lastName = input.lastName;
       if (input.phone !== undefined && input.phone !== (this.profile.phone ?? '')) patch.phone = input.phone;
       if (input.insuranceNumber) patch.insuranceNumber = input.insuranceNumber;
-      if (!Object.keys(patch).length) { this.setForm(this.profile); this.success = true; return; }
+      if (!Object.keys(patch).length) { this.setForm(this.profile); this.toasts.success('Votre profil est à jour', undefined, 'patient-profile'); return; }
     }
     this.saving = true;
     const request = this.isNew ? this.profiles.create(session, input) : this.profiles.update(session, patch);
     request.subscribe({
-      next: profile => { this.saving = false; this.profile = profile; this.isNew = false; this.setForm(profile); this.success = true; },
+      next: profile => { this.saving = false; this.profile = profile; this.isNew = false; this.setForm(profile); this.toasts.success('Votre profil est à jour', undefined, 'patient-profile'); },
       error: (error: HttpErrorResponse) => {
         this.saving = false;
         if (error.status === 401 || error.status === 403) { this.handleAccessError(error, 'form'); return; }
@@ -77,7 +80,7 @@ export class PatientProfileComponent implements OnInit {
         if (error.status === 422 && code === 'MEMBERSHIP_NOT_FOUND') this.errorMessage = 'Numéro d’assurance introuvable. Aucune modification enregistrée ; vérifiez le numéro puis réessayez.';
         else if (error.status === 422 && code === 'MEMBERSHIP_INACTIVE') this.errorMessage = 'Cette assurance est inactive. Aucune modification enregistrée ; vérifiez votre situation puis réessayez.';
         else if (error.status === 503 && insurance && (code === 'MEMBERSHIP_VERIFICATION_UNAVAILABLE' || code === 'SERVICE_UNAVAILABLE')) this.errorMessage = 'La vérification de l’assurance est indisponible. Aucune modification enregistrée ; réessayez ou retirez le numéro pour enregistrer les autres informations.';
-        else this.errorMessage = 'Nous ne pouvons pas confirmer l’enregistrement. Rechargez votre profil pour vérifier vos informations.';
+        else this.toasts.uncertain('Enregistrement à vérifier', 'Nous ne pouvons pas confirmer l’enregistrement. Rechargez votre profil pour vérifier vos informations.', this.destroyed ? undefined : { label: 'Actualiser', run: () => this.load() }, 'patient-profile');
       }
     });
   }
