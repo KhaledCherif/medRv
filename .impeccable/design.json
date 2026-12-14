@@ -1,0 +1,284 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-12T00:00:00Z",
+  "title": "Design System: MediRDV",
+  "extensions": {
+    "colorMeta": {
+      "navy": {
+        "role": "secondary",
+        "displayName": "Harbour Navy",
+        "canonical": "#073b6f",
+        "tonalRamp": [
+          "#031a33",
+          "#062d56",
+          "#073b6f",
+          "#1d5a91",
+          "#4a80b0",
+          "#86abcf",
+          "#c3d8ea",
+          "#eaf2f9"
+        ]
+      },
+      "navy-deep": {
+        "role": "secondary",
+        "displayName": "Night Harbour",
+        "canonical": "#062d56"
+      },
+      "teal": {
+        "role": "primary",
+        "displayName": "Lagoon Teal",
+        "canonical": "#08b9b4",
+        "tonalRamp": [
+          "#033d3c",
+          "#005c5b",
+          "#007a78",
+          "#009b9a",
+          "#08b9b4",
+          "#5ed6d2",
+          "#aeecea",
+          "#e3f8f7"
+        ]
+      },
+      "teal-dark": {
+        "role": "primary",
+        "displayName": "Deep Lagoon",
+        "canonical": "#009b9a"
+      },
+      "teal-ink": {
+        "role": "primary",
+        "displayName": "Teal Ink (AA, text, fills and focus rings)",
+        "canonical": "#007a78"
+      },
+      "mist": {
+        "role": "neutral",
+        "displayName": "Morning Mist",
+        "canonical": "#eef8fc"
+      },
+      "white": {
+        "role": "neutral",
+        "displayName": "Clean White",
+        "canonical": "#ffffff"
+      },
+      "slate-text": {
+        "role": "neutral",
+        "displayName": "Slate Text",
+        "canonical": "#475569",
+        "tonalRamp": [
+          "#0f172a",
+          "#1e293b",
+          "#334155",
+          "#475569",
+          "#64748b",
+          "#94a3b8",
+          "#cbd5e1",
+          "#f1f5f9"
+        ]
+      },
+      "slate-muted": {
+        "role": "neutral",
+        "displayName": "Slate Muted",
+        "canonical": "#64748b"
+      },
+      "sky-hairline": {
+        "role": "neutral",
+        "displayName": "Sky Hairline",
+        "canonical": "#e0f2fe"
+      },
+      "sky-border": {
+        "role": "neutral",
+        "displayName": "Sky Border",
+        "canonical": "#bae6fd"
+      },
+      "amber-wash": {
+        "role": "status",
+        "displayName": "Amber Wash",
+        "canonical": "#fffbeb"
+      },
+      "amber-ink": {
+        "role": "status",
+        "displayName": "Amber Ink",
+        "canonical": "#78350f"
+      },
+      "red-wash": {
+        "role": "status",
+        "displayName": "Red Wash",
+        "canonical": "#fef2f2"
+      },
+      "red-ink": {
+        "role": "status",
+        "displayName": "Red Ink",
+        "canonical": "#b91c1c"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Landing hero headline only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page and section titles."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Panel and card headings."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Descriptions and explanations in Slate Text, max ~42rem."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Buttons, chips, form labels, metadata."
+      }
+    },
+    "shadows": [
+      {
+        "name": "soft-lift",
+        "value": "0 14px 40px rgba(7, 59, 111, 0.12)",
+        "purpose": "Main task panel, account menu, landing search, CTA blocks. One per screen."
+      },
+      {
+        "name": "hairline",
+        "value": "0 1px 2px rgba(0, 0, 0, 0.05)",
+        "purpose": "Small grid cards and list items."
+      }
+    ],
+    "motion": [
+      {
+        "name": "transition-default",
+        "value": "150ms cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Tailwind `transition` on buttons and inputs: color, border, ring."
+      },
+      {
+        "name": "scroll-smooth",
+        "value": "scroll-behavior: smooth",
+        "purpose": "Anchor navigation on the landing page."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one obvious next step on a screen. Teal Ink for AA under white text.",
+      "html": "<button class=\"ds-btn-primary\">Demander le rendez-vous</button>",
+      "css": ".ds-btn-primary { background: #007a78; color: #ffffff; font: 700 1rem/1.5 Inter, ui-sans-serif, system-ui, sans-serif; padding: 12px 20px; min-height: 48px; border: none; border-radius: 12px; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4,0,0.2,1), box-shadow 150ms; } .ds-btn-primary:hover { background: #073b6f; } .ds-btn-primary:focus-visible { outline: none; box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #007a78; } .ds-btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Alternative or reversible action beside a primary.",
+      "html": "<button class=\"ds-btn-secondary\">Annuler</button>",
+      "css": ".ds-btn-secondary { background: #ffffff; color: #073b6f; font: 700 1rem/1.5 Inter, ui-sans-serif, system-ui, sans-serif; padding: 8px 16px; min-height: 44px; border: 1px solid #bae6fd; border-radius: 12px; cursor: pointer; transition: background-color 150ms; } .ds-btn-secondary:hover { background: #eef8fc; } .ds-btn-secondary:focus-visible { outline: none; box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #007a78; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Labelled field with a soft sky border and teal focus ring.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Adresse e-mail</span><input class=\"ds-input\" type=\"email\" placeholder=\"vous@exemple.tn\"></label>",
+      "css": ".ds-field { display: block; font-family: Inter, ui-sans-serif, system-ui, sans-serif; color: #073b6f; } .ds-field-label { display: block; font-weight: 700; font-size: 0.875rem; } .ds-input { margin-top: 8px; width: 100%; box-sizing: border-box; background: #ffffff; color: #073b6f; font-size: 1rem; padding: 12px 16px; border: 1px solid #bae6fd; border-radius: 12px; transition: border-color 150ms, box-shadow 150ms; } .ds-input::placeholder { color: #64748b; } .ds-input:focus { outline: none; border-color: #08b9b4; box-shadow: 0 0 0 2px rgba(8,185,180,0.3); }"
+    },
+    {
+      "name": "Task Panel",
+      "kind": "card",
+      "refersTo": "card-panel",
+      "description": "The single lifted panel carrying a screen's main task.",
+      "html": "<section class=\"ds-panel\"><h2 class=\"ds-panel-title\">Vérifier la couverture</h2><p class=\"ds-panel-body\">Nous vérifions votre assurance pour ce rendez-vous précis.</p></section>",
+      "css": ".ds-panel { background: #ffffff; border-radius: 24px; padding: 32px; box-shadow: 0 14px 40px rgba(7,59,111,0.12); font-family: Inter, ui-sans-serif, system-ui, sans-serif; color: #073b6f; max-width: 36rem; } .ds-panel-title { margin: 0; font-size: 1.875rem; font-weight: 900; line-height: 1.2; } .ds-panel-body { margin: 12px 0 0; color: #475569; line-height: 1.75; }"
+    },
+    {
+      "name": "Status Chip",
+      "kind": "chip",
+      "refersTo": "chip-accent",
+      "description": "Pill naming an appointment state in words; never color alone.",
+      "html": "<span class=\"ds-chip ds-chip-accent\">Confirmé</span> <span class=\"ds-chip ds-chip-neutral\">Terminé</span> <span class=\"ds-chip ds-chip-warn\">En attente</span>",
+      "css": ".ds-chip { display: inline-flex; align-items: center; border-radius: 9999px; padding: 4px 12px; font: 700 0.875rem/1.25rem Inter, ui-sans-serif, system-ui, sans-serif; } .ds-chip-accent { background: #eef8fc; color: #007a78; } .ds-chip-neutral { background: #eef8fc; color: #073b6f; } .ds-chip-warn { background: #fffbeb; color: #78350f; }"
+    },
+    {
+      "name": "Status Notice",
+      "kind": "custom",
+      "refersTo": "notice-warning",
+      "description": "Signature inline notice explaining state in plain French.",
+      "html": "<p class=\"ds-notice ds-notice-warn\" role=\"status\">Votre demande attend la décision du médecin.</p><p class=\"ds-notice ds-notice-error\" role=\"alert\">Le service d’assurance est indisponible. Réessayez dans quelques minutes.</p>",
+      "css": ".ds-notice { margin: 0 0 12px; padding: 12px 16px; border-radius: 12px; font: 400 0.875rem/1.5 Inter, ui-sans-serif, system-ui, sans-serif; } .ds-notice-warn { background: #fffbeb; color: #78350f; } .ds-notice-error { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }"
+    },
+    {
+      "name": "Header Navigation",
+      "kind": "nav",
+      "refersTo": "nav",
+      "description": "Sticky blurred white header, navy links turning teal on hover.",
+      "html": "<nav class=\"ds-nav\"><span class=\"ds-nav-logo\">MediRDV</span><div class=\"ds-nav-links\"><a href=\"#\">Accueil</a><a href=\"#\">Trouver un médecin</a><a class=\"ds-nav-cta\" href=\"#\">S’inscrire</a></div></nav>",
+      "css": ".ds-nav { display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; background: rgba(255,255,255,0.95); backdrop-filter: blur(8px); border-bottom: 1px solid #e0f2fe; font-family: Inter, ui-sans-serif, system-ui, sans-serif; } .ds-nav-logo { font-weight: 900; font-size: 1.25rem; color: #073b6f; } .ds-nav-links { display: flex; align-items: center; gap: 16px; } .ds-nav-links a { color: #073b6f; font-weight: 600; text-decoration: none; transition: color 150ms; } .ds-nav-links a:hover { color: #007a78; } .ds-nav-links a:focus-visible { outline: 2px solid #007a78; outline-offset: 2px; border-radius: 4px; } .ds-nav-links .ds-nav-cta { background: #007a78; color: #ffffff; padding: 8px 20px; border-radius: 9999px; font-weight: 700; } .ds-nav-links .ds-nav-cta:hover { background: #073b6f; color: #ffffff; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Calm Waiting Room",
+    "overview": "MediRDV should feel like a quiet, well-lit waiting room where someone has already told you what happens next. Surfaces are white and pale mist, ink is a deep navy, and teal marks what matters: the next action, the current status, the thing you were looking for. Nothing startles. Panels are generously rounded and lifted on a soft, navy-tinted shadow, so the page reads as a few calm, separate cards rather than a dense grid.\n\nThe system is built for the least confident patient. Type is bold and large, with labels in heavy weights, buttons that are big and obvious, and one decision per panel. Calm here is never vagueness: every status is spelled out in words, every error says what to do, and contrast meets WCAG 2.1 AA.\n\nDensity is low on patient screens and moderate on doctor screens, where lists of requests and slots need scanning. Both sides share the same tokens and vocabulary, because they describe the same appointment.",
+    "keyCharacteristics": [
+      "White and mist surfaces, navy ink, teal reserved for action and status.",
+      "Soft, pillowy geometry: 12px controls, 24px panels, full pills for chips.",
+      "One soft navy-tinted shadow for panels; small flat shadows for minor cards.",
+      "Heavy type (700–900) with generous line height; every heading stands on its own, with no label above it.",
+      "Everything AA: teal as text or as a button fill uses the darker Teal Ink."
+    ],
+    "rules": [
+      {
+        "name": "The Teal Ink Rule",
+        "body": "Any teal that carries text or sits under white text is Teal Ink (#007a78). Lagoon Teal is for fills, icons, rings, and display sizes only.",
+        "section": "colors"
+      },
+      {
+        "name": "The Teal Means Next Rule",
+        "body": "Teal marks the next action or the current status. If an element is neither, it is navy, slate, or mist.",
+        "section": "colors"
+      },
+      {
+        "name": "The Never Below 14 Rule",
+        "body": "No readable text smaller than 0.875rem (14px). Use 0.75rem only for decorative tags that repeat information shown elsewhere.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Lift Rule",
+        "body": "A screen has one layer of Soft Lift. Don't stack lifted panels inside lifted panels.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do use Teal Ink (#007a78) for every teal button fill under white text and every teal text below 18.66px bold.",
+      "Do keep navy (#073b6f) as the default ink for headings, labels and nav.",
+      "Do give every status a word as well as a color (chip label, notice text).",
+      "Do keep controls at a 12px radius and panels at 24px, and keep targets at least 44px tall.",
+      "Do use one Soft Lift panel per screen to carry the main task.",
+      "Do let a black-weight headline name the page or section on its own."
+    ],
+    "donts": [
+      "Don't put white text on Lagoon Teal (#08b9b4) or Deep Lagoon (#009b9a). Both fail AA (2.4:1 and 3.4:1).",
+      "Don't use grey lighter than Slate Muted (#64748b) for any text on white.",
+      "Don't set readable text below 14px.",
+      "Don't use sharp corners or hard, dark shadows. They break the calm.",
+      "Don't convey status by color alone, or use red for anything other than errors and declines."
+    ]
+  }
+}
